@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { page, inline, checked } from "../../kit/figure.mjs";
-import { run, NODES, EDGES, neighbours } from "./model.mjs";
+import { run, NODES, EDGES, neighbours, pathTo } from "./model.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const kit = join(here, "../../kit");
@@ -169,6 +169,9 @@ svg { display: block; width: 100%; height: auto; }
 `;
 
 const checks = checked(check);
+const A = run("A");
+const farthest = NODES.map((n) => n.id).filter((id) => A.dist[id] === Math.max(...Object.values(A.dist)));
+const totalPaths = () => NODES.reduce((sum, { id }) => sum + bruteForce(id).paths, 0);
 const script = inline([join(here, "model.mjs"), join(kit, "draw.mjs"), join(kit, "player.mjs"), join(here, "view.mjs")]) + "\nmain();";
 const html = page({
   title: "Dijkstra's algorithm",
@@ -184,6 +187,30 @@ const html = page({
     { color: "var(--ink)", label: "shortest-path tree (prev)" },
   ],
   caption: `Dijkstra's algorithm (the simple O(V²) version, scanning for the closest frontier node) on an undirected graph of ${NODES.length} nodes and ${EDGES.length} edges with non-negative integer weights. Each event is either picking and settling the closest frontier node, or relaxing one edge from it; ties go to the earlier letter. <code>build.mjs --check</code> compares every distance, from every source, with Bellman-Ford and with a brute force over all simple paths.`,
+  about: {
+    lead: `Dijkstra's algorithm finds the shortest distance from A to every other node of a ${NODES.length}-node weighted graph, one edge at a time. It always settles the closest node it has reached, and each time a shorter route to a neighbour turns up, that neighbour's distance drops.`,
+    proof: `<p><code>build.mjs --check</code> runs the algorithm from every one of the ${NODES.length} sources and compares every distance with Bellman-Ford and with a brute force over all ${totalPaths().toLocaleString("en")} simple paths. It checks that every node is settled exactly once, in non-decreasing order of distance, that a settled distance never changes afterwards, and that every prev pointer lies on a shortest path. It also checks the drawing: no two edges cross and no edge passes through a node.</p>`,
+    facts: [
+      ["graph", `${NODES.length} nodes · ${EDGES.length} edges, undirected`],
+      ["weights", `integers ${Math.min(...EDGES.map((e) => e[2]))} to ${Math.max(...EDGES.map((e) => e[2]))}, none negative`],
+      ["source", "A (click a node to change it)"],
+      ["events", `${A.events.length}: ${A.order.length} settles · ${A.events.length - A.order.length} edges relaxed`],
+      ["relaxations", `${A.events.filter((e) => e.shorter).length} shorter · ${A.events.filter((e) => e.kind === "relax" && !e.shorter).length} not shorter`],
+      ["farthest", `${farthest.join(" and ")} at ${A.dist[farthest[0]]}`],
+    ],
+    phases: [
+      ["Pick the closest frontier node", "Of the nodes reached but not settled, take the one with the smallest distance; ties go to the earlier letter."],
+      ["Settle it", "Its distance is now final and never changes again."],
+      ["Relax an edge", "For each neighbour v not yet settled, add the edge weight to the settled node's distance and compare with dist[v]."],
+      ["Update or keep", "If the new route is shorter, dist[v] drops and prev[v] points back along that edge; otherwise v keeps the route it has."],
+    ],
+    read: ["The graph shows each node's current distance on it; the dark edges are the shortest-path tree built from prev.", "The table on the right lists dist and prev for every node, and the chips below it are the frontier, closest first."],
+    sections: [
+      { title: "The result from A", html: `<pre>${NODES.map(({ id }) => `${id}  ${String(A.dist[id]).padStart(2)}  ${pathTo(A.prev, id).join(" → ")}`).join("\n")}</pre><p>The direct edge A–B has weight ${EDGES.find(([u, v]) => u === "A" && v === "B")[2]}, but A → C → B costs ${A.dist.B}: B's distance drops once C is settled, before B itself is picked.</p>` },
+      { title: "Why the closest node is final", note: true, html: "<p>Every other route to the closest frontier node has to leave the settled region through some frontier node, which is already at least as far away. Weights are never negative, so the rest of that route can only add to the distance. Nothing found later can beat it, so it is safe to settle. With a negative edge this breaks, and Bellman-Ford is needed instead.</p>" },
+      { title: "What is left out", html: '<ul class="sw-list"><li>The frontier is scanned for its minimum, which is O(V²); real implementations keep it in a binary heap for O((V + E) log V).</li><li>The graph is undirected and small; there are no negative weights and no early stop at a single target.</li></ul>' },
+    ],
+  },
   body,
   css,
   script,

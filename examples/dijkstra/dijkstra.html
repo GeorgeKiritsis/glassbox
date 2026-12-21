@@ -231,8 +231,24 @@ svg { display: block; width: 100%; height: auto; }
     <div class="sw-legend"><span><i style="background:var(--pos)"></i>settled: distance final</span><span><i style="background:var(--neg)"></i>frontier: distance tentative</span><span><i style="background:var(--accent)"></i>the edge being tried</span><span><i style="background:var(--ink)"></i>shortest-path tree (prev)</span></div>
   </div>
   <div class="sw-tab sw-doc" id="sw-tab-about" role="tabpanel" aria-labelledby="sw-tabbtn-about" hidden>
-    <p>Dijkstra's algorithm (the simple O(V²) version, scanning for the closest frontier node) on an undirected graph of 10 nodes and 18 edges with non-negative integer weights. Each event is either picking and settling the closest frontier node, or relaxing one edge from it; ties go to the earlier letter. <code>build.mjs --check</code> compares every distance, from every source, with Bellman-Ford and with a brute force over all simple paths.</p>
-    
+    <div class="sw-about"><p class="sw-lead">Dijkstra's algorithm finds the shortest distance from A to every other node of a 10-node weighted graph, one edge at a time. It always settles the closest node it has reached, and each time a shorter route to a neighbour turns up, that neighbour's distance drops.</p>
+    <h3>At a glance</h3><dl class="sw-facts"><div><dt>graph</dt><dd>10 nodes · 18 edges, undirected</dd></div><div><dt>weights</dt><dd>integers 1 to 10, none negative</dd></div><div><dt>source</dt><dd>A (click a node to change it)</dd></div><div><dt>events</dt><dd>28: 10 settles · 18 edges relaxed</dd></div><div><dt>relaxations</dt><dd>15 shorter · 3 not shorter</dd></div><div><dt>farthest</dt><dd>I and J at 16</dd></div></dl>
+    <h3>One step, phase by phase</h3><ol class="sw-phases"><li><b>Pick the closest frontier node</b><span>Of the nodes reached but not settled, take the one with the smallest distance; ties go to the earlier letter.</span></li><li><b>Settle it</b><span>Its distance is now final and never changes again.</span></li><li><b>Relax an edge</b><span>For each neighbour v not yet settled, add the edge weight to the settled node's distance and compare with dist[v].</span></li><li><b>Update or keep</b><span>If the new route is shorter, dist[v] drops and prev[v] points back along that edge; otherwise v keeps the route it has.</span></li></ol>
+    <h3>How to read the picture</h3><ul class="sw-key"><li><i style="background:var(--pos)"></i>settled: distance final</li><li><i style="background:var(--neg)"></i>frontier: distance tentative</li><li><i style="background:var(--accent)"></i>the edge being tried</li><li><i style="background:var(--ink)"></i>shortest-path tree (prev)</li><li class="sw-read">The graph shows each node's current distance on it; the dark edges are the shortest-path tree built from prev.</li><li class="sw-read">The table on the right lists dist and prev for every node, and the chips below it are the frontier, closest first.</li></ul>
+    <h3>The result from A</h3><pre>A   0  A
+B   3  A → C → B
+C   2  A → C
+D   8  A → C → B → D
+E  10  A → C → B → E
+F  10  A → C → B → D → F
+G  12  A → C → B → E → G
+H  11  A → C → B → D → F → H
+I  16  A → C → B → E → G → I
+J  16  A → C → B → D → F → H → J</pre><p>The direct edge A–B has weight 4, but A → C → B costs 3: B's distance drops once C is settled, before B itself is picked.</p>
+    <h3>Why the closest node is final</h3><div class="sw-note"><p>Every other route to the closest frontier node has to leave the settled region through some frontier node, which is already at least as far away. Weights are never negative, so the rest of that route can only add to the distance. Nothing found later can beat it, so it is safe to settle. With a negative edge this breaks, and Bellman-Ford is needed instead.</p></div>
+    <h3>What is left out</h3><ul class="sw-list"><li>The frontier is scanned for its minimum, which is O(V²); real implementations keep it in a binary heap for O((V + E) log V).</li><li>The graph is undirected and small; there are no negative weights and no early stop at a single target.</li></ul>
+    <h3>What the check proves</h3><div class="sw-note"><p><code>build.mjs --check</code> runs the algorithm from every one of the 10 sources and compares every distance with Bellman-Ford and with a brute force over all 5,862 simple paths. It checks that every node is settled exactly once, in non-decreasing order of distance, that a settled distance never changes afterwards, and that every prev pointer lies on a shortest path. It also checks the drawing: no two edges cross and no edge passes through a node.</p></div>
+    </div>
   </div>
   <div class="sw-tab sw-doc" id="sw-tab-checks" role="tabpanel" aria-labelledby="sw-tabbtn-checks" hidden>
     <p>Before this page was built, <code>build.mjs --check</code> tested the model that drives it. The build refuses to write the page if any of these fail.</p>
@@ -834,6 +850,7 @@ function createPlayer({ root, steps, phases, speeds, render, tour }) {
   });
   if (touched) root.classList.add("sw-touched");
   if (!touched && !reduce && tour) playing = true;
+  if (hash.get("play") === "1") playing = true;
   addEventListener("resize", () => {
     paint();
     wake();
