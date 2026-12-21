@@ -41,7 +41,22 @@ const SECTIONS = [
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const CSS = `
+html { scroll-behavior: smooth; }
+#hero { scroll-margin-top: 16px; }
 body { padding: 0 16px 64px; }
+.typed { display: grid; }
+.typed > span { grid-area: 1 / 1; }
+.typed .ghost { visibility: hidden; }
+.typed .caret { display: inline-block; width: .08em; height: .9em; margin-left: .04em; vertical-align: -.06em; background: var(--accent); animation: caret 1s steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.js .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s cubic-bezier(.2, .7, .2, 1); transition-delay: var(--d, 0ms); }
+.js .reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .js .reveal { opacity: 1; transform: none; transition: none; }
+  .typed .caret { display: none; }
+}
 .wrap { max-width: 1120px; margin: 0 auto; }
 header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; }
 .brand { font: 700 18px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: -.01em; color: var(--ink); text-decoration: none; }
@@ -88,7 +103,7 @@ footer a { color: var(--ink); }
 
 function index(hero) {
   const cards = SECTIONS.map((sec) => `<h2>${esc(sec.title)}</h2><div class="grid">${sec.items
-    .map((it) => `<article class="card">
+    .map((it, k) => `<article class="card reveal" style="--d:${k * 80}ms">
   <a class="shot" href="${it.name}.html" aria-label="Open ${esc(it.title)}"><img src="shots/${it.name}.jpg" alt="${esc(it.title)}: ${esc(it.line)}" loading="lazy"></a>
   <div class="body">
     <h3><a href="${it.name}.html">${esc(it.title)}</a></h3>
@@ -110,12 +125,12 @@ function index(hero) {
 <body>
 <div class="wrap">
 <header class="top">
-  <a class="brand" href="./">glassbox</a>
+  <a class="brand" href="#hero">glassbox</a>
   <nav class="links"><a href="#gallery">Gallery</a><a href="${REPO}">GitHub</a><button class="sw-switch" id="theme" role="switch" aria-checked="false" aria-label="Dark mode"><span class="sw-knob"><span class="i-sun">${ICONS.sun}</span><span class="i-moon">${ICONS.moon}</span></span></button></nav>
 </header>
-<section class="hero">
+<section class="hero" id="hero">
   <div>
-    <h1>Explain CS by running it.</h1>
+    <h1><span class="sr">Explain CS by running it.</span><span class="typed" aria-hidden="true"><span class="ghost">Explain CS by running it.</span><span id="typed">Explain CS by running it.</span></span></h1>
     <p>A Claude Code skill that turns an algorithm, a model or a piece of hardware into a step-through figure. The real computation runs in the page, every phase is narrated with its real numbers, and the build proves the model is right before the page exists.</p>
     <div class="install"><code>${esc(INSTALL)}</code><button data-copy="${esc(INSTALL)}">Copy</button></div>
     <div class="then">Then in Claude Code: <code>/glassbox show how Dijkstra's algorithm works</code></div>
@@ -123,12 +138,12 @@ function index(hero) {
   ${hero ? `<video src="hero.mp4" autoplay muted loop playsinline aria-label="The backpropagation figure playing"></video>` : `<img src="shots/backprop-mlp.jpg" alt="The backpropagation figure">`}
 </section>
 <section class="pillars">
-  <div><b>Every number is real</b><span>Each figure is a pure function of a small, seeded model. Pause anywhere, step back, scrub to step 1,500: the picture, the pseudocode and the readout always agree.</span></div>
-  <div><b>Proved before it is drawn</b><span>Gradient checks, reference implementations, brute force, invariants. The build refuses to write the page if a check fails, and the page shows what passed.</span></div>
-  <div><b>Checked like a critic</b><span>Every phase, both themes, desktop and phone: overlapping labels, tiny text, low contrast and numbers that disagree with the model all fail the build.</span></div>
+  <div class="reveal"><b>Every number is real</b><span>Each figure is a pure function of a small, seeded model. Pause anywhere, step back, scrub to step 1,500: the picture, the pseudocode and the readout always agree.</span></div>
+  <div class="reveal" style="--d:100ms"><b>Proved before it is drawn</b><span>Gradient checks, reference implementations, brute force, invariants. The build refuses to write the page if a check fails, and the page shows what passed.</span></div>
+  <div class="reveal" style="--d:200ms"><b>Checked like a critic</b><span>Every phase, both themes, desktop and phone: overlapping labels, tiny text, low contrast and numbers that disagree with the model all fail the build.</span></div>
 </section>
 <main id="gallery">${cards}</main>
-<footer><span>MIT licensed. Open source on <a href="${REPO}">GitHub</a>.</span><span>Every figure on this page was built by the skill and passed its checks.</span></footer>
+<footer><span>MIT licensed. Open source on <a href="${REPO}">GitHub</a>.</span><span>Made by <a href="https://github.com/GeorgeKiritsis">George Kiritsis</a>.</span></footer>
 </div>
 <script>
 for (const b of document.querySelectorAll("[data-copy]")) {
@@ -142,6 +157,41 @@ const dark = () => getComputedStyle(document.documentElement).colorScheme.includ
 const sync = () => sw.setAttribute("aria-checked", String(dark()));
 sw.addEventListener("click", () => { document.documentElement.dataset.theme = dark() ? "light" : "dark"; sync(); });
 sync();
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const video = document.querySelector(".hero video");
+if (video) {
+  video.muted = true;
+  const play = () => video.play().catch(() => {});
+  play();
+  video.addEventListener("canplay", play, { once: true });
+  document.addEventListener("visibilitychange", () => !document.hidden && play());
+}
+const typed = document.getElementById("typed");
+const line = typed.textContent;
+function type() {
+  let n = 0;
+  const caret = () => Object.assign(document.createElement("span"), { className: "caret" });
+  typed.replaceChildren(caret());
+  const tick = () => {
+    n++;
+    typed.replaceChildren(line.slice(0, n), caret());
+    if (n < line.length) setTimeout(tick, line[n - 1] === " " ? 40 : 55 + Math.random() * 45);
+  };
+  setTimeout(tick, 250);
+}
+if (!still) {
+  type();
+  setInterval(type, 15000);
+}
+document.documentElement.classList.add("js");
+const reveals = document.querySelectorAll(".reveal");
+if (still || !("IntersectionObserver" in window)) reveals.forEach((el) => el.classList.add("in"));
+else {
+  const seen = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) { e.target.classList.add("in"); seen.unobserve(e.target); }
+  }, { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
+  reveals.forEach((el) => seen.observe(el));
+}
 document.body.dataset.ready = "1";
 </script>
 </body>
