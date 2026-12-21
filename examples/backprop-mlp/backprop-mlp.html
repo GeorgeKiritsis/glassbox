@@ -8,21 +8,21 @@
 :root {
   --bg: #f4f2ec; --card: #fbfaf6; --ink: #1d1c19; --muted: #5f5b53; --faint: #b9b4a8;
   --line: #dcd8cd; --grid: #ebe8df; --pos: #d9692b; --neg: #2f6fd0; --mid: #e9e5da;
-  --accent: #0f9d77; --code: #f1eee6; --hl: #fff3c7;
+  --accent: #0f9d77; --code: #f1eee6; --hl: #fff3c7; --c3: #8a55c9; --c4: #a77b0f;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #121315; --card: #1a1b1e; --ink: #ecebe6; --muted: #aaa79f; --faint: #5b5953;
     --line: #2d2e32; --grid: #232428; --pos: #f08a4b; --neg: #5b95ea; --mid: #2a2b2f;
-    --accent: #3cc79b; --code: #202125; --hl: #3a3420;
+    --accent: #3cc79b; --code: #202125; --hl: #3a3420; --c3: #b48ef0; --c4: #d8b04a;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #121315; --card: #1a1b1e; --ink: #ecebe6; --muted: #aaa79f; --faint: #5b5953;
   --line: #2d2e32; --grid: #232428; --pos: #f08a4b; --neg: #5b95ea; --mid: #2a2b2f;
-  --accent: #3cc79b; --code: #202125; --hl: #3a3420;
+  --accent: #3cc79b; --code: #202125; --hl: #3a3420; --c3: #b48ef0; --c4: #d8b04a;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -546,21 +546,60 @@ function createCallout(svg, layer, id) {
   const text = el("text", { class: "sw-callout-text" }, g);
   const pad = { x: 7, y: 4 };
 
-  function obstacles() {
-    const out = { boxes: [], circles: [], segs: [] };
+  function obstacles(avoid) {
+    const out = { boxes: [...avoid], plates: [], circles: [], segs: [] };
+    const inv = svg.getScreenCTM().inverse();
+    const local = (el) => {
+      const m = inv.multiply(el.getScreenCTM());
+      return (x, y) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f];
+    };
+    const seen = (el, attr) => {
+      const cs = getComputedStyle(el);
+      return cs.visibility !== "hidden" && cs.display !== "none" && cs[attr] !== "none" && Number(cs.opacity) * Number(attr === "fill" ? cs.fillOpacity : cs.strokeOpacity) >= 0.2;
+    };
     for (const t of svg.querySelectorAll("text")) {
       if (g.contains(t) || !t.textContent.trim() || getComputedStyle(t).visibility === "hidden") continue;
-      const b = t.getBBox();
-      if (b.width) out.boxes.push(b);
+      const bb = t.getBBox();
+      if (!bb.width) continue;
+      const at = local(t);
+      const [x0, y0] = at(bb.x, bb.y);
+      const [x1, y1] = at(bb.x + bb.width, bb.y + bb.height);
+      out.boxes.push({ x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0) });
+    }
+    const vb = svg.viewBox.baseVal;
+    for (const r of svg.querySelectorAll("rect")) {
+      if (g.contains(r) || !seen(r, "fill")) continue;
+      const bb = r.getBBox();
+      if (bb.width * bb.height > 0.4 * vb.width * vb.height) continue;
+      const at = local(r);
+      const [x0, y0] = at(bb.x, bb.y);
+      const [x1, y1] = at(bb.x + bb.width, bb.y + bb.height);
+      out.plates.push({ x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0) });
     }
     for (const c of svg.querySelectorAll("circle")) {
-      if (getComputedStyle(c).fill === "none" && Number(c.getAttribute("opacity") ?? 1) === 0) continue;
-      out.circles.push([c.cx.baseVal.value, c.cy.baseVal.value, c.r.baseVal.value]);
+      if (g.contains(c) || (getComputedStyle(c).fill === "none" && Number(c.getAttribute("opacity") ?? 1) === 0)) continue;
+      const [cx, cy] = local(c)(c.cx.baseVal.value, c.cy.baseVal.value);
+      out.circles.push([cx, cy, c.r.baseVal.value]);
     }
     for (const l of svg.querySelectorAll("line")) {
       const cs = getComputedStyle(l);
-      if (Number(cs.opacity) < 0.2 || cs.visibility === "hidden") continue;
-      out.segs.push([l.x1.baseVal.value, l.y1.baseVal.value, l.x2.baseVal.value, l.y2.baseVal.value]);
+      if (g.contains(l) || Number(cs.opacity) < 0.2 || cs.visibility === "hidden") continue;
+      const at = local(l);
+      out.segs.push([...at(l.x1.baseVal.value, l.y1.baseVal.value), ...at(l.x2.baseVal.value, l.y2.baseVal.value)]);
+    }
+    for (const p of svg.querySelectorAll("path, polyline")) {
+      if (g.contains(p) || !seen(p, "stroke") || typeof p.getTotalLength !== "function") continue;
+      const len = p.getTotalLength();
+      if (!len) continue;
+      const at = local(p);
+      const n = Math.min(400, Math.ceil(len / 8));
+      let prev = null;
+      for (let k = 0; k <= n; k++) {
+        const pt = p.getPointAtLength((len * k) / n);
+        const q = at(pt.x, pt.y);
+        if (prev && Math.hypot(q[0] - prev[0], q[1] - prev[1]) < 30) out.segs.push([...prev, ...q]);
+        prev = q;
+      }
     }
     return out;
   }
@@ -572,6 +611,11 @@ function createCallout(svg, layer, id) {
       const w = Math.min(b.x + b.width, o.x + o.width) - Math.max(b.x, o.x);
       const h = Math.min(b.y + b.height, o.y + o.height) - Math.max(b.y, o.y);
       if (w > 0 && h > 0) c += 5000 + w * h;
+    }
+    for (const o of obs.plates) {
+      const w = Math.min(b.x + b.width, o.x + o.width) - Math.max(b.x, o.x);
+      const h = Math.min(b.y + b.height, o.y + o.height) - Math.max(b.y, o.y);
+      if (w > 0 && h > 0) c += 400;
     }
     for (const [cx, cy, r] of obs.circles) {
       const nx = Math.max(b.x, Math.min(cx, b.x + b.width));
@@ -593,11 +637,11 @@ function createCallout(svg, layer, id) {
   }
 
   return {
-    show([ax, ay], label, { gap = 10, short } = {}) {
+    show([ax, ay], label, { gap = 10, short, avoid = [] } = {}) {
       const vb = svg.viewBox.baseVal;
       const view = { x: vb.x + 2, y: vb.y + 2, width: vb.width - 4, height: vb.height - 4 };
       g.setAttribute("visibility", "hidden");
-      const obs = obstacles();
+      const obs = obstacles(avoid);
       const place = (words) => {
         text.textContent = words;
         set(text, { x: 0, y: 0 });
@@ -649,6 +693,7 @@ function legible(fill, toward, min = 4.6) {
 function createPlayer({ root, steps, phases, speeds, render, tour }) {
   let total = steps * phases;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const narrowQuery = matchMedia("(max-width: 820px)");
   const q = (s) => root.querySelector(s);
   const playBtn = q('[data-act="play"]');
   const scrub = q('[data-act="scrub"]');
@@ -687,7 +732,7 @@ function createPlayer({ root, steps, phases, speeds, render, tour }) {
       enteredAt = detail && !reduce ? now : -Infinity;
     }
     const frac = Math.min(1, (now - enteredAt) / Math.min(650, 700 / speeds[speed].rate));
-    return { step: Math.floor(k / phases), phase: detail ? k % phases : phases - 1, frac: detail ? frac : 1, detail };
+    return { step: Math.floor(k / phases), phase: detail ? k % phases : phases - 1, frac: detail ? frac : 1, detail, narrow: narrowQuery.matches };
   }
 
   function paint(now = performance.now()) {
@@ -823,6 +868,7 @@ function createPlayer({ root, steps, phases, speeds, render, tour }) {
   addEventListener("resize", () => {
     shownKey = -1;
     paint();
+    wake();
   });
   paint();
   wake();
