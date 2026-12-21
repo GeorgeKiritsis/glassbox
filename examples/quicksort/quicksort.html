@@ -1,0 +1,1179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quicksort</title>
+<style>
+:root {
+  --bg: #f4f2ec; --card: #fbfaf6; --ink: #1d1c19; --muted: #5f5b53; --faint: #b9b4a8;
+  --line: #dcd8cd; --grid: #ebe8df; --pos: #d9692b; --neg: #2f6fd0; --mid: #e9e5da;
+  --accent: #0f9d77; --code: #f1eee6; --hl: #fff3c7;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121315; --card: #1a1b1e; --ink: #ecebe6; --muted: #aaa79f; --faint: #5b5953;
+    --line: #2d2e32; --grid: #232428; --pos: #f08a4b; --neg: #5b95ea; --mid: #2a2b2f;
+    --accent: #3cc79b; --code: #202125; --hl: #3a3420;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121315; --card: #1a1b1e; --ink: #ecebe6; --muted: #aaa79f; --faint: #5b5953;
+  --line: #2d2e32; --grid: #232428; --pos: #f08a4b; --neg: #5b95ea; --mid: #2a2b2f;
+  --accent: #3cc79b; --code: #202125; --hl: #3a3420;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body {
+  font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  padding: 40px 16px 56px; overflow-x: hidden;
+}
+.sw-wrap { max-width: 1080px; margin: 0 auto; }
+.sw-card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  padding: 18px 22px 14px; position: relative;
+}
+.sw-head, .sw-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.sw-head { margin-bottom: 14px; align-items: center; }
+.sw-tabs { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; margin-right: auto; margin-left: 10px; }
+.sw-tabs [role="tab"] { display: inline-flex; align-items: center; gap: 6px; font: 600 12.5px/1 ui-sans-serif, system-ui, -apple-system, sans-serif; color: var(--muted); background: transparent; border: 0; border-radius: 6px; height: 28px; padding: 0 11px 0 9px; cursor: pointer; }
+.sw-tabs [role="tab"][aria-selected="true"] { background: var(--ink); color: var(--card); }
+.sw-tabs [role="tab"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sw-doc { max-width: 74ch; padding: 6px 4px 10px; font-size: 15px; line-height: 1.6; }
+.sw-doc p { margin: 0 0 12px; }
+.sw-doc code { font: 13.5px ui-monospace, "SF Mono", Menlo, monospace; }
+.sw-checks { margin: 0 0 14px; padding: 0; list-style: none; font: 13.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+.sw-checks li { padding: 7px 0 7px 24px; border-bottom: 1px solid var(--line); position: relative; }
+.sw-checks li::before { content: "✓"; position: absolute; left: 4px; color: var(--accent); font-weight: 700; }
+.sw-muted { color: var(--muted); }
+.sw-fig { font: 600 12px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sw-title { font-size: 15px; font-weight: 600; text-align: right; }
+.sw-foot { margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+.sw-readout { font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.sw-hint kbd { font: 11px ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--ink); }
+.sw-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 2px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.sw-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.sw-legend i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; }
+.sw-caption { margin: 4px 4px 0; font-size: 13.5px; color: var(--muted); max-width: 78ch; }
+.sw-controls { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.sw-controls button {
+  font: 600 12px/1 ui-monospace, Menlo, monospace; color: var(--ink); background: transparent;
+  border: 1px solid var(--line); border-radius: 7px; height: 30px; min-width: 30px; padding: 0 9px; cursor: pointer;
+}
+.sw-controls button:hover { border-color: var(--faint); }
+.sw-controls button[aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.sw-controls input[type=range] { flex: 1; min-width: 60px; accent-color: var(--accent); }
+.sw-speeds { display: inline-flex; gap: 4px; }
+.sw-icon { display: inline-grid; place-items: center; padding: 0 !important; width: 34px; }
+.sw-icon svg, .sw-tabs svg { width: 16px; height: 16px; display: block; }
+.sw-icon .i-pause, .sw-icon[data-playing="true"] .i-play { display: none; }
+.sw-icon[data-playing="true"] .i-pause { display: block; }
+.sw-tools { display: inline-flex; align-items: center; gap: 14px; margin-left: auto; }
+.sw-switch {
+  position: relative; width: 52px; height: 28px; flex: none; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--code); cursor: pointer; padding: 0;
+}
+.sw-switch:focus-visible, .sw-icon:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sw-knob {
+  position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: var(--card);
+  border: 1px solid var(--line); display: grid; place-items: center; color: var(--ink); transition: transform .25s ease;
+}
+.sw-knob svg { width: 14px; height: 14px; display: block; }
+.sw-switch[aria-checked="true"] .sw-knob { transform: translateX(24px); }
+.sw-switch .i-moon, .sw-switch[aria-checked="true"] .i-sun { display: none; }
+.sw-switch[aria-checked="true"] .i-moon { display: block; }
+.sw-controls input[type=range] { height: 28px; }
+.sw-panel { border: 1px solid var(--line); border-radius: 10px; position: relative; min-width: 0; }
+.sw-plabel { position: absolute; top: 9px; left: 12px; font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); z-index: 1; }
+.sw-say { margin: 0; padding: 10px 14px 12px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; min-height: 5.2em; }
+.sw-what { color: var(--ink); }
+.sw-why { display: block; margin-top: 3px; color: var(--muted); }
+.sw-term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline: none; }
+.sw-term:hover::after, .sw-term:focus::after {
+  content: attr(data-def); position: absolute; left: 0; top: calc(100% + 6px); width: max-content; max-width: min(280px, 70vw);
+  background: var(--ink); color: var(--card); font-size: 12.5px; line-height: 1.4; padding: 7px 9px; border-radius: 7px; z-index: 10; white-space: normal;
+}
+.sw-changed { animation: sw-flash 1.4s ease-out; border-radius: 4px; }
+@keyframes sw-flash { 0%, 35% { background: var(--hl); } 100% { background: transparent; } }
+.sw-intro {
+  position: absolute; left: 50%; top: 64px; transform: translateX(-50%); width: min(520px, calc(100% - 32px));
+  background: var(--ink); color: var(--card); padding: 12px 16px; border-radius: 10px; font-size: 14px; line-height: 1.45;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .18); z-index: 5; transition: opacity .4s, visibility .4s;
+}
+.sw-intro { animation: sw-intro-out .6s ease 5.5s forwards; }
+@keyframes sw-intro-out { to { opacity: 0; visibility: hidden; } }
+.sw-intro b { display: block; margin-bottom: 3px; }
+.sw-touched .sw-intro { opacity: 0; visibility: hidden; pointer-events: none; }
+.sw-callout-plate { fill: var(--card); stroke: var(--accent); stroke-width: 1.3; }
+.sw-callout-text { font: 600 12.5px ui-monospace, "SF Mono", Menlo, monospace; fill: var(--ink); }
+.ink-dark { fill: #1d1c19; } .ink-light { fill: #faf9f5; }
+[data-nowrap] { white-space: nowrap; }
+.sw-hint-touch { display: none; }
+@media (hover: none), (max-width: 640px) { .sw-hint-keys { display: none; } .sw-hint-touch { display: inline; } }
+@media (max-width: 640px) {
+  body { padding: 16px 16px 40px; }
+  .sw-card { padding: 14px 12px 12px; }
+  .sw-head, .sw-foot { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .sw-title, .sw-readout { text-align: left; }
+  .sw-head { align-items: flex-start; }
+  .sw-tabs { margin-left: 0; order: 3; }
+  .sw-head { position: relative; }
+  .sw-tools { margin-left: 0; }
+  .sw-switch { position: absolute; top: -2px; right: 0; }
+  .sw-title { padding-right: 60px; }
+  .sw-icon { width: 36px; }
+  .sw-controls { flex-wrap: wrap; gap: 6px; }
+  .sw-controls button { padding: 0 7px; height: 32px; min-width: 32px; }
+  .sw-controls input[type=range] { order: 9; flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.qs { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); grid-template-areas: "bars stack" "code code"; gap: 14px; }
+.bars-panel { grid-area: bars; } .stack-panel { grid-area: stack; padding: 34px 12px 12px; } .code-panel { grid-area: code; }
+svg { display: block; width: 100%; height: auto; }
+#bars text { font-family: ui-monospace, "SF Mono", Menlo, monospace; text-anchor: middle; }
+#bars .phase { text-anchor: start; font-size: 13px; font-weight: 600; fill: var(--ink); }
+.shade { fill: color-mix(in srgb, var(--hl) 65%, var(--card)); }
+.guide { stroke: var(--ink); stroke-opacity: 0; stroke-width: 1; }
+.bar { stroke: var(--ink); stroke-opacity: .35; stroke-width: 1; transition: fill .3s; }
+.bar.idle { stroke-opacity: .18; }
+.bar.pivot { stroke-opacity: .9; }
+.ring { fill: none; stroke: var(--accent); stroke-width: 2.6; opacity: 0; transition: opacity .25s; }
+.ring.on { opacity: 1; }
+#bars .val { font-size: 13px; font-weight: 700; }
+#bars .val.dim { fill: var(--muted); }
+.level { stroke: var(--ink); stroke-opacity: .55; stroke-width: 1.3; stroke-dasharray: 5 4; }
+#bars .ptag { font-size: 12px; font-weight: 600; fill: var(--ink); }
+#bars .idx { font-size: 12px; fill: var(--muted); }
+#bars .idx.fin { fill: var(--ink); font-weight: 700; }
+#bars .ptr { font-size: 14px; font-weight: 700; fill: var(--muted); }
+#bars .ptr.on { fill: var(--ink); text-decoration: underline; }
+#bars .sw-callout-text { text-anchor: start; }
+.now { font: 600 13px/1.3 ui-monospace, "SF Mono", Menlo, monospace; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; color: var(--muted); }
+.now.on { color: var(--ink); background: var(--hl); }
+.qlabel { margin: 16px 2px 6px; font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+#parts { display: grid; gap: 4px; font: 12.5px/1.25 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+.part { display: grid; grid-template-columns: 10px 8.5ch 9ch minmax(0, 1fr); align-items: baseline; gap: 6px; padding: 5px 8px; border-radius: 6px; transition: background .25s; }
+.part i { width: 10px; height: 10px; border-radius: 3px; align-self: center; border: 1px solid var(--line); }
+.part.le i { background: color-mix(in srgb, var(--neg) 50%, var(--card)); }
+.part.gt i { background: color-mix(in srgb, var(--pos) 55%, var(--card)); }
+.part.un i { background: color-mix(in srgb, var(--ink) 12%, var(--card)); }
+.part .nm { color: var(--muted); }
+.part .rg { font-weight: 700; }
+.part .vs { color: var(--ink); overflow-wrap: anywhere; }
+.part.grew { background: var(--hl); }
+.part.off .rg { color: var(--muted); font-weight: 400; }
+#stack { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font: 12.5px/1.2 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+#stack li { display: flex; justify-content: space-between; gap: 10px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; }
+#stack .rg { font-weight: 700; }
+#stack .dp { color: var(--muted); }
+#stack li.top { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+#stack li.fresh { background: var(--hl); }
+#stack li.empty { color: var(--muted); border-style: dashed; }
+.code-panel #code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
+.row.on { background: var(--hl); }
+.row.on .v { color: var(--ink); }
+.row code { font: inherit; white-space: pre; }
+.row .v { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sw-fast .bar, .sw-fast .ring { transition: none; }
+@media (max-width: 820px) {
+  .qs { grid-template-columns: minmax(0, 1fr); grid-template-areas: "bars" "stack" "code"; }
+  .row { flex-direction: column; gap: 0; }
+  .row code { white-space: pre-wrap; }
+  .row .v { white-space: normal; }
+  #bars .phase, #bars .val, #bars .idx, #bars .ptr, #bars .sw-callout-text { font-size: 20px; }
+  #bars .ptag { display: none; }
+}
+</style>
+</head>
+<body>
+<main class="sw-wrap">
+<figure class="sw-card" style="margin:0">
+  <div class="sw-head">
+    <span class="sw-fig">Fig 4</span>
+    <span class="sw-tabs" role="tablist" aria-label="Views"><button role="tab" id="sw-tabbtn-animation" data-tab="animation" aria-controls="sw-tab-animation" aria-selected="true" tabindex="0"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.8v6.4a.6.6 0 0 0 .9.5l5-3.2a.6.6 0 0 0 0-1l-5-3.2a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>Animation</button><button role="tab" id="sw-tabbtn-about" data-tab="about" aria-controls="sw-tab-about" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.3" fill="currentColor"/></svg>About</button><button role="tab" id="sw-tabbtn-checks" data-tab="checks" aria-controls="sw-tab-checks" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.2 12.3l2.6 2.6 5-5.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Checks</button></span>
+    <span class="sw-tools"><span class="sw-title">Quicksort with Lomuto partition, one comparison at a time</span><button class="sw-switch" data-act="theme" role="switch" aria-checked="false" aria-label="Dark mode"><span class="sw-knob"><span class="i-sun"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span class="i-moon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z" fill="currentColor"/></svg></span></span></button></span>
+  </div>
+  <div class="sw-tab" id="sw-tab-animation" role="tabpanel" aria-labelledby="sw-tabbtn-animation">
+    <div class="sw-intro" role="note"><b>Quicksort sorting 12 values in place.</b>Each range is split around its last value, the pivot: blue bars are ≤ pivot, orange bars are &gt; pivot. Watch the pivot land in its final place, then each side get the same treatment.</div>
+    <div class="qs">
+  <div class="sw-panel bars-panel"><svg id="bars" viewBox="0 0 640 370" role="img" aria-label="Quicksort on an array of 12 values, drawn as bars"></svg><p class="sw-say" id="say" aria-live="polite"></p></div>
+  <div class="sw-panel stack-panel"><span class="sw-plabel">partitioning now</span>
+    <div id="now" class="now"></div>
+    <div class="qlabel">partition invariant</div>
+    <div id="parts">
+      <div class="part le"><i></i><span class="nm">≤ pivot</span><span class="rg"></span><span class="vs"></span></div>
+      <div class="part gt"><i></i><span class="nm">&gt; pivot</span><span class="rg"></span><span class="vs"></span></div>
+      <div class="part un"><i></i><span class="nm">not seen</span><span class="rg"></span><span class="vs"></span></div>
+    </div>
+    <div class="qlabel">stack, top first</div>
+    <ol id="stack"></ol>
+  </div>
+  <div class="sw-panel code-panel"><span class="sw-plabel">quicksort(a) · Lomuto partition</span><div id="code"><div class="row"><code style="padding-left:0ch">stack ← [ [0, n−1] ]</code><span class="v"></span></div><div class="row"><code style="padding-left:0ch">while stack:  [lo, hi] ← pop(stack)</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">pivot ← a[hi];  i ← lo</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">for j ← lo … hi−1:  is a[j] ≤ pivot?</code><span class="v"></span></div><div class="row"><code style="padding-left:4ch">if so:  swap a[i], a[j];  i ← i + 1</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">swap a[i], a[hi]          (the pivot is final at i)</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">push [i+1, hi], then [lo, i−1], if 2 or more values</code><span class="v"></span></div></div></div>
+</div>
+    <div class="sw-controls">
+  <button class="sw-icon" data-act="play" aria-label="Play"><span class="i-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg></span><span class="i-pause"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg></span></button>
+  <button class="sw-icon" data-act="prev" aria-label="Previous phase"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5.5" width="2.6" height="13" rx="1" fill="currentColor"/><path d="M19 6.6v10.8a.9.9 0 0 1-1.38.76L9.9 13.3a.9.9 0 0 1 0-1.52l7.72-4.94A.9.9 0 0 1 19 6.6z" fill="currentColor"/></svg></button>
+  <button class="sw-icon" data-act="next" aria-label="Next phase"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.4" y="5.5" width="2.6" height="13" rx="1" fill="currentColor"/><path d="M5 6.6v10.8a.9.9 0 0 0 1.38.76l7.72-4.86a.9.9 0 0 0 0-1.52L6.38 6.84A.9.9 0 0 0 5 6.6z" fill="currentColor"/></svg></button>
+  <input data-act="scrub" type="range" min="0" max="0" value="0" aria-label="Step">
+  <span class="sw-speeds"><button data-speed="0" aria-pressed="false">explain</button><button data-speed="1" aria-pressed="false">fast</button></span>
+</div>
+    <div class="sw-foot"><span class="sw-hint"><span class="sw-hint-keys"><kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole event · drag to scrub</span><span class="sw-hint-touch">tap play to start, the arrows to step, drag to scrub</span></span><span class="sw-readout" id="readout"></span></div>
+    <div class="sw-legend"><span><i style="background:var(--neg)"></i>≤ pivot: a[lo..i−1]</span><span><i style="background:var(--pos)"></i>&gt; pivot: a[i..j−1]</span><span><i style="background:var(--ink)"></i>pivot · grey: final</span><span><i style="background:var(--accent)"></i>the value compared or moved</span><span><i style="background:var(--hl)"></i>the range being partitioned</span></div>
+  </div>
+  <div class="sw-tab sw-doc" id="sw-tab-about" role="tabpanel" aria-labelledby="sw-tabbtn-about" hidden>
+    <p>Quicksort with Lomuto's partition scheme on the 12 distinct integers [13, 4, 21, 9, 2, 17, 7, 24, 11, 3, 19, 10]: the pivot is the last value of each range, values ≤ pivot are swapped to the front, and an explicit stack of [lo, hi] ranges replaces the recursion (right side pushed first, so the left side is sorted first). Ranges of 0 or 1 values are never pushed. Each event is one of: pop a range and pick its pivot, compare one value with the pivot (and swap it if it is ≤), swap the pivot into place, or push the two sides; each has two phases. A swap of a value with itself is not counted. <code>build.mjs --check</code> checks that the output is sorted and a permutation of the input; that the comparison and swap counts equal a plain recursive Lomuto quicksort written separately; that the partition invariant a[lo..i−1] ≤ pivot < a[i..j−1] holds before and after every event, every value marked final is in its sorted place, and every index is final, active or on the stack exactly once; that the same holds for 200 seeded random arrays with duplicates, whose output equals <code>Array.prototype.sort</code>; and that two runs are identical.</p>
+    
+  </div>
+  <div class="sw-tab sw-doc" id="sw-tab-checks" role="tabpanel" aria-labelledby="sw-tabbtn-checks" hidden>
+    <p>Before this page was built, <code>build.mjs --check</code> tested the model that drives it. The build refuses to write the page if any of these fail.</p>
+    <ul class="sw-checks"><li>sorted: [2, 3, 4, 7, 9, 10, 11, 13, 17, 19, 21, 24] is in order and a permutation of the input [13, 4, 21, 9, 2, 17, 7, 24, 11, 3, 19, 10]</li><li>counts: 27 comparisons and 12 swaps, equal to a plain recursive Lomuto quicksort</li><li>invariant: a[lo..i−1] ≤ pivot &lt; a[i..j−1], final values in their sorted place, every index final, active or on the stack exactly once, before and after all 51 events</li><li>random: 200 arrays of 0 to 40 values (4,046 in all, with duplicates) equal Array.prototype.sort, with the reference's counts and every invariant</li><li>determinism: two runs identical</li></ul>
+    <p class="sw-muted">Reproduce with <code>node build.mjs --check</code> next to this page's source.</p>
+  </div>
+</figure>
+</main>
+<script>
+(() => {
+  const tabs = [...document.querySelectorAll('.sw-tabs [role="tab"]')];
+  const anim = document.getElementById("sw-tab-animation");
+  const show = (name, focus) => {
+    if (!anim.hidden && anim.offsetHeight) {
+      for (const p of document.querySelectorAll(".sw-doc")) p.style.minHeight = anim.offsetHeight + "px";
+    }
+    for (const t of tabs) {
+      const on = t.dataset.tab === name;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById("sw-tab-" + t.dataset.tab).hidden = !on;
+      if (on && focus) t.focus();
+    }
+  };
+  tabs.forEach((t, k) => {
+    t.addEventListener("click", () => show(t.dataset.tab));
+    t.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      show(tabs[(k + d + tabs.length) % tabs.length].dataset.tab, true);
+    });
+  });
+  const want = new URLSearchParams(location.hash.slice(1)).get("tab");
+  if (want && tabs.some((t) => t.dataset.tab === want)) show(want);
+})();
+(() => {
+const INPUT = [13, 4, 21, 9, 2, 17, 7, 24, 11, 3, 19, 10];
+
+const PHASES = 2;
+
+function run(input = INPUT) {
+  const a = [...input];
+  const n = a.length;
+  const stack = n > 1 ? [{ lo: 0, hi: n - 1, depth: 0 }] : [];
+  const done = new Set(n === 1 ? [0] : []);
+  let cur = null;
+  let i = 0;
+  let j = 0;
+  let comps = 0;
+  let swaps = 0;
+  let maxDepth = 0;
+  const events = [];
+  const snap = () => ({
+    a: [...a],
+    range: cur ? { ...cur } : null,
+    pivot: cur ? cur.pivot : null,
+    i,
+    j,
+    stack: stack.map((r) => ({ ...r })),
+    done: [...done].sort((x, y) => x - y),
+    comps,
+    swaps,
+  });
+  const swap = (x, y) => {
+    if (x === y) return false;
+    [a[x], a[y]] = [a[y], a[x]];
+    swaps++;
+    return true;
+  };
+  while (stack.length) {
+    let before = snap();
+    const r = stack.pop();
+    cur = { lo: r.lo, hi: r.hi, depth: r.depth, pivot: a[r.hi] };
+    maxDepth = Math.max(maxDepth, r.depth);
+    i = r.lo;
+    j = r.lo;
+    events.push({ kind: "pop", lo: r.lo, hi: r.hi, depth: r.depth, pivot: cur.pivot, before, after: snap() });
+    const { lo, hi, pivot } = cur;
+    for (; j < hi; ) {
+      before = snap();
+      const aj = a[j];
+      const ai = a[i];
+      const le = aj <= pivot;
+      comps++;
+      const i0 = i;
+      let swapped = false;
+      if (le) {
+        swapped = swap(i, j);
+        i++;
+      }
+      const at = j;
+      j++;
+      events.push({ kind: "compare", lo, hi, j: at, aj, ai, pivot, le, swapped, i0, i1: i, before, after: snap() });
+    }
+    before = snap();
+    const displaced = a[i];
+    const swapped = swap(i, hi);
+    const p = i;
+    done.add(p);
+    events.push({ kind: "place", lo, hi, p, pivot, displaced, swapped, before, after: snap() });
+    before = snap();
+    const left = { lo, hi: p - 1, depth: cur.depth + 1 };
+    const right = { lo: p + 1, hi, depth: cur.depth + 1 };
+    const pushed = [];
+    const singles = [];
+    for (const side of [right, left]) {
+      const size = side.hi - side.lo + 1;
+      if (size >= 2) {
+        stack.push(side);
+        pushed.push(side);
+      } else if (size === 1) {
+        done.add(side.lo);
+        singles.push(side.lo);
+      }
+    }
+    cur = null;
+    events.push({ kind: "push", lo, hi, p, pivot, depth: left.depth - 1, left, right, pushed, singles, before, after: snap() });
+  }
+  return { input: [...input], events, sorted: [...a], comps, swaps, maxDepth };
+}
+
+const NS = "http://www.w3.org/2000/svg";
+
+function el(tag, attrs = {}, parent) {
+  const node = document.createElementNS(NS, tag);
+  set(node, attrs);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+
+function set(node, attrs) {
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "text") node.textContent = v;
+    else if (k === "style") Object.assign(node.style, v);
+    else node.setAttribute(k, v);
+  }
+  return node;
+}
+
+function hexToRgb(hex) {
+  const h = hex.replace("#", "");
+  const n = parseInt(h.length === 3 ? h.replace(/./g, "$&$&") : h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function readTokens(names) {
+  const cs = getComputedStyle(document.documentElement);
+  const out = {};
+  for (const n of names) out[n] = hexToRgb(cs.getPropertyValue("--" + n).trim());
+  return out;
+}
+
+function mixRgb(a, b, t) {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+
+function css(rgb) {
+  return `rgb(${Math.round(rgb[0])} ${Math.round(rgb[1])} ${Math.round(rgb[2])})`;
+}
+
+function diverging(v, scale, T) {
+  const t = Math.min(1, Math.abs(v) / scale) ** 0.75;
+  return mixRgb(T.mid, v >= 0 ? T.pos : T.neg, t);
+}
+
+function fmt(v, d = 2) {
+  const s = Math.abs(v).toFixed(d);
+  return (v < 0 && Number(s) !== 0 ? "−" : "+") + s;
+}
+
+const ease = (t) => 1 - (1 - t) ** 3;
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+function contour(values, n, level) {
+  const segs = [];
+  const at = (i, j) => values[j * n + i];
+  const cross = (a, b) => (level - a) / (b - a);
+  for (let j = 0; j < n - 1; j++) {
+    for (let i = 0; i < n - 1; i++) {
+      const v = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
+      const pts = [];
+      const corners = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+      for (let e = 0; e < 4; e++) {
+        const a = v[e];
+        const b = v[(e + 1) % 4];
+        if ((a < level) !== (b < level)) {
+          const t = cross(a, b);
+          const [x0, y0] = corners[e];
+          const [x1, y1] = corners[(e + 1) % 4];
+          pts.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t]);
+        }
+      }
+      if (pts.length === 2) segs.push(pts);
+      if (pts.length === 4) segs.push([pts[0], pts[1]], [pts[2], pts[3]]);
+    }
+  }
+  return segs;
+}
+
+function clipLine(a, b, c, lo, hi) {
+  const pts = [];
+  const add = (x, y) => {
+    if (x >= lo - 1e-9 && x <= hi + 1e-9 && y >= lo - 1e-9 && y <= hi + 1e-9) pts.push([x, y]);
+  };
+  if (Math.abs(b) > 1e-9) {
+    add(lo, -(a * lo + c) / b);
+    add(hi, -(a * hi + c) / b);
+  }
+  if (Math.abs(a) > 1e-9) {
+    add(-(b * lo + c) / a, lo);
+    add(-(b * hi + c) / a, hi);
+  }
+  if (pts.length < 2) return null;
+  let best = [pts[0], pts[1]];
+  let bestD = -1;
+  for (const p of pts) for (const q of pts) {
+    const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
+    if (d > bestD) { bestD = d; best = [p, q]; }
+  }
+  return best;
+}
+
+function luminance(rgb) {
+  const f = (v) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+}
+
+function inkOn(fill) {
+  const l = luminance(fill);
+  const dark = (l + 0.05) / (luminance([29, 28, 25]) + 0.05);
+  const light = (luminance([250, 249, 245]) + 0.05) / (l + 0.05);
+  return dark >= light ? "ink-dark" : "ink-light";
+}
+
+function terms(node, text, glossary = {}) {
+  node.textContent = "";
+  for (const part of text.split(/(\[\[[^\]]+\]\])/)) {
+    const m = /^\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/.exec(part);
+    if (!m) {
+      node.appendChild(document.createTextNode(part));
+      continue;
+    }
+    const word = m[1];
+    const key = (m[2] || word).toLowerCase();
+    const def = glossary[key];
+    if (!def) {
+      node.appendChild(document.createTextNode(word));
+      continue;
+    }
+    const t = document.createElement("span");
+    t.className = "sw-term";
+    t.tabIndex = 0;
+    t.dataset.def = def;
+    t.textContent = word;
+    node.appendChild(t);
+  }
+}
+
+function narrate(node, { what, why }, glossary) {
+  let w = node.querySelector(".sw-what");
+  let y = node.querySelector(".sw-why");
+  if (!w) {
+    w = document.createElement("span");
+    w.className = "sw-what";
+    y = document.createElement("span");
+    y.className = "sw-why";
+    node.append(w, y);
+  }
+  terms(w, what || "", glossary);
+  terms(y, why || "", glossary);
+}
+
+function readout(node, parts) {
+  const key = parts.map((p) => (typeof p === "string" ? p : p.text)).join("|");
+  if (node.dataset.key === key) return;
+  node.dataset.key = key;
+  node.textContent = "";
+  parts.forEach((p, k) => {
+    if (k) node.appendChild(document.createTextNode(" · "));
+    const s = document.createElement("span");
+    s.dataset.nowrap = "";
+    s.textContent = typeof p === "string" ? p : p.text;
+    if (p.changed) s.className = "sw-changed";
+    node.appendChild(s);
+  });
+}
+
+function createCallout(svg, layer, id) {
+  const g = el("g", { class: "sw-callout", "data-on": id, visibility: "hidden" }, layer);
+  const plate = el("rect", { rx: 5, class: "sw-callout-plate" }, g);
+  const text = el("text", { class: "sw-callout-text" }, g);
+  const pad = { x: 7, y: 4 };
+
+  function obstacles() {
+    const out = { boxes: [], circles: [], segs: [] };
+    for (const t of svg.querySelectorAll("text")) {
+      if (g.contains(t) || !t.textContent.trim() || getComputedStyle(t).visibility === "hidden") continue;
+      const b = t.getBBox();
+      if (b.width) out.boxes.push(b);
+    }
+    for (const c of svg.querySelectorAll("circle")) {
+      if (getComputedStyle(c).fill === "none" && Number(c.getAttribute("opacity") ?? 1) === 0) continue;
+      out.circles.push([c.cx.baseVal.value, c.cy.baseVal.value, c.r.baseVal.value]);
+    }
+    for (const l of svg.querySelectorAll("line")) {
+      const cs = getComputedStyle(l);
+      if (Number(cs.opacity) < 0.2 || cs.visibility === "hidden") continue;
+      out.segs.push([l.x1.baseVal.value, l.y1.baseVal.value, l.x2.baseVal.value, l.y2.baseVal.value]);
+    }
+    return out;
+  }
+
+  function cost(b, obs, view) {
+    let c = 0;
+    if (b.x < view.x || b.y < view.y || b.x + b.width > view.x + view.width || b.y + b.height > view.y + view.height) c += 1e6;
+    for (const o of obs.boxes) {
+      const w = Math.min(b.x + b.width, o.x + o.width) - Math.max(b.x, o.x);
+      const h = Math.min(b.y + b.height, o.y + o.height) - Math.max(b.y, o.y);
+      if (w > 0 && h > 0) c += 5000 + w * h;
+    }
+    for (const [cx, cy, r] of obs.circles) {
+      const nx = Math.max(b.x, Math.min(cx, b.x + b.width));
+      const ny = Math.max(b.y, Math.min(cy, b.y + b.height));
+      if (Math.hypot(nx - cx, ny - cy) < r + 2) c += 3000;
+    }
+    for (const [x1, y1, x2, y2] of obs.segs) {
+      const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 4);
+      for (let k = 0; k <= n; k++) {
+        const x = x1 + ((x2 - x1) * k) / n;
+        const y = y1 + ((y2 - y1) * k) / n;
+        if (x > b.x && x < b.x + b.width && y > b.y && y < b.y + b.height) {
+          c += 6;
+          break;
+        }
+      }
+    }
+    return c;
+  }
+
+  return {
+    show([ax, ay], label, { gap = 10, short } = {}) {
+      const vb = svg.viewBox.baseVal;
+      const view = { x: vb.x + 2, y: vb.y + 2, width: vb.width - 4, height: vb.height - 4 };
+      g.setAttribute("visibility", "hidden");
+      const obs = obstacles();
+      const place = (words) => {
+        text.textContent = words;
+        set(text, { x: 0, y: 0 });
+        const tb = text.getBBox();
+        const w = tb.width + 2 * pad.x;
+        const h = tb.height + 2 * pad.y;
+        let best = null;
+        for (const d of [gap, gap + 14, gap + 30, gap + 50, gap + 75, gap + 105]) {
+          for (let a = 0; a < 24; a++) {
+            const ang = (a / 24) * 2 * Math.PI;
+            const x = Math.max(view.x, Math.min(view.x + view.width - w, ax + Math.cos(ang) * (d + w / 2) - w / 2));
+            const y = Math.max(view.y, Math.min(view.y + view.height - h, ay + Math.sin(ang) * (d + h / 2) - h / 2));
+            const b = { x, y, width: w, height: h };
+            const c = cost(b, obs, view) + d * 0.5 + Math.hypot(x + w / 2 - ax, y + h / 2 - ay) * 0.2;
+            if (!best || c < best.c) best = { c, b, w, h, tb, words };
+          }
+          if (best.c < 100) break;
+        }
+        return best;
+      };
+      let best = place(label);
+      if (best.c >= 1000 && short) {
+        const alt = place(short);
+        if (alt.c < best.c) best = alt;
+      }
+      text.textContent = best.words;
+      set(plate, { x: best.b.x, y: best.b.y, width: best.w, height: best.h });
+      set(text, { x: best.b.x + pad.x, y: best.b.y + pad.y - best.tb.y });
+      g.setAttribute("visibility", "visible");
+    },
+    hide() {
+      g.setAttribute("visibility", "hidden");
+    },
+  };
+}
+
+function legible(fill, toward, min = 4.6) {
+  const dark = luminance([29, 28, 25]);
+  const light = luminance([250, 249, 245]);
+  let f = fill;
+  for (let k = 0; k < 14; k++) {
+    const l = luminance(f);
+    if (Math.max((l + 0.05) / (dark + 0.05), (light + 0.05) / (l + 0.05)) >= min) return f;
+    f = mixRgb(f, toward, 0.1);
+  }
+  return f;
+}
+
+function createPlayer({ root, steps, phases, speeds, render, tour }) {
+  let total = steps * phases;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const q = (s) => root.querySelector(s);
+  const playBtn = q('[data-act="play"]');
+  const scrub = q('[data-act="scrub"]');
+  const speedBtns = [...root.querySelectorAll("[data-speed]")];
+  const themeBtn = q('[data-act="theme"]');
+  const isDark = () => getComputedStyle(document.documentElement).colorScheme.includes("dark");
+  const syncTheme = () => themeBtn?.setAttribute("aria-checked", String(isDark()));
+  scrub.max = String(steps - 1);
+
+  let pos = 0;
+  let speed = 0;
+  let playing = false;
+  let touched = false;
+  let visible = true;
+  let raf = 0;
+  let last = 0;
+  let enteredAt = -Infinity;
+  let shownKey = -1;
+  let holdUntil = 0;
+  let restart = false;
+
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (hash.get("theme")) document.documentElement.dataset.theme = hash.get("theme");
+  if (hash.has("speed")) speed = Math.min(speeds.length - 1, Number(hash.get("speed")) || 0);
+  if (hash.has("step")) {
+    touched = true;
+    const step = Math.min(steps - 1, Number(hash.get("step")) || 0);
+    pos = step * phases + Math.min(phases - 1, Number(hash.get("phase")) || 0);
+  }
+
+  function state(now) {
+    const k = Math.min(total - 1, Math.floor(pos));
+    const detail = speeds[speed].detail;
+    if (k !== shownKey) {
+      shownKey = k;
+      enteredAt = detail && !reduce ? now : -Infinity;
+    }
+    const frac = Math.min(1, (now - enteredAt) / Math.min(650, 700 / speeds[speed].rate));
+    return { step: Math.floor(k / phases), phase: detail ? k % phases : phases - 1, frac: detail ? frac : 1, detail };
+  }
+
+  function paint(now = performance.now()) {
+    const s = state(now);
+    render(s);
+    scrub.value = String(s.step);
+    playBtn.dataset.playing = String(playing);
+    playBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
+    speedBtns.forEach((b, k) => b.setAttribute("aria-pressed", String(k === speed)));
+    root.classList.toggle("sw-fast", !s.detail);
+    return s;
+  }
+
+  function advance(now, dt) {
+    if (now < holdUntil) return;
+    if (restart) {
+      restart = false;
+      pos = 0;
+      speed = 0;
+    }
+    pos += dt * speeds[speed].rate;
+    const touring = tour && !touched;
+    if (touring && speed === 0 && pos >= tour.explainSteps * phases) speed = tour.fastSpeed;
+    if (pos >= total - 1) {
+      pos = total - 1;
+      if (touring) {
+        holdUntil = now + tour.hold;
+        restart = true;
+      } else playing = false;
+    }
+  }
+
+  function tick(now) {
+    raf = 0;
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+    last = now;
+    if (playing) advance(now, dt);
+    const s = paint(now);
+    if (visible && (playing || s.frac < 1)) raf = requestAnimationFrame(tick);
+    else last = 0;
+  }
+
+  function wake() {
+    if (!raf && visible) raf = requestAnimationFrame(tick);
+  }
+
+  function take() {
+    touched = true;
+    root.classList.add("sw-touched");
+    holdUntil = 0;
+    restart = false;
+  }
+
+  function moveTo(k, animate) {
+    pos = Math.max(0, Math.min(total - 1, k));
+    shownKey = Math.floor(pos);
+    enteredAt = animate && !reduce ? performance.now() : -Infinity;
+    paint();
+    wake();
+  }
+
+  function stepBy(d) {
+    take();
+    playing = false;
+    if (!speeds[speed].detail) speed = 0;
+    moveTo(Math.floor(pos) + d, true);
+  }
+
+  function toggle() {
+    take();
+    if (!playing && pos >= total - 1) pos = 0;
+    playing = !playing;
+    paint();
+    wake();
+  }
+
+  root.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.act === "play") toggle();
+    else if (b.dataset.act === "prev") stepBy(-1);
+    else if (b.dataset.act === "next") stepBy(1);
+    else if (b.dataset.act === "theme") {
+      document.documentElement.dataset.theme = isDark() ? "light" : "dark";
+      syncTheme();
+      render.retheme?.();
+      paint();
+    } else if (b.dataset.speed) {
+      take();
+      speed = Number(b.dataset.speed);
+      shownKey = -1;
+      paint();
+      wake();
+    }
+  });
+
+  scrub.addEventListener("input", () => {
+    take();
+    playing = false;
+    moveTo(Number(scrub.value) * phases + phases - 1, false);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest?.('[role="tablist"]') || (e.key === " " && e.target.closest?.("button, a"))) return;
+    if (root.querySelector("#sw-tab-animation")?.hidden) return;
+    if (e.key === " ") toggle();
+    else if (e.key === "ArrowRight") stepBy(e.shiftKey ? phases : 1);
+    else if (e.key === "ArrowLeft") stepBy(e.shiftKey ? -phases : -1);
+    else if (e.key === "Home" || e.key === "End") {
+      take();
+      playing = false;
+      moveTo(e.key === "Home" ? 0 : total - 1, false);
+    } else return;
+    e.preventDefault();
+  });
+
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible) wake();
+  }).observe(root);
+
+  render.retheme?.();
+  syncTheme();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+    if (document.documentElement.dataset.theme) return;
+    syncTheme();
+    render.retheme?.();
+    paint();
+  });
+  if (touched) root.classList.add("sw-touched");
+  if (!touched && !reduce && tour) playing = true;
+  addEventListener("resize", () => {
+    shownKey = -1;
+    paint();
+  });
+  paint();
+  wake();
+  document.body.dataset.ready = "1";
+  window.__sw = {
+    info: () => ({ steps, phases, speeds: speeds.length }),
+    seek: (step, phase = 0) => moveTo(step * phases + phase, false),
+    speed: (k) => {
+      take();
+      playing = false;
+      speed = Math.max(0, Math.min(speeds.length - 1, k));
+      shownKey = -1;
+      paint();
+    },
+    state: () => state(performance.now()),
+    check: () =>
+      (render.facts?.(state(performance.now())) || [])
+        .filter((f) => !f.node.textContent.includes(f.text))
+        .map((f) => `${f.what}: page shows "${f.node.textContent.trim().slice(0, 60)}", model says "${f.text}"`),
+  };
+  return {
+    reload(n) {
+      steps = n;
+      total = steps * phases;
+      scrub.max = String(steps - 1);
+      take();
+      playing = false;
+      moveTo(0, false);
+    },
+  };
+}
+
+
+
+
+const GLOSSARY = {
+  pivot: "The value a range is split around. Lomuto's scheme takes the last value of the range.",
+  partition: "Rearrange a range so every value ≤ pivot comes first, then the pivot, then every value > pivot.",
+  invariant: "A statement that is true before and after every step of a loop. Here: a[lo..i−1] ≤ pivot < a[i..j−1].",
+  final: "A value at the index it will have in the sorted array. Quicksort never moves it again.",
+  stack: "The list of ranges still to sort, last in first out. It plays the role of the recursive calls.",
+  "in place": "The sort only swaps values inside the array. It needs no second array.",
+};
+
+const range = (r) => `[${r.lo}, ${r.hi}]`;
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+function main() {
+  const root = document.querySelector(".sw-card");
+  const names = ["card", "ink", "muted", "line", "pos", "neg", "mid", "accent"];
+  let T = readTokens(names);
+  const result = run(INPUT);
+  const events = result.events;
+  const n = INPUT.length;
+
+  const svg = document.getElementById("bars");
+  const X0 = 20;
+  const W = 50;
+  const BW = 40;
+  const BASE = 290;
+  const TOP = 68;
+  const unit = (BASE - TOP - 22) / Math.max(...INPUT);
+  const hOf = (v) => 22 + v * unit;
+  const cx = (k) => X0 + W * k + W / 2;
+
+  const gBack = el("g", {}, svg);
+  const shade = el("rect", { y: 38, height: 326, rx: 8, class: "shade" }, gBack);
+  const phaseText = el("text", { x: 16, y: 28, class: "phase" }, svg);
+  const gGuides = el("g", {}, svg);
+  const gBars = el("g", {}, svg);
+  const level = el("line", { class: "level" }, svg);
+  const pivotTag = el("text", { class: "ptag", text: "pivot" }, svg);
+  const gLabels = el("g", {}, svg);
+  const gNotes = el("g", {}, svg);
+
+  const guides = Array.from({ length: n }, (_, k) => [-18, -9, 0, 9, 18].map((d) => el("line", { x1: cx(k) + d, x2: cx(k) + d, y2: BASE, class: "guide" }, gGuides)));
+  const bars = {};
+  for (const v of INPUT) {
+    const g = el("g", { id: "bar" + v }, gBars);
+    const h = hOf(v);
+    const ring = el("rect", { x: -BW / 2 - 4, y: BASE - h - 4, width: BW + 8, height: h + 8, rx: 7, class: "ring" }, g);
+    const body = el("rect", { x: -BW / 2, y: BASE - h, width: BW, height: h, rx: 5, class: "bar" }, g);
+    const val = el("text", { x: 0, y: BASE - 11, class: "val", text: String(v) }, g);
+    bars[v] = { g, ring, body, val, h };
+  }
+  const idx = Array.from({ length: n }, (_, k) => el("text", { x: cx(k), y: 312, class: "idx", text: String(k) }, gLabels));
+  const iTag = el("text", { y: 336, class: "ptr", text: "i" }, gLabels);
+  const jTag = el("text", { y: 358, class: "ptr", text: "j" }, gLabels);
+  const note = createCallout(svg, gNotes, "note");
+
+  const stackEl = document.getElementById("stack");
+  const parts = Object.fromEntries(["le", "gt", "un"].map((k) => {
+    const row = document.querySelector(`#parts .${k}`);
+    return [k, { row, rg: row.querySelector(".rg"), vs: row.querySelector(".vs") }];
+  }));
+  const nowEl = document.getElementById("now");
+  const code = [...document.querySelectorAll("#code .row")];
+  const vals = code.map((r) => r.querySelector(".v"));
+  const say = document.getElementById("say");
+  const out = document.getElementById("readout");
+
+  const stateAt = (ev, ph) => (ph === 0 ? ev.before : ev.after);
+
+  function story(ev, ph) {
+    const st = stateAt(ev, ph);
+    if (ev.kind === "pop") {
+      if (ph === 0) {
+        return {
+          what: `Take the range ${range(ev)} off the [[stack]]: ${plural(ev.hi - ev.lo + 1, "value")} that are not sorted yet.`,
+          why: ev.depth === 0 ? "At the start the whole array is one unsorted range." : "Every range on the stack is a part of the array that still needs sorting; everything outside it is final or waiting its turn.",
+        };
+      }
+      return {
+        what: `The [[pivot]] is the last value, a[${ev.hi}] = ${ev.pivot}. Set i = j = ${ev.lo}: nothing has been compared yet.`,
+        why: `[[Partition]] keeps one [[invariant]]: left of i is ≤ ${ev.pivot}, from i up to j is > ${ev.pivot}. Both parts start empty.`,
+      };
+    }
+    if (ev.kind === "compare") {
+      if (ph === 0) {
+        return {
+          what: `Compare a[${ev.j}] = ${ev.aj} with the pivot ${ev.pivot}.`,
+          why: `Everything left of j is already on the right side of i. Only a[j] is new.`,
+          call: [[cx(ev.j), BASE - bars[ev.aj].h], `${ev.aj} ${ev.le ? "≤" : ">"} ${ev.pivot} → ${ev.le ? (ev.swapped ? "swap" : "keep, i + 1") : "leave it"}`, `${ev.aj} ${ev.le ? "≤" : ">"} ${ev.pivot}`],
+        };
+      }
+      if (ev.le && ev.swapped) {
+        return {
+          what: `${ev.aj} ≤ ${ev.pivot}: swap it with a[${ev.i0}] = ${ev.ai}, the first value > ${ev.pivot}. Then i goes ${ev.i0} → ${ev.i1}.`,
+          why: `${ev.aj} joins the ≤ part. ${ev.ai} lands at the end of the > part, so that part just shifts right by one.`,
+          call: [[(cx(ev.i0) + cx(ev.j)) / 2, BASE - Math.max(bars[ev.aj].h, bars[ev.ai].h)], `${ev.aj} ↔ ${ev.ai} · i ${ev.i0} → ${ev.i1}`, `${ev.aj} ↔ ${ev.ai}`],
+        };
+      }
+      if (ev.le) {
+        return {
+          what: `${ev.aj} ≤ ${ev.pivot} and it already sits at i = ${ev.i0}, so nothing moves. i goes ${ev.i0} → ${ev.i1}.`,
+          why: `Until a value > ${ev.pivot} turns up, the ≤ part simply grows in place.`,
+        };
+      }
+      return {
+        what: `${ev.aj} > ${ev.pivot}: leave it. The > part grows to a[${ev.i0}..${ev.j}] and i stays ${ev.i0}.`,
+        why: "A big value needs no move: the > part always ends just before j, and j moves on.",
+      };
+    }
+    if (ev.kind === "place") {
+      const nl = ev.p - ev.lo;
+      const nr = ev.hi - ev.p;
+      if (ph === 0) {
+        return {
+          what: `j reached the pivot. ${plural(nl, "value")} ≤ ${ev.pivot} and ${plural(nr, "value")} > ${ev.pivot}, so ${ev.pivot} belongs at index i = ${ev.p}.`,
+          why: `Exactly ${nl} value${nl === 1 ? " is" : "s are"} smaller in this range, so ${ev.p} is also the pivot's index in the sorted array.`,
+          call: [[cx(ev.p), BASE - Math.max(bars[st.a[ev.p]].h, 30)], `pivot → a[${ev.p}]`],
+        };
+      }
+      return {
+        what: ev.swapped ? `Swap the pivot ${ev.pivot} with a[${ev.p}] = ${ev.displaced}. ${ev.pivot} is now [[final]].` : `The pivot ${ev.pivot} is already at a[${ev.p}]. It is now [[final]].`,
+        why: "Nothing to its left is bigger and nothing to its right is smaller, so sorting each side on its own finishes the job.",
+      };
+    }
+    const sides = [ev.left, ev.right].map((s) => ({ ...s, size: s.hi - s.lo + 1 }));
+    if (ph === 0) {
+      return {
+        what: `Left of the pivot: ${sides[0].size ? `${range(sides[0])}, ${plural(sides[0].size, "value")}` : "nothing"}. Right: ${sides[1].size ? `${range(sides[1])}, ${plural(sides[1].size, "value")}` : "nothing"}.`,
+        why: "Each side is a smaller quicksort problem. A side of 0 or 1 values is already sorted.",
+      };
+    }
+    const last = st.stack.length === 0;
+    return {
+      what: ev.pushed.length
+        ? `Push ${ev.pushed.map(range).join(" then ")}${ev.singles.length ? `; a[${ev.singles.join("], a[")}] is final on its own` : ""}. The stack holds ${plural(st.stack.length, "range")}.`
+        : `Nothing to push${ev.singles.length ? `: a[${ev.singles.join("], a[")}] is final on its own` : ""}. ${last ? "The stack is empty." : `${plural(st.stack.length, "range")} left.`}`,
+      why: last
+        ? `Done: every value is final, so the array is sorted, ${plural(result.comps, "comparison")} and ${plural(result.swaps, "swap")} later, all [[in place]].`
+        : ev.pushed.length === 2
+          ? "The right side goes on first, so the left side comes off first, as in the recursive version."
+          : "The stack stands in for the recursion: it holds the ranges still to do.",
+    };
+  }
+
+  function render(s) {
+    const ev = events[s.step];
+    const ph = s.phase;
+    const st = stateAt(ev, ph);
+    const prev = ev.before;
+    const done = new Set(st.done);
+    const r = st.range;
+    const last = s.step === events.length - 1;
+
+    const title = {
+      pop: ph === 0 ? `next range ${range(ev)}` : `partition a[${ev.lo}..${ev.hi}] around ${ev.pivot}`,
+      compare: `a[${ev.j}] = ${ev.aj} vs pivot ${ev.pivot}`,
+      place: ph === 0 ? `pivot ${ev.pivot} belongs at ${ev.p}` : `${ev.pivot} is final at a[${ev.p}]`,
+      push: ph === 0 ? "split around the pivot" : last ? "sorted" : "push the sides",
+    }[ev.kind];
+    phaseText.textContent = title;
+
+    const shown = r || (ev.kind === "pop" ? ev : null);
+    if (shown) {
+      set(shade, { x: X0 + W * shown.lo + 2, width: W * (shown.hi - shown.lo + 1) - 4, visibility: "visible" });
+    } else set(shade, { visibility: "hidden" });
+
+    const moving = ph === 1 && s.frac < 1 && ((ev.kind === "compare" && ev.swapped) || (ev.kind === "place" && ev.swapped));
+    const t = ease(s.frac);
+    const posOf = (a) => Object.fromEntries(a.map((v, k) => [v, k]));
+    const from = posOf(prev.a);
+    const to = posOf(st.a);
+    const focus = new Set();
+    if (ev.kind === "compare") {
+      focus.add(ev.aj);
+      if (ph === 1 && ev.swapped) focus.add(ev.ai);
+    }
+    if (ev.kind === "place") {
+      focus.add(ev.pivot);
+      if (ev.swapped) focus.add(ev.displaced);
+    }
+
+    const placed = r && st.j === r.hi && done.has(st.i);
+    for (const v of INPUT) {
+      const b = bars[v];
+      const k = to[v];
+      const x = moving ? lerp(cx(from[v]), cx(k), t) : cx(k);
+      b.g.setAttribute("transform", `translate(${x.toFixed(2)},0)`);
+      let raw;
+      let kind;
+      if (done.has(k)) {
+        raw = mixRgb(T.card, T.ink, 0.42);
+        kind = "final";
+      } else if (r && k === r.hi && v === r.pivot) {
+        raw = mixRgb(T.card, T.ink, 0.86);
+        kind = "pivot";
+      } else if (r && k >= r.lo && k < st.i) {
+        raw = mixRgb(T.card, T.neg, 0.5);
+        kind = "le";
+      } else if (r && k >= st.i && (k < st.j || placed) && k <= r.hi) {
+        raw = mixRgb(T.card, T.pos, 0.55);
+        kind = "gt";
+      } else if (shown && k >= shown.lo && k <= shown.hi) {
+        raw = mixRgb(T.card, T.ink, 0.12);
+        kind = "open";
+      } else {
+        raw = T.mid;
+        kind = "idle";
+      }
+      const fill = legible(raw, T.card);
+      set(b.body, { fill: css(fill) });
+      b.body.setAttribute("class", "bar " + kind);
+      b.val.setAttribute("class", "val " + (kind === "idle" ? "dim" : inkOn(fill)));
+      b.ring.setAttribute("class", focus.has(v) ? "ring on" : "ring");
+    }
+
+    for (let k = 0; k < n; k++) {
+      const h = bars[st.a[k]].h;
+      for (const g of guides[k]) g.setAttribute("y1", String(BASE - h));
+      idx[k].setAttribute("class", "idx" + (done.has(k) ? " fin" : ""));
+    }
+
+    if (r && !done.has(r.hi) && st.a[r.hi] === r.pivot) {
+      const y = BASE - bars[r.pivot].h;
+      set(level, { x1: X0 + W * r.lo + 6, x2: X0 + W * (r.hi + 1) - 6, y1: y, y2: y, visibility: "visible" });
+      set(pivotTag, { x: cx(r.hi), y: y - 8, visibility: "visible" });
+    } else {
+      set(level, { visibility: "hidden" });
+      set(pivotTag, { visibility: "hidden" });
+    }
+
+    if (r && !(ev.kind === "push")) {
+      set(iTag, { x: cx(Math.min(st.i, n - 1)), visibility: "visible" });
+      const jShow = ev.kind !== "place" && st.j < r.hi;
+      set(jTag, { x: cx(Math.min(st.j, n - 1)), visibility: jShow ? "visible" : "hidden" });
+      iTag.setAttribute("class", "ptr" + (ev.kind === "compare" && ph === 1 && ev.le ? " on" : ""));
+      jTag.setAttribute("class", "ptr" + (ev.kind === "compare" && ph === 0 ? " on" : ""));
+    } else {
+      set(iTag, { visibility: "hidden" });
+      set(jTag, { visibility: "hidden" });
+    }
+
+    const span = (lo, hi) => (hi < lo ? { rg: "—", vs: "empty" } : { rg: lo === hi ? `a[${lo}]` : `a[${lo}..${hi}]`, vs: st.a.slice(lo, hi + 1).join(" ") });
+    const spans = !r
+      ? { le: null, gt: null, un: null }
+      : placed
+        ? { le: span(r.lo, st.i - 1), gt: span(st.i + 1, r.hi), un: span(1, 0) }
+        : { le: span(r.lo, st.i - 1), gt: span(st.i, st.j - 1), un: span(st.j, r.hi - 1) };
+    for (const [k, p] of Object.entries(parts)) {
+      const v = spans[k];
+      p.rg.textContent = v ? v.rg : "—";
+      p.vs.textContent = v ? v.vs : "";
+      const grew = ev.kind === "compare" && ph === 1 && (k === (ev.le ? "le" : "gt"));
+      p.row.className = `part ${k}` + (grew ? " grew" : "") + (v ? "" : " off");
+    }
+
+    nowEl.textContent = r ? `${range(r)} · depth ${r.depth} · pivot ${r.pivot}` : ev.kind === "pop" ? "—" : last && ph === 1 ? "done" : "—";
+    nowEl.className = r ? "now on" : "now";
+    stackEl.textContent = "";
+    const items = [...st.stack].reverse();
+    items.forEach((it, k) => {
+      const li = document.createElement("li");
+      const fresh = ev.kind === "push" && ph === 1 && ev.pushed.some((p) => p.lo === it.lo && p.hi === it.hi);
+      li.className = (ev.kind === "pop" && ph === 0 && k === 0 ? "top " : "") + (fresh ? "fresh" : "");
+      li.innerHTML = `<span class="rg"></span><span class="dp"></span>`;
+      li.querySelector(".rg").textContent = range(it);
+      li.querySelector(".dp").textContent = `depth ${it.depth}`;
+      stackEl.appendChild(li);
+    });
+    if (!items.length) {
+      const li = document.createElement("li");
+      li.className = "empty";
+      li.textContent = "empty";
+      stackEl.appendChild(li);
+    }
+
+    const line = { pop: 1 + ph, compare: 3 + ph, place: 5, push: 6 }[ev.kind];
+    const cmp = ev.kind === "compare" ? `a[${ev.j}] = ${ev.aj} ${ev.le ? "≤" : ">"} ${ev.pivot}` : "";
+    const text = [
+      `n = ${n}`,
+      shown ? range(shown) : "",
+      r ? `pivot = ${r.pivot}, i = ${st.i}` : "",
+      cmp,
+      ev.kind === "compare" ? (ev.swapped ? `swap a[${ev.i0}], a[${ev.j}]; i ${ev.i0} → ${ev.i1}` : ev.le ? `i ${ev.i0} → ${ev.i1}` : `i stays ${ev.i0}`) : "",
+      ev.kind === "place" ? (ph === 0 ? `i = ${ev.p}` : ev.swapped ? `a[${ev.p}] ↔ a[${ev.hi}]: ${ev.pivot} final` : `${ev.pivot} final at ${ev.p}`) : "",
+      ev.kind === "push" ? (ph === 0 ? `sides ${range(ev.left)}, ${range(ev.right)}` : ev.pushed.length ? `push ${ev.pushed.map(range).join(", ")}` : "nothing to push") : "",
+    ];
+    code.forEach((row, k) => {
+      row.classList.toggle("on", k === line);
+      const keep = k === 0 || (k <= 2 && r) || (k === 1 && ev.kind === "pop") || k === line || (k === 3 && line === 4);
+      vals[k].textContent = keep ? text[k] : "";
+    });
+
+    const tale = story(ev, ph);
+    narrate(say, tale, GLOSSARY);
+    if (tale.call && s.frac >= 0.5) note.show(tale.call[0], tale.call[1], { gap: 10, short: tale.call[2] });
+    else note.hide();
+
+    const comps = ev.kind === "compare" && ph === 1;
+    readout(out, [
+      `event ${s.step + 1}/${events.length}`,
+      { text: `comparisons ${st.comps}`, changed: comps },
+      { text: `swaps ${st.swaps}`, changed: ph === 1 && ev.swapped === true },
+      `depth ${r ? r.depth : ev.depth ?? 0}`,
+    ]);
+  }
+
+  render.facts = (s) => {
+    const ev = events[s.step];
+    const st = stateAt(ev, s.phase);
+    const facts = [
+      { node: out, text: `comparisons ${st.comps}`, what: "comparison count" },
+      { node: out, text: `swaps ${st.swaps}`, what: "swap count" },
+    ];
+    for (const it of st.stack) facts.push({ node: stackEl, text: range(it), what: `range ${range(it)} on the stack` });
+    if (st.range) facts.push({ node: phaseText, text: ev.kind === "pop" ? `a[${st.range.lo}..${st.range.hi}]` : String(st.range.pivot), what: "active range or pivot" });
+    return facts;
+  };
+
+  render.retheme = () => {
+    T = readTokens(names);
+  };
+
+  createPlayer({
+    root,
+    steps: events.length,
+    phases: PHASES,
+    speeds: [
+      { label: "explain", rate: 0.5, detail: true },
+      { label: "fast", rate: 3, detail: true },
+    ],
+    render,
+    tour: { explainSteps: 6, fastSpeed: 1, hold: 3000 },
+  });
+}
+
+main();
+})();
+</script>
+</body>
+</html>
