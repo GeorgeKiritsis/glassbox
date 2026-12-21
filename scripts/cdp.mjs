@@ -134,8 +134,8 @@ export async function openPage(cdp, url, { width, height = 900, scale = 1, ready
       await sleep(100);
       return h;
     },
-    async screenshot(clip) {
-      const { data } = await send("Page.captureScreenshot", { format: "png", ...(clip ? { clip: { ...clip, scale: clip.scale ?? 1 } } : {}), captureBeyondViewport: true });
+    async screenshot(clip, format = "png") {
+      const { data } = await send("Page.captureScreenshot", { format, ...(format === "jpeg" ? { quality: 84 } : {}), ...(clip ? { clip: { ...clip, scale: clip.scale ?? 1 } } : {}), captureBeyondViewport: true });
       return Buffer.from(data, "base64");
     },
     close: () => cdp.send("Target.closeTarget", { targetId }),
