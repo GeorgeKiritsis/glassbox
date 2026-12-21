@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  examples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check every model
+        run: for b in examples/*/build.mjs; do echo "== $b"; node "$b" --check || exit 1; done
+      - name: Built pages are up to date
+        run: |
+          for b in examples/*/build.mjs; do node "$b"; done
+          git diff --exit-code -- examples
+      - name: Check every page in a browser
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          for d in examples/*/; do
+            n=$(basename "$d")
+            node scripts/check-ui.mjs "$d$n.html" --out "shots/$n" || exit 1
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: contact-sheets
+          path: shots/
