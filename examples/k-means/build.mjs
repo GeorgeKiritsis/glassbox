@@ -98,6 +98,7 @@ const CODE = [
 ];
 
 const N = KM.k * KM.perBlob;
+const R = run();
 
 const body = `<div class="km">
   <div class="sw-panel plot-panel"><span class="sw-plabel">${N} points · k = ${KM.k}</span><div class="phase" id="phase"></div><div class="plot-box"><canvas id="shade"></canvas><svg id="plot" viewBox="0 0 340 340" role="img" aria-label="${N} points in three blobs and three centroids"></svg></div><p class="sw-say" id="say" aria-live="polite"></p></div>
@@ -177,6 +178,30 @@ const html = page({
     { color: "var(--accent)", label: "what changes now: the point being assigned, points that switched, centroids moving" },
   ],
   caption: `Lloyd's algorithm for k-means with k = ${KM.k} on ${N} points drawn from three Gaussian blobs (${KM.perBlob} each, standard deviation ${KM.spread}, seed ${KM.seed}). The centroids start at three data points drawn at random (Forgy initialisation, seed ${KM.initSeed}); that seed was picked because it is a poor start, with no centroid in the top blob, so the run needs ${run().steps.length} rounds. A round is: assign every point to its nearest centroid (squared Euclidean distance, ties to the lower index), move each centroid to the mean of its points, stop if no assignment changed. The shading shows which centroid is nearest at every point of the plane; the dashed trails show where each centroid has been. Every number on the page comes from the same <code>model.mjs</code> that <code>build.mjs --check</code> tests: inertia never increases across any phase, the final state is a fixed point, an independent implementation reproduces every round, and two runs are identical.`,
+  about: {
+    lead: `Lloyd's algorithm clusters ${N} points into k = ${KM.k} groups by alternating two steps: assign every point to its nearest centroid, then move each centroid to the mean of its points. The start is deliberately poor, with no centroid in the top blob, so it takes ${R.steps.length} rounds for one centroid to cross over and settle there.`,
+    proof: `<p><code>build.mjs --check</code> checks that the inertia J never increases across any of the ${2 * R.steps.length} phases, and that one more round from the final state gives the same assignment and the same centroids. It reruns the whole clustering with an independent implementation of Lloyd's loop (its own shuffle, <code>Math.hypot</code> distances, sums by cluster) and compares every round's assignment and centroids, and it checks that each final cluster is exactly one of the ${KM.k} blobs.</p>`,
+    facts: [
+      ["points", `${N}, from ${KM.k} Gaussian blobs of ${KM.perBlob}`],
+      ["clusters", `k = ${KM.k}`],
+      ["start", `${KM.k} random data points (Forgy)`],
+      ["distance", "squared Euclidean · ties to the lower index"],
+      ["rounds", `${R.steps.length}, until no point changes`],
+      ["inertia J", `${R.steps[0].Jassign.toFixed(2)} → ${R.steps.at(-1).Jupdate.toFixed(2)}`],
+    ],
+    phases: [
+      ["Assign each point to its nearest centroid", "Measure the distance from every point to each centroid and give the point the nearest one's colour. The ringed point shows its three distances."],
+      ["Move each centroid to the mean of its points", "Each centroid jumps to the average position of the points assigned to it, and its dashed trail grows by one segment."],
+      ["Check for convergence", "If no point changed cluster this round, the centroids did not move either and the loop stops. Otherwise repeat."],
+    ],
+    read: ["The shading shows which centroid is nearest at every point of the plane, so its borders are where a point would switch cluster.", "The inertia curve plots J after every phase on a log scale; it only ever steps down or stays level."],
+    sections: [
+      { title: "The data and the start", html: `<p>${N} points, ${KM.perBlob} around each of (${KM.blobs.map((b) => b.join(", ")).join("), (")}) with standard deviation ${KM.spread} (seed ${KM.seed}). The centroids start at ${KM.k} data points picked at random (seed ${KM.initSeed}): ${R.init.map((c) => `(${c[0].toFixed(2)}, ${c[1].toFixed(2)})`).join(", ")}, all in the two lower blobs.</p><p>Cluster sizes after each round: ${R.steps.map((s) => s.sizes.join("/")).join(", ")}.</p>` },
+      { title: "Why it always stops", note: true, html: `<p>Both phases can only lower J or leave it equal: assigning moves a point only to a closer centroid, and the mean is the one place with the smallest total squared distance to a set of points. There are only finitely many ways to split ${N} points into ${KM.k} groups, and a round that changes the split lowers J, so no split can come back: the loop must reach a round where nothing changes.</p>` },
+      { title: "A local minimum, not the best one", html: `<p>Stopping proves only that no single step can improve the clustering. Here the run ends on the three blobs with J = ${R.steps.at(-1).Jupdate.toFixed(3)}, but a different start can settle on a worse split. In practice k-means is run from several starts, or seeded with k-means++, and the lowest J is kept.</p>` },
+      { title: "What is left out", html: `<ul class="sw-list"><li>Choosing k: the figure is told there are ${KM.k} clusters.</li><li>k-means++ and other smarter starts, and multiple restarts.</li><li>Two dimensions and ${N} points; real data has far more of both, and its features usually need scaling first.</li></ul>` },
+    ],
+  },
   body,
   css,
   script,
