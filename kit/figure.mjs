@@ -54,7 +54,8 @@ body {
 .sw-legend span { display: inline-flex; align-items: center; gap: 7px; }
 .sw-legend i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; }
 .sw-caption { margin: 4px 4px 0; font-size: 13.5px; color: var(--muted); max-width: 78ch; }
-.sw-controls { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.sw-controls { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+#sw-tab-animation { position: relative; }
 .sw-controls button {
   font: 600 12px/1 ui-monospace, Menlo, monospace; color: var(--ink); background: transparent;
   border: 1px solid var(--line); border-radius: 7px; height: 30px; min-width: 30px; padding: 0 9px; cursor: pointer;
@@ -95,7 +96,7 @@ body {
 .sw-changed { animation: sw-flash 1.4s ease-out; border-radius: 4px; }
 @keyframes sw-flash { 0%, 35% { background: var(--hl); } 100% { background: transparent; } }
 .sw-intro {
-  position: absolute; left: 50%; top: 64px; transform: translateX(-50%); width: min(520px, calc(100% - 32px));
+  position: absolute; left: 50%; top: 62px; transform: translateX(-50%); width: min(520px, calc(100% - 32px));
   background: var(--ink); color: var(--card); padding: 12px 16px; border-radius: 10px; font-size: 14px; line-height: 1.45;
   box-shadow: 0 10px 30px rgba(0, 0, 0, .18); z-index: 5; transition: opacity .4s, visibility .4s;
 }
@@ -124,6 +125,7 @@ body {
   .sw-controls { flex-wrap: wrap; gap: 6px; }
   .sw-controls button { padding: 0 7px; height: 32px; min-width: 32px; }
   .sw-controls input[type=range] { order: 9; flex-basis: 100%; }
+  .sw-intro { top: 96px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 `;
@@ -227,9 +229,9 @@ export function page({ title, fig, heading, hint, hintTouch = "tap play to start
     <span class="sw-tools"><span class="sw-title">${esc(heading)}</span>${themeSwitch()}</span>
   </div>
   <div class="sw-tab" id="sw-tab-animation" role="tabpanel" aria-labelledby="sw-tabbtn-animation">
+    ${speeds ? controls(speeds) : ""}
     ${intro ? `<div class="sw-intro" role="note"><b>${esc(intro.title)}</b>${esc(intro.text)}</div>` : ""}
     ${body}
-    ${speeds ? controls(speeds) : ""}
     <div class="sw-foot"><span class="sw-hint"><span class="sw-hint-keys">${hint}</span><span class="sw-hint-touch">${esc(hintTouch)}</span></span><span class="sw-readout" id="readout"></span></div>
     <div class="sw-legend">${legend.map((l) => `<span><i style="background:${l.color}"></i>${esc(l.label)}</span>`).join("")}</div>
   </div>

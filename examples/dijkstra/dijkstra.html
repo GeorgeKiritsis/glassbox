@@ -58,7 +58,8 @@ body {
 .sw-legend span { display: inline-flex; align-items: center; gap: 7px; }
 .sw-legend i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; }
 .sw-caption { margin: 4px 4px 0; font-size: 13.5px; color: var(--muted); max-width: 78ch; }
-.sw-controls { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.sw-controls { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+#sw-tab-animation { position: relative; }
 .sw-controls button {
   font: 600 12px/1 ui-monospace, Menlo, monospace; color: var(--ink); background: transparent;
   border: 1px solid var(--line); border-radius: 7px; height: 30px; min-width: 30px; padding: 0 9px; cursor: pointer;
@@ -99,7 +100,7 @@ body {
 .sw-changed { animation: sw-flash 1.4s ease-out; border-radius: 4px; }
 @keyframes sw-flash { 0%, 35% { background: var(--hl); } 100% { background: transparent; } }
 .sw-intro {
-  position: absolute; left: 50%; top: 64px; transform: translateX(-50%); width: min(520px, calc(100% - 32px));
+  position: absolute; left: 50%; top: 62px; transform: translateX(-50%); width: min(520px, calc(100% - 32px));
   background: var(--ink); color: var(--card); padding: 12px 16px; border-radius: 10px; font-size: 14px; line-height: 1.45;
   box-shadow: 0 10px 30px rgba(0, 0, 0, .18); z-index: 5; transition: opacity .4s, visibility .4s;
 }
@@ -128,6 +129,7 @@ body {
   .sw-controls { flex-wrap: wrap; gap: 6px; }
   .sw-controls button { padding: 0 7px; height: 32px; min-width: 32px; }
   .sw-controls input[type=range] { order: 9; flex-basis: 100%; }
+  .sw-intro { top: 96px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
@@ -187,6 +189,13 @@ svg { display: block; width: 100%; height: auto; }
     <span class="sw-tools"><span class="sw-title">Dijkstra's algorithm, one edge at a time</span><button class="sw-switch" data-act="theme" role="switch" aria-checked="false" aria-label="Dark mode"><span class="sw-knob"><span class="i-sun"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span class="i-moon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z" fill="currentColor"/></svg></span></span></button></span>
   </div>
   <div class="sw-tab" id="sw-tab-animation" role="tabpanel" aria-labelledby="sw-tabbtn-animation">
+    <div class="sw-controls">
+  <button class="sw-icon" data-act="play" aria-label="Play"><span class="i-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg></span><span class="i-pause"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg></span></button>
+  <button class="sw-icon" data-act="prev" aria-label="Previous phase"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5.5" width="2.6" height="13" rx="1" fill="currentColor"/><path d="M19 6.6v10.8a.9.9 0 0 1-1.38.76L9.9 13.3a.9.9 0 0 1 0-1.52l7.72-4.94A.9.9 0 0 1 19 6.6z" fill="currentColor"/></svg></button>
+  <button class="sw-icon" data-act="next" aria-label="Next phase"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.4" y="5.5" width="2.6" height="13" rx="1" fill="currentColor"/><path d="M5 6.6v10.8a.9.9 0 0 0 1.38.76l7.72-4.86a.9.9 0 0 0 0-1.52L6.38 6.84A.9.9 0 0 0 5 6.6z" fill="currentColor"/></svg></button>
+  <input data-act="scrub" type="range" min="0" max="0" value="0" aria-label="Step">
+  <span class="sw-speeds"><button data-speed="0" aria-pressed="false">explain</button><button data-speed="1" aria-pressed="false">fast</button></span>
+</div>
     <div class="sw-intro" role="note"><b>Shortest paths from A to every node.</b>Blue nodes have a tentative distance, orange ones a final one. Watch a distance drop when a shorter route turns up. Click any node to start from there.</div>
     <div class="dj">
   <div class="sw-panel graph-panel"><svg id="graph" viewBox="0 0 630 410" role="img" aria-label="A weighted graph of 10 nodes"></svg><p class="sw-say" id="say" aria-live="polite"></p></div>
@@ -195,13 +204,6 @@ svg { display: block; width: 100%; height: auto; }
     <div class="qlabel">frontier, closest first</div><div id="queue"></div>
   </div>
   <div class="sw-panel code-panel"><span class="sw-plabel">dijkstra(s)</span><div id="code"><div class="row"><code style="padding-left:0ch">dist[·] ← ∞;  dist[s] ← 0</code><span class="v"></span></div><div class="row"><code style="padding-left:0ch">while the frontier is not empty:</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">u ← frontier node with the smallest dist</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">settle u</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">for each edge u–v (weight w), v not settled:</code><span class="v"></span></div><div class="row"><code style="padding-left:4ch">if dist[u] + w < dist[v]:  dist[v] ← dist[u] + w;  prev[v] ← u</code><span class="v"></span></div></div></div>
-</div>
-    <div class="sw-controls">
-  <button class="sw-icon" data-act="play" aria-label="Play"><span class="i-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg></span><span class="i-pause"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg></span></button>
-  <button class="sw-icon" data-act="prev" aria-label="Previous phase"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5.5" width="2.6" height="13" rx="1" fill="currentColor"/><path d="M19 6.6v10.8a.9.9 0 0 1-1.38.76L9.9 13.3a.9.9 0 0 1 0-1.52l7.72-4.94A.9.9 0 0 1 19 6.6z" fill="currentColor"/></svg></button>
-  <button class="sw-icon" data-act="next" aria-label="Next phase"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.4" y="5.5" width="2.6" height="13" rx="1" fill="currentColor"/><path d="M5 6.6v10.8a.9.9 0 0 0 1.38.76l7.72-4.86a.9.9 0 0 0 0-1.52L6.38 6.84A.9.9 0 0 0 5 6.6z" fill="currentColor"/></svg></button>
-  <input data-act="scrub" type="range" min="0" max="0" value="0" aria-label="Step">
-  <span class="sw-speeds"><button data-speed="0" aria-pressed="false">explain</button><button data-speed="1" aria-pressed="false">fast</button></span>
 </div>
     <div class="sw-foot"><span class="sw-hint"><span class="sw-hint-keys"><kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole event · click a node to start from it</span><span class="sw-hint-touch">tap play to start, the arrows to step, a node to start from it</span></span><span class="sw-readout" id="readout"></span></div>
     <div class="sw-legend"><span><i style="background:var(--pos)"></i>settled: distance final</span><span><i style="background:var(--neg)"></i>frontier: distance tentative</span><span><i style="background:var(--accent)"></i>the edge being tried</span><span><i style="background:var(--ink)"></i>shortest-path tree (prev)</span></div>
