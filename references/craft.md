@@ -1,0 +1,41 @@
+# Craft
+
+Rules for how a glassbox figure looks and reads. `examples/backprop-mlp` follows all of them.
+
+## Layout
+
+- One card. `Fig n` top left, a short title top right, controls, then the hint bottom left and the live readout bottom right. The legend and a true caption go under the card.
+- Inside the card, panels on a grid: the main view takes the largest cell, side views sit beside and under it. Each side panel has a small uppercase label in its top-left corner (`one SGD step`, `mean loss over the 48 points`).
+- Under 820 px wide the grid becomes one column in reading order: main view, second space, pseudocode, curve. At 390 px every label must still be readable; raise SVG font sizes in the media query rather than letting the viewBox shrink them to 7 px.
+- No horizontal scroll at any width. `capture.mjs` fails on it.
+
+## Colour
+
+All colours are tokens on `:root` in `kit/figure.mjs`, redefined for dark mode. Never hard-code a colour in a view.
+
+| Token | Meaning |
+|---|---|
+| `--pos`, `--neg` | the two signs or the two classes: positive weight and class 1, negative weight and class 0 |
+| `--accent` | **what is changing in this phase**: the active line's ring, the gradient flowing back, the sample being processed, the cursor on the curve. Nothing else uses it. |
+| `--ink`, `--muted`, `--faint` | text and structure, in three strengths |
+| `--mid` | a value not computed yet, or zero on a diverging scale |
+| `--hl` | the background of the active pseudocode line |
+
+- Magnitudes go on a diverging scale from `--mid` to `--pos` or `--neg` (`diverging(v, scale, T)`). Widths can carry magnitude too (edge width by |w|).
+- Text inside a filled shape picks dark or light ink from the fill's luminance.
+- Elements that are not part of the current phase drop to about a third of their opacity. Don't hide them: the reader needs the whole structure to see what moved.
+
+## Text and numbers
+
+- Numbers are monospaced and tabular. Signed values use a real minus sign (`fmt(v)` does both).
+- The pseudocode panel is the spine: one line per phase, written like real code with the same names as the figure (`h`, `ŷ`, `δ₁`), and the live values right-aligned on the line (under it on phones). Values appear only once their phase has run.
+- The readout is one line: where we are (epoch, step), then the one or two numbers that measure progress.
+- The caption states exactly what is being run: sizes, hyperparameters, the data, and what `--check` proves.
+
+## Motion
+
+- Explain speed advances about one phase per second. Within a phase, ease only what the phase changes (`frac`, with `ease`), for at most 650 ms.
+- Flows along edges are a dash pattern moving in the direction of the computation: forward in `--ink`, backward in `--accent`.
+- Fast speeds show the settled state after each step and turn decoration and CSS transitions off (`.sw-fast`).
+- The idle tour explains the first one or two steps at explain speed, then trains fast to the end, holds, and loops. Any interaction ends the tour for good.
+- Under `prefers-reduced-motion` nothing plays by itself and nothing eases.
