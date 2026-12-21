@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dijkstra's algorithm</title>
+<style>
+:root {
+  --bg: #f4f2ec; --card: #fbfaf6; --ink: #1d1c19; --muted: #6f6b62; --faint: #b9b4a8;
+  --line: #dcd8cd; --grid: #ebe8df; --pos: #d9692b; --neg: #2f6fd0; --mid: #e9e5da;
+  --accent: #0f9d77; --code: #f1eee6; --hl: #fff3c7;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121315; --card: #1a1b1e; --ink: #ecebe6; --muted: #aaa79f; --faint: #5b5953;
+    --line: #2d2e32; --grid: #232428; --pos: #f08a4b; --neg: #5b95ea; --mid: #2a2b2f;
+    --accent: #3cc79b; --code: #202125; --hl: #3a3420;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121315; --card: #1a1b1e; --ink: #ecebe6; --muted: #aaa79f; --faint: #5b5953;
+  --line: #2d2e32; --grid: #232428; --pos: #f08a4b; --neg: #5b95ea; --mid: #2a2b2f;
+  --accent: #3cc79b; --code: #202125; --hl: #3a3420;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body {
+  font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  padding: 40px 16px 56px; overflow-x: hidden;
+}
+.sw-wrap { max-width: 1080px; margin: 0 auto; }
+.sw-card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  padding: 18px 22px 14px; position: relative;
+}
+.sw-head, .sw-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.sw-head { margin-bottom: 14px; }
+.sw-fig { font: 600 12px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sw-title { font-size: 15px; font-weight: 600; text-align: right; }
+.sw-foot { margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+.sw-readout { font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.sw-hint kbd { font: 11px ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--ink); }
+.sw-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 4px 6px; font-size: 13px; color: var(--muted); }
+.sw-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.sw-legend i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; }
+.sw-caption { margin: 4px 4px 0; font-size: 13.5px; color: var(--muted); max-width: 78ch; }
+.sw-controls { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.sw-controls button {
+  font: 600 12px/1 ui-monospace, Menlo, monospace; color: var(--ink); background: transparent;
+  border: 1px solid var(--line); border-radius: 7px; height: 30px; min-width: 30px; padding: 0 9px; cursor: pointer;
+}
+.sw-controls button:hover { border-color: var(--faint); }
+.sw-controls button[aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.sw-controls input[type=range] { flex: 1; min-width: 60px; accent-color: var(--accent); }
+.sw-speeds { display: inline-flex; gap: 4px; }
+.sw-theme { margin-left: 2px; }
+.sw-controls input[type=range] { height: 28px; }
+.sw-panel { border: 1px solid var(--line); border-radius: 10px; position: relative; min-width: 0; }
+.sw-plabel { position: absolute; top: 9px; left: 12px; font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); z-index: 1; }
+.sw-say { margin: 0; padding: 10px 14px 12px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; min-height: 5.2em; }
+.sw-what { color: var(--ink); }
+.sw-why { display: block; margin-top: 3px; color: var(--muted); }
+.sw-term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline: none; }
+.sw-term:hover::after, .sw-term:focus::after {
+  content: attr(data-def); position: absolute; left: 0; top: calc(100% + 6px); width: max-content; max-width: min(280px, 70vw);
+  background: var(--ink); color: var(--card); font-size: 12.5px; line-height: 1.4; padding: 7px 9px; border-radius: 7px; z-index: 10; white-space: normal;
+}
+.sw-changed { animation: sw-flash 1.4s ease-out; border-radius: 4px; }
+@keyframes sw-flash { 0%, 35% { background: var(--hl); } 100% { background: transparent; } }
+.sw-intro {
+  position: absolute; left: 50%; top: 64px; transform: translateX(-50%); width: min(520px, calc(100% - 32px));
+  background: var(--ink); color: var(--card); padding: 12px 16px; border-radius: 10px; font-size: 14px; line-height: 1.45;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .18); z-index: 5; transition: opacity .4s, visibility .4s;
+}
+.sw-intro b { display: block; margin-bottom: 3px; }
+.sw-touched .sw-intro { opacity: 0; visibility: hidden; pointer-events: none; }
+.sw-callout-plate { fill: var(--card); stroke: var(--accent); stroke-width: 1.3; }
+.sw-callout-text { font: 600 12.5px ui-monospace, "SF Mono", Menlo, monospace; fill: var(--ink); }
+.ink-dark { fill: #1d1c19; } .ink-light { fill: #faf9f5; }
+[data-nowrap] { white-space: nowrap; }
+.sw-hint-touch { display: none; }
+@media (hover: none), (max-width: 640px) { .sw-hint-keys { display: none; } .sw-hint-touch { display: inline; } }
+@media (max-width: 640px) {
+  body { padding: 16px 16px 40px; }
+  .sw-card { padding: 14px 12px 12px; }
+  .sw-head, .sw-foot { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .sw-title, .sw-readout { text-align: left; }
+  .sw-controls { flex-wrap: wrap; gap: 6px; }
+  .sw-controls button { padding: 0 7px; height: 32px; min-width: 32px; }
+  .sw-controls input[type=range] { order: 9; flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.dj { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); grid-template-areas: "graph table" "code code"; gap: 14px; }
+.graph-panel { grid-area: graph; } .table-panel { grid-area: table; } .code-panel { grid-area: code; }
+svg { display: block; width: 100%; height: auto; }
+#graph text { font-family: ui-monospace, "SF Mono", Menlo, monospace; text-anchor: middle; }
+#graph .phase { text-anchor: start; font-size: 13px; font-weight: 600; fill: var(--ink); }
+.edge { stroke: var(--ink); stroke-opacity: .28; stroke-width: 1.6; stroke-linecap: round; }
+.edge.tree { stroke-opacity: .9; stroke-width: 3.4; }
+.edge.try { stroke: var(--accent); stroke-opacity: 1; stroke-width: 3.6; }
+.wplate { fill: var(--card); stroke: var(--line); }
+#graph .w { font-size: 12.5px; fill: var(--muted); font-weight: 600; }
+.nd { cursor: pointer; outline: none; }
+.node { stroke: var(--ink); stroke-opacity: .5; stroke-width: 1.2; transition: fill .3s; }
+.nd:focus-visible .node, .nd:hover .node { stroke-opacity: 1; stroke-width: 2; }
+.ring { fill: none; stroke: var(--accent); stroke-width: 2.4; opacity: 0; transition: opacity .25s; }
+.ring.on { opacity: 1; }
+#graph .name { font-size: 15px; font-weight: 700; }
+#graph .dist { font-size: 12.5px; }
+#graph .sw-callout-text { text-anchor: start; }
+.table-panel { padding: 34px 12px 12px; }
+#table { width: 100%; border-collapse: collapse; font: 12.5px/1.2 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+#table th, #table td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+#table thead th { color: var(--muted); font-weight: 600; }
+#table td.s { color: var(--muted); }
+#table tr.focus { background: var(--hl); }
+#table tr.changed td.d, #table tr.changed td.p { color: var(--ink); font-weight: 700; }
+#table tr.settled td.d { color: var(--ink); font-weight: 700; }
+.qlabel { margin: 14px 2px 6px; font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+#queue { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; font: 12.5px ui-monospace, Menlo, monospace; color: var(--muted); }
+#queue .chip { border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; color: var(--ink); }
+#queue .chip.min { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 700; }
+.code-panel #code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
+.row.on { background: var(--hl); }
+.row.on .v { color: var(--ink); }
+.row code { font: inherit; white-space: pre; }
+.row .v { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 820px) {
+  .dj { grid-template-columns: minmax(0, 1fr); grid-template-areas: "graph" "table" "code"; }
+  .row { flex-direction: column; gap: 0; }
+  .row code { white-space: pre-wrap; }
+  .row .v { white-space: normal; }
+  #graph .phase, #graph .w, #graph .dist, #graph .sw-callout-text { font-size: 20px; }
+  #graph .name { font-size: 21px; }
+  #graph .name { transform: translateY(-3px); transform-box: fill-box; }
+}
+</style>
+</head>
+<body>
+<main class="sw-wrap">
+<figure class="sw-card" style="margin:0">
+  <div class="sw-head"><span class="sw-fig">Fig 2</span><span class="sw-title">Dijkstra's algorithm, one edge at a time</span></div>
+  <div class="sw-intro" role="note"><b>Shortest paths from A to every node.</b>Blue nodes have a tentative distance, orange ones a final one. Watch a distance drop when a shorter route turns up. Click any node to start from there.</div>
+  <div class="dj">
+  <div class="sw-panel graph-panel"><svg id="graph" viewBox="0 0 630 410" role="img" aria-label="A weighted graph of 10 nodes"></svg><p class="sw-say" id="say" aria-live="polite"></p></div>
+  <div class="sw-panel table-panel"><span class="sw-plabel">dist · prev</span>
+    <table id="table"><thead><tr><th></th><th>dist</th><th>prev</th><th></th></tr></thead><tbody></tbody></table>
+    <div class="qlabel">frontier, closest first</div><div id="queue"></div>
+  </div>
+  <div class="sw-panel code-panel"><span class="sw-plabel">dijkstra(s)</span><div id="code"><div class="row"><code style="padding-left:0ch">dist[·] ← ∞;  dist[s] ← 0</code><span class="v"></span></div><div class="row"><code style="padding-left:0ch">while the frontier is not empty:</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">u ← frontier node with the smallest dist</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">settle u</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">for each edge u–v (weight w), v not settled:</code><span class="v"></span></div><div class="row"><code style="padding-left:4ch">if dist[u] + w < dist[v]:  dist[v] ← dist[u] + w;  prev[v] ← u</code><span class="v"></span></div></div></div>
+</div>
+  <div class="sw-controls">
+  <button data-act="play" aria-label="Play">▶</button>
+  <button data-act="prev" aria-label="Previous phase">◀</button>
+  <button data-act="next" aria-label="Next phase">▶︎|</button>
+  <input data-act="scrub" type="range" min="0" max="0" value="0" aria-label="Training step">
+  <span class="sw-speeds"><button data-speed="0" aria-pressed="false">explain</button><button data-speed="1" aria-pressed="false">fast</button></span>
+  <button class="sw-theme" data-act="theme" aria-label="Toggle theme">◐</button>
+</div>
+  <div class="sw-foot"><span class="sw-hint"><span class="sw-hint-keys"><kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole event · click a node to start from it</span><span class="sw-hint-touch">tap ▶ to play, ◀ ▶︎| to step, tap a node to start from it</span></span><span class="sw-readout" id="readout"></span></div>
+</figure>
+<div class="sw-legend"><span><i style="background:var(--pos)"></i>settled: distance final</span><span><i style="background:var(--neg)"></i>frontier: distance tentative</span><span><i style="background:var(--accent)"></i>the edge being tried</span><span><i style="background:var(--ink)"></i>shortest-path tree (prev)</span></div>
+<p class="sw-caption">Dijkstra's algorithm (the simple O(V²) version, scanning for the closest frontier node) on an undirected graph of 10 nodes and 18 edges with non-negative integer weights. Each event is either picking and settling the closest frontier node, or relaxing one edge from it; ties go to the earlier letter. <code>build.mjs --check</code> compares every distance, from every source, with Bellman-Ford and with a brute force over all simple paths.</p>
+</main>
+<script>
+(() => {
+const NODES = [
+  { id: "A", x: 70, y: 210 },
+  { id: "B", x: 185, y: 100 },
+  { id: "C", x: 185, y: 320 },
+  { id: "D", x: 315, y: 210 },
+  { id: "E", x: 325, y: 72 },
+  { id: "F", x: 325, y: 345 },
+  { id: "G", x: 450, y: 135 },
+  { id: "H", x: 450, y: 280 },
+  { id: "I", x: 560, y: 72 },
+  { id: "J", x: 560, y: 320 },
+];
+
+const EDGES = [
+  ["A", "B", 4], ["A", "C", 2], ["B", "C", 1], ["B", "D", 5], ["C", "D", 8],
+  ["B", "E", 7], ["C", "F", 10], ["D", "E", 3], ["D", "F", 2], ["D", "G", 6],
+  ["D", "H", 4], ["E", "G", 2], ["F", "H", 1], ["G", "H", 3], ["G", "I", 4],
+  ["E", "I", 9], ["H", "J", 5], ["I", "J", 6],
+];
+
+const PHASES = 2;
+
+function neighbours(id) {
+  return EDGES.filter(([u, v]) => u === id || v === id)
+    .map(([u, v, w]) => ({ v: u === id ? v : u, w }))
+    .sort((a, b) => (a.v < b.v ? -1 : 1));
+}
+
+function run(source = "A") {
+  const ids = NODES.map((n) => n.id);
+  const dist = Object.fromEntries(ids.map((id) => [id, Infinity]));
+  const prev = Object.fromEntries(ids.map((id) => [id, null]));
+  const settled = new Set();
+  dist[source] = 0;
+  const events = [];
+  const snap = () => ({ dist: { ...dist }, prev: { ...prev }, settled: [...settled] });
+  for (;;) {
+    let u = null;
+    for (const id of ids) {
+      if (settled.has(id) || dist[id] === Infinity) continue;
+      if (u === null || dist[id] < dist[u]) u = id;
+    }
+    if (u === null) break;
+    const frontier = ids.filter((id) => !settled.has(id) && dist[id] < Infinity).sort((a, b) => dist[a] - dist[b] || (a < b ? -1 : 1));
+    const before = snap();
+    settled.add(u);
+    events.push({ kind: "pick", u, d: dist[u], frontier, before, after: snap() });
+    for (const { v, w } of neighbours(u)) {
+      if (settled.has(v)) continue;
+      const cand = dist[u] + w;
+      const old = dist[v];
+      const shorter = cand < old;
+      const before2 = snap();
+      if (shorter) {
+        dist[v] = cand;
+        prev[v] = u;
+      }
+      events.push({ kind: "relax", u, v, w, du: dist[u], cand, old, shorter, before: before2, after: snap() });
+    }
+  }
+  return { source, events, dist, prev, order: events.filter((e) => e.kind === "pick").map((e) => e.u) };
+}
+
+function pathTo(prev, v) {
+  const path = [];
+  for (let n = v; n; n = prev[n]) path.unshift(n);
+  return path;
+}
+
+const NS = "http://www.w3.org/2000/svg";
+
+function el(tag, attrs = {}, parent) {
+  const node = document.createElementNS(NS, tag);
+  set(node, attrs);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+
+function set(node, attrs) {
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "text") node.textContent = v;
+    else if (k === "style") Object.assign(node.style, v);
+    else node.setAttribute(k, v);
+  }
+  return node;
+}
+
+function hexToRgb(hex) {
+  const h = hex.replace("#", "");
+  const n = parseInt(h.length === 3 ? h.replace(/./g, "$&$&") : h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function readTokens(names) {
+  const cs = getComputedStyle(document.documentElement);
+  const out = {};
+  for (const n of names) out[n] = hexToRgb(cs.getPropertyValue("--" + n).trim());
+  return out;
+}
+
+function mixRgb(a, b, t) {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+
+function css(rgb) {
+  return `rgb(${Math.round(rgb[0])} ${Math.round(rgb[1])} ${Math.round(rgb[2])})`;
+}
+
+function diverging(v, scale, T) {
+  const t = Math.min(1, Math.abs(v) / scale) ** 0.75;
+  return mixRgb(T.mid, v >= 0 ? T.pos : T.neg, t);
+}
+
+function fmt(v, d = 2) {
+  const s = Math.abs(v).toFixed(d);
+  return (v < 0 && Number(s) !== 0 ? "−" : "+") + s;
+}
+
+const ease = (t) => 1 - (1 - t) ** 3;
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+function contour(values, n, level) {
+  const segs = [];
+  const at = (i, j) => values[j * n + i];
+  const cross = (a, b) => (level - a) / (b - a);
+  for (let j = 0; j < n - 1; j++) {
+    for (let i = 0; i < n - 1; i++) {
+      const v = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
+      const pts = [];
+      const corners = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+      for (let e = 0; e < 4; e++) {
+        const a = v[e];
+        const b = v[(e + 1) % 4];
+        if ((a < level) !== (b < level)) {
+          const t = cross(a, b);
+          const [x0, y0] = corners[e];
+          const [x1, y1] = corners[(e + 1) % 4];
+          pts.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t]);
+        }
+      }
+      if (pts.length === 2) segs.push(pts);
+      if (pts.length === 4) segs.push([pts[0], pts[1]], [pts[2], pts[3]]);
+    }
+  }
+  return segs;
+}
+
+function clipLine(a, b, c, lo, hi) {
+  const pts = [];
+  const add = (x, y) => {
+    if (x >= lo - 1e-9 && x <= hi + 1e-9 && y >= lo - 1e-9 && y <= hi + 1e-9) pts.push([x, y]);
+  };
+  if (Math.abs(b) > 1e-9) {
+    add(lo, -(a * lo + c) / b);
+    add(hi, -(a * hi + c) / b);
+  }
+  if (Math.abs(a) > 1e-9) {
+    add(-(b * lo + c) / a, lo);
+    add(-(b * hi + c) / a, hi);
+  }
+  if (pts.length < 2) return null;
+  let best = [pts[0], pts[1]];
+  let bestD = -1;
+  for (const p of pts) for (const q of pts) {
+    const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
+    if (d > bestD) { bestD = d; best = [p, q]; }
+  }
+  return best;
+}
+
+function luminance(rgb) {
+  const f = (v) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+}
+
+function inkOn(fill) {
+  const l = luminance(fill);
+  const dark = (l + 0.05) / (luminance([29, 28, 25]) + 0.05);
+  const light = (luminance([250, 249, 245]) + 0.05) / (l + 0.05);
+  return dark >= light ? "ink-dark" : "ink-light";
+}
+
+function terms(node, text, glossary = {}) {
+  node.textContent = "";
+  for (const part of text.split(/(\[\[[^\]]+\]\])/)) {
+    const m = /^\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/.exec(part);
+    if (!m) {
+      node.appendChild(document.createTextNode(part));
+      continue;
+    }
+    const word = m[1];
+    const key = (m[2] || word).toLowerCase();
+    const def = glossary[key];
+    if (!def) {
+      node.appendChild(document.createTextNode(word));
+      continue;
+    }
+    const t = document.createElement("span");
+    t.className = "sw-term";
+    t.tabIndex = 0;
+    t.dataset.def = def;
+    t.textContent = word;
+    node.appendChild(t);
+  }
+}
+
+function narrate(node, { what, why }, glossary) {
+  let w = node.querySelector(".sw-what");
+  let y = node.querySelector(".sw-why");
+  if (!w) {
+    w = document.createElement("span");
+    w.className = "sw-what";
+    y = document.createElement("span");
+    y.className = "sw-why";
+    node.append(w, y);
+  }
+  terms(w, what || "", glossary);
+  terms(y, why || "", glossary);
+}
+
+function readout(node, parts) {
+  const key = parts.map((p) => (typeof p === "string" ? p : p.text)).join("|");
+  if (node.dataset.key === key) return;
+  node.dataset.key = key;
+  node.textContent = "";
+  parts.forEach((p, k) => {
+    if (k) node.appendChild(document.createTextNode(" · "));
+    const s = document.createElement("span");
+    s.dataset.nowrap = "";
+    s.textContent = typeof p === "string" ? p : p.text;
+    if (p.changed) s.className = "sw-changed";
+    node.appendChild(s);
+  });
+}
+
+function createCallout(svg, layer, id) {
+  const g = el("g", { class: "sw-callout", "data-on": id, visibility: "hidden" }, layer);
+  const plate = el("rect", { rx: 5, class: "sw-callout-plate" }, g);
+  const text = el("text", { class: "sw-callout-text" }, g);
+  const pad = { x: 7, y: 4 };
+
+  function obstacles() {
+    const out = { boxes: [], circles: [], segs: [] };
+    for (const t of svg.querySelectorAll("text")) {
+      if (g.contains(t) || !t.textContent.trim() || getComputedStyle(t).visibility === "hidden") continue;
+      const b = t.getBBox();
+      if (b.width) out.boxes.push(b);
+    }
+    for (const c of svg.querySelectorAll("circle")) {
+      if (getComputedStyle(c).fill === "none" && Number(c.getAttribute("opacity") ?? 1) === 0) continue;
+      out.circles.push([c.cx.baseVal.value, c.cy.baseVal.value, c.r.baseVal.value]);
+    }
+    for (const l of svg.querySelectorAll("line")) {
+      const cs = getComputedStyle(l);
+      if (Number(cs.opacity) < 0.2 || cs.visibility === "hidden") continue;
+      out.segs.push([l.x1.baseVal.value, l.y1.baseVal.value, l.x2.baseVal.value, l.y2.baseVal.value]);
+    }
+    return out;
+  }
+
+  function cost(b, obs, view) {
+    let c = 0;
+    if (b.x < view.x || b.y < view.y || b.x + b.width > view.x + view.width || b.y + b.height > view.y + view.height) c += 1e6;
+    for (const o of obs.boxes) {
+      const w = Math.min(b.x + b.width, o.x + o.width) - Math.max(b.x, o.x);
+      const h = Math.min(b.y + b.height, o.y + o.height) - Math.max(b.y, o.y);
+      if (w > 0 && h > 0) c += 5000 + w * h;
+    }
+    for (const [cx, cy, r] of obs.circles) {
+      const nx = Math.max(b.x, Math.min(cx, b.x + b.width));
+      const ny = Math.max(b.y, Math.min(cy, b.y + b.height));
+      if (Math.hypot(nx - cx, ny - cy) < r + 2) c += 3000;
+    }
+    for (const [x1, y1, x2, y2] of obs.segs) {
+      const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 4);
+      for (let k = 0; k <= n; k++) {
+        const x = x1 + ((x2 - x1) * k) / n;
+        const y = y1 + ((y2 - y1) * k) / n;
+        if (x > b.x && x < b.x + b.width && y > b.y && y < b.y + b.height) {
+          c += 6;
+          break;
+        }
+      }
+    }
+    return c;
+  }
+
+  return {
+    show([ax, ay], label, { gap = 10, short } = {}) {
+      const vb = svg.viewBox.baseVal;
+      const view = { x: vb.x + 2, y: vb.y + 2, width: vb.width - 4, height: vb.height - 4 };
+      g.setAttribute("visibility", "hidden");
+      const obs = obstacles();
+      const place = (words) => {
+        text.textContent = words;
+        set(text, { x: 0, y: 0 });
+        const tb = text.getBBox();
+        const w = tb.width + 2 * pad.x;
+        const h = tb.height + 2 * pad.y;
+        let best = null;
+        for (const d of [gap, gap + 14, gap + 30, gap + 50, gap + 75, gap + 105]) {
+          for (let a = 0; a < 24; a++) {
+            const ang = (a / 24) * 2 * Math.PI;
+            const x = Math.max(view.x, Math.min(view.x + view.width - w, ax + Math.cos(ang) * (d + w / 2) - w / 2));
+            const y = Math.max(view.y, Math.min(view.y + view.height - h, ay + Math.sin(ang) * (d + h / 2) - h / 2));
+            const b = { x, y, width: w, height: h };
+            const c = cost(b, obs, view) + d * 0.5 + Math.hypot(x + w / 2 - ax, y + h / 2 - ay) * 0.2;
+            if (!best || c < best.c) best = { c, b, w, h, tb, words };
+          }
+          if (best.c < 100) break;
+        }
+        return best;
+      };
+      let best = place(label);
+      if (best.c >= 1000 && short) {
+        const alt = place(short);
+        if (alt.c < best.c) best = alt;
+      }
+      text.textContent = best.words;
+      set(plate, { x: best.b.x, y: best.b.y, width: best.w, height: best.h });
+      set(text, { x: best.b.x + pad.x, y: best.b.y + pad.y - best.tb.y });
+      g.setAttribute("visibility", "visible");
+    },
+    hide() {
+      g.setAttribute("visibility", "hidden");
+    },
+  };
+}
+
+function legible(fill, toward, min = 4.6) {
+  const dark = luminance([29, 28, 25]);
+  const light = luminance([250, 249, 245]);
+  let f = fill;
+  for (let k = 0; k < 14; k++) {
+    const l = luminance(f);
+    if (Math.max((l + 0.05) / (dark + 0.05), (light + 0.05) / (l + 0.05)) >= min) return f;
+    f = mixRgb(f, toward, 0.1);
+  }
+  return f;
+}
+
+function createPlayer({ root, steps, phases, speeds, render, tour }) {
+  let total = steps * phases;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const q = (s) => root.querySelector(s);
+  const playBtn = q('[data-act="play"]');
+  const scrub = q('[data-act="scrub"]');
+  const speedBtns = [...root.querySelectorAll("[data-speed]")];
+  scrub.max = String(steps - 1);
+
+  let pos = 0;
+  let speed = 0;
+  let playing = false;
+  let touched = false;
+  let visible = true;
+  let raf = 0;
+  let last = 0;
+  let enteredAt = -Infinity;
+  let shownKey = -1;
+  let holdUntil = 0;
+  let restart = false;
+
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (hash.get("theme")) document.documentElement.dataset.theme = hash.get("theme");
+  if (hash.has("speed")) speed = Math.min(speeds.length - 1, Number(hash.get("speed")) || 0);
+  if (hash.has("step")) {
+    touched = true;
+    const step = Math.min(steps - 1, Number(hash.get("step")) || 0);
+    pos = step * phases + Math.min(phases - 1, Number(hash.get("phase")) || 0);
+  }
+
+  function state(now) {
+    const k = Math.min(total - 1, Math.floor(pos));
+    const detail = speeds[speed].detail;
+    if (k !== shownKey) {
+      shownKey = k;
+      enteredAt = detail && !reduce ? now : -Infinity;
+    }
+    const frac = Math.min(1, (now - enteredAt) / Math.min(650, 700 / speeds[speed].rate));
+    return { step: Math.floor(k / phases), phase: detail ? k % phases : phases - 1, frac: detail ? frac : 1, detail };
+  }
+
+  function paint(now = performance.now()) {
+    const s = state(now);
+    render(s);
+    scrub.value = String(s.step);
+    playBtn.textContent = playing ? "❚❚" : "▶";
+    playBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
+    speedBtns.forEach((b, k) => b.setAttribute("aria-pressed", String(k === speed)));
+    root.classList.toggle("sw-fast", !s.detail);
+    return s;
+  }
+
+  function advance(now, dt) {
+    if (now < holdUntil) return;
+    if (restart) {
+      restart = false;
+      pos = 0;
+      speed = 0;
+    }
+    pos += dt * speeds[speed].rate;
+    const touring = tour && !touched;
+    if (touring && speed === 0 && pos >= tour.explainSteps * phases) speed = tour.fastSpeed;
+    if (pos >= total - 1) {
+      pos = total - 1;
+      if (touring) {
+        holdUntil = now + tour.hold;
+        restart = true;
+      } else playing = false;
+    }
+  }
+
+  function tick(now) {
+    raf = 0;
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+    last = now;
+    if (playing) advance(now, dt);
+    const s = paint(now);
+    if (visible && (playing || s.frac < 1)) raf = requestAnimationFrame(tick);
+    else last = 0;
+  }
+
+  function wake() {
+    if (!raf && visible) raf = requestAnimationFrame(tick);
+  }
+
+  function take() {
+    touched = true;
+    root.classList.add("sw-touched");
+    holdUntil = 0;
+    restart = false;
+  }
+
+  function moveTo(k, animate) {
+    pos = Math.max(0, Math.min(total - 1, k));
+    shownKey = Math.floor(pos);
+    enteredAt = animate && !reduce ? performance.now() : -Infinity;
+    paint();
+    wake();
+  }
+
+  function stepBy(d) {
+    take();
+    playing = false;
+    if (!speeds[speed].detail) speed = 0;
+    moveTo(Math.floor(pos) + d, true);
+  }
+
+  function toggle() {
+    take();
+    if (!playing && pos >= total - 1) pos = 0;
+    playing = !playing;
+    paint();
+    wake();
+  }
+
+  root.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.act === "play") toggle();
+    else if (b.dataset.act === "prev") stepBy(-1);
+    else if (b.dataset.act === "next") stepBy(1);
+    else if (b.dataset.act === "theme") {
+      const dark = getComputedStyle(document.documentElement).colorScheme.includes("dark");
+      document.documentElement.dataset.theme = dark ? "light" : "dark";
+      render.retheme?.();
+      paint();
+    } else if (b.dataset.speed) {
+      take();
+      speed = Number(b.dataset.speed);
+      shownKey = -1;
+      paint();
+      wake();
+    }
+  });
+
+  scrub.addEventListener("input", () => {
+    take();
+    playing = false;
+    moveTo(Number(scrub.value) * phases + phases - 1, false);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === " ") toggle();
+    else if (e.key === "ArrowRight") stepBy(e.shiftKey ? phases : 1);
+    else if (e.key === "ArrowLeft") stepBy(e.shiftKey ? -phases : -1);
+    else if (e.key === "Home" || e.key === "End") {
+      take();
+      playing = false;
+      moveTo(e.key === "Home" ? 0 : total - 1, false);
+    } else return;
+    e.preventDefault();
+  });
+
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible) wake();
+  }).observe(root);
+
+  render.retheme?.();
+  if (touched) root.classList.add("sw-touched");
+  if (!touched && !reduce && tour) playing = true;
+  addEventListener("resize", () => {
+    shownKey = -1;
+    paint();
+  });
+  paint();
+  wake();
+  document.body.dataset.ready = "1";
+  window.__sw = {
+    info: () => ({ steps, phases, speeds: speeds.length }),
+    seek: (step, phase = 0) => moveTo(step * phases + phase, false),
+    speed: (k) => {
+      take();
+      playing = false;
+      speed = Math.max(0, Math.min(speeds.length - 1, k));
+      shownKey = -1;
+      paint();
+    },
+    state: () => state(performance.now()),
+    check: () =>
+      (render.facts?.(state(performance.now())) || [])
+        .filter((f) => !f.node.textContent.includes(f.text))
+        .map((f) => `${f.what}: page shows "${f.node.textContent.trim().slice(0, 60)}", model says "${f.text}"`),
+  };
+  return {
+    reload(n) {
+      steps = n;
+      total = steps * phases;
+      scrub.max = String(steps - 1);
+      take();
+      playing = false;
+      moveTo(0, false);
+    },
+  };
+}
+
+
+
+
+const GLOSSARY = {
+  frontier: "Nodes reached at least once but not settled yet. Their distances are tentative.",
+  settled: "A node whose distance is final. Dijkstra never changes it again.",
+  tentative: "The shortest distance found so far. It can still drop until the node is settled.",
+  relax: "Try an edge u–v: if going through u is shorter than the best known way to v, keep it.",
+  "non-negative": "No edge has a weight below zero, so a path can only get longer as it goes on. Dijkstra relies on this.",
+};
+
+const show = (d) => (d === Infinity ? "∞" : String(d));
+
+function main() {
+  const root = document.querySelector(".sw-card");
+  const names = ["card", "ink", "muted", "line", "pos", "neg", "mid", "accent"];
+  let T = readTokens(names);
+  let result = run("A");
+
+  const svg = document.getElementById("graph");
+  const R = 27;
+  const at = Object.fromEntries(NODES.map((n) => [n.id, [n.x, n.y]]));
+  const phaseText = el("text", { x: 16, y: 28, class: "phase" }, svg);
+  const gEdges = el("g", {}, svg);
+  const gWeights = el("g", {}, svg);
+  const gNodes = el("g", {}, svg);
+  const gNotes = el("g", {}, svg);
+
+  const key = (a, b) => (a < b ? a + b : b + a);
+  const edges = {};
+  for (const [u, v, w] of EDGES) {
+    const [x1, y1] = at[u];
+    const [x2, y2] = at[v];
+    const id = "e" + key(u, v);
+    const line = el("line", { x1, y1, x2, y2, class: "edge", id }, gEdges);
+    const g = el("g", { "data-on": id }, gWeights);
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2;
+    el("rect", { x: mx - 13, y: my - 12, width: 26, height: 24, rx: 6, class: "wplate" }, g);
+    el("text", { x: mx, y: my + 5, class: "w", text: String(w) }, g);
+    edges[key(u, v)] = { line, mid: [mx, my], w };
+  }
+
+  const nodes = {};
+  for (const n of NODES) {
+    const g = el("g", { class: "nd", tabindex: 0, role: "button", "aria-label": `Start from ${n.id}` }, gNodes);
+    const ring = el("circle", { cx: n.x, cy: n.y, r: R + 5, class: "ring" }, g);
+    const disc = el("circle", { cx: n.x, cy: n.y, r: R, class: "node" }, g);
+    const name = el("text", { x: n.x, y: n.y - 3, class: "name", text: n.id }, g);
+    const dist = el("text", { x: n.x, y: n.y + 16, class: "dist" }, g);
+    nodes[n.id] = { ring, disc, name, dist };
+    const restart = () => {
+      result = run(n.id);
+      player.reload(result.events.length);
+    };
+    g.addEventListener("click", restart);
+    g.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") restart();
+    });
+  }
+  const note = createCallout(svg, gNotes, "note");
+
+  const tbody = document.querySelector("#table tbody");
+  const rows = {};
+  for (const n of NODES) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<th>${n.id}</th><td class="d"></td><td class="p"></td><td class="s"></td>`;
+    tbody.appendChild(tr);
+    rows[n.id] = { tr, d: tr.querySelector(".d"), p: tr.querySelector(".p"), s: tr.querySelector(".s") };
+  }
+  const queue = document.getElementById("queue");
+  const code = [...document.querySelectorAll("#code .row")];
+  const vals = code.map((r) => r.querySelector(".v"));
+  const say = document.getElementById("say");
+  const out = document.getElementById("readout");
+
+  function stateAt(ev, ph) {
+    return ph === 0 ? ev.before : ev.after;
+  }
+
+  function story(ev, ph, last) {
+    const s = result.source;
+    if (ev.kind === "pick") {
+      if (ph === 0) {
+        if (ev.u === s && ev.d === 0) {
+          return {
+            what: `Start at ${s}: its distance is 0, and every other node is ∞ (not reached yet).`,
+            why: `${s} is the only node in the [[frontier]], so it is the closest one.`,
+          };
+        }
+        const others = ev.frontier.filter((id) => id !== ev.u);
+        return {
+          what: `The frontier holds ${ev.frontier.map((id) => `${id} (${ev.before.dist[id]})`).join(", ")}. The smallest is ${ev.u}, at ${ev.d}.`,
+          why: others.length
+            ? `Any other route to ${ev.u} would leave the settled nodes through ${others.join(" or ")}, already at least ${ev.d} away, and weights are [[non-negative]]. So ${ev.d} cannot improve.`
+            : `${ev.u} is the only node left in the frontier, so nothing can reach it more cheaply.`,
+          call: [at[ev.u], `min = ${ev.d}`],
+        };
+      }
+      const path = pathTo(ev.after.prev, ev.u);
+      return {
+        what: `Settle ${ev.u}: its distance ${ev.d} is final. The shortest path is ${path.join(" → ")}.`,
+        why: last
+          ? `Done: every node reachable from ${s} is [[settled]], and the dark edges form a shortest-path tree from ${s}.`
+          : "Settled nodes never change again. Next, try every edge from it to a node that is not settled yet.",
+      };
+    }
+    const cmp = `${ev.du} + ${ev.w} = ${ev.cand}`;
+    if (ph === 0) {
+      return {
+        what: `[[Relax]] the edge ${ev.u}–${ev.v} (weight ${ev.w}): going through ${ev.u} costs ${cmp}, against the best known dist[${ev.v}] = ${show(ev.old)}.`,
+        why: `This is one more way to reach ${ev.v}. It only counts if it beats every way found so far.`,
+        call: [edges[key(ev.u, ev.v)].mid, `${cmp} ${ev.shorter ? "<" : "≥"} ${show(ev.old)}`, `${ev.cand} ${ev.shorter ? "<" : "≥"} ${show(ev.old)}`],
+      };
+    }
+    if (ev.shorter) {
+      return {
+        what: `${ev.cand} < ${show(ev.old)}, so dist[${ev.v}] goes ${show(ev.old)} → ${ev.cand} and ${ev.v} is now reached through ${ev.u}.`,
+        why: ev.old === Infinity
+          ? `${ev.v} joins the frontier. Its distance is [[tentative]]: a shorter route may still turn up.`
+          : `A tentative distance can still drop until its node is settled. That is why Dijkstra only settles the closest node.`,
+        call: [at[ev.v], `${show(ev.old)} → ${ev.cand}`],
+      };
+    }
+    return {
+      what: `${ev.cand} ≥ ${ev.old}, so dist[${ev.v}] stays ${ev.old}.`,
+      why: `The detour through ${ev.u} is not shorter than the route ${ev.v} already has.`,
+    };
+  }
+
+  function render(s) {
+    const events = result.events;
+    const ev = events[s.step];
+    const ph = s.phase;
+    const st = stateAt(ev, ph);
+    const settled = new Set(st.settled);
+    const last = s.step === events.length - 1;
+    const tried = ev.kind === "relax" ? key(ev.u, ev.v) : null;
+
+    phaseText.textContent = ev.kind === "pick" ? (ph === 0 ? "pick the closest frontier node" : `settle ${ev.u}`) : ph === 0 ? `relax ${ev.u}–${ev.v}` : ev.shorter ? `shorter: update ${ev.v}` : `not shorter: keep ${ev.v}`;
+
+    const tree = new Set(Object.entries(st.prev).filter(([, p]) => p).map(([v, p]) => key(v, p)));
+    for (const [k, e] of Object.entries(edges)) {
+      e.line.setAttribute("class", k === tried ? "edge try" : tree.has(k) ? "edge tree" : "edge");
+    }
+
+    for (const n of NODES) {
+      const id = n.id;
+      const d = st.dist[id];
+      const state = settled.has(id) ? "settled" : d < Infinity ? "frontier" : "unseen";
+      const raw = state === "settled" ? T.pos : state === "frontier" ? mixRgb(T.card, T.neg, 0.45) : T.mid;
+      const fill = legible(raw, T.card);
+      const nd = nodes[id];
+      set(nd.disc, { fill: css(fill) });
+      nd.name.setAttribute("class", "name " + inkOn(fill));
+      nd.dist.setAttribute("class", "dist " + inkOn(fill));
+      nd.dist.textContent = show(d);
+      const focus = (ev.kind === "pick" && id === ev.u) || (ev.kind === "relax" && (id === ev.v || id === ev.u));
+      nd.ring.setAttribute("class", focus ? "ring on" : "ring");
+
+      const row = rows[id];
+      const changed = ev.kind === "relax" && ph === 1 && ev.shorter && id === ev.v;
+      row.d.textContent = changed ? `${show(ev.old)} → ${ev.cand}` : show(d);
+      row.p.textContent = changed && ev.before.prev[id] ? `${ev.before.prev[id]} → ${ev.u}` : st.prev[id] || "—";
+      row.s.textContent = state === "unseen" ? "" : state;
+      row.tr.className = (focus ? "focus " : "") + state + (changed ? " changed" : "");
+    }
+
+    const frontier = Object.keys(st.dist).filter((id) => !settled.has(id) && st.dist[id] < Infinity).sort((a, b) => st.dist[a] - st.dist[b] || (a < b ? -1 : 1));
+    queue.textContent = "";
+    for (const id of frontier) {
+      const chip = document.createElement("span");
+      chip.className = "chip" + (ev.kind === "pick" && id === ev.u && ph === 0 ? " min" : "");
+      chip.textContent = `${id} ${st.dist[id]}`;
+      queue.appendChild(chip);
+    }
+    if (!frontier.length) queue.textContent = "empty";
+
+    const line = ev.kind === "pick" ? 2 + ph : 4 + ph;
+    const cmp = ev.kind === "relax" ? `${ev.u}–${ev.v}: ${ev.du} + ${ev.w} = ${ev.cand} vs ${show(ev.old)}` : "";
+    const text = [
+      `s = ${result.source}`,
+      `frontier: ${frontier.length ? frontier.join(" ") : "empty"}`,
+      ev.kind === "pick" || s.step ? `u = ${ev.u}` : "",
+      `settled: ${st.settled.join(" ")}`,
+      cmp,
+      ev.kind === "relax" && ph === 1 ? (ev.shorter ? `dist[${ev.v}] ${show(ev.old)} → ${ev.cand}` : `keep dist[${ev.v}] = ${ev.old}`) : "",
+    ];
+    code.forEach((row, n) => {
+      row.classList.toggle("on", n === line);
+      vals[n].textContent = n <= 3 || n === line || (n === 4 && line === 5) ? text[n] : "";
+    });
+
+    const tale = story(ev, ph, last && ph === 1);
+    narrate(say, tale, GLOSSARY);
+    if (tale.call && s.frac >= 0.5) note.show(tale.call[0], tale.call[1], { gap: 12, short: tale.call[2] });
+    else note.hide();
+
+    readout(out, [
+      `from ${result.source}`,
+      `event ${s.step + 1}/${events.length}`,
+      `settled ${st.settled.length}/${NODES.length}`,
+      `frontier ${frontier.length}`,
+    ]);
+  }
+
+  render.facts = (s) => {
+    const ev = result.events[s.step];
+    const st = stateAt(ev, s.phase);
+    const facts = [{ node: out, text: `settled ${st.settled.length}/`, what: "settled count" }];
+    for (const n of NODES) facts.push({ node: nodes[n.id].dist, text: show(st.dist[n.id]), what: `dist on node ${n.id}` });
+    if (ev.kind === "relax") facts.push({ node: rows[ev.v].d, text: show(s.phase === 0 ? ev.old : ev.shorter ? ev.cand : ev.old), what: `dist[${ev.v}] in the table` });
+    return facts;
+  };
+
+  render.retheme = () => {
+    T = readTokens(names);
+  };
+
+  const player = createPlayer({
+    root,
+    steps: result.events.length,
+    phases: PHASES,
+    speeds: [
+      { label: "explain", rate: 0.5, detail: true },
+      { label: "fast", rate: 3, detail: true },
+    ],
+    render,
+    tour: { explainSteps: 6, fastSpeed: 1, hold: 3000 },
+  });
+}
+
+main();
+})();
+</script>
+</body>
+</html>

@@ -13,14 +13,14 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #121315; --card: #1a1b1e; --ink: #ecebe6; --muted: #9a978f; --faint: #5b5953;
+    --bg: #121315; --card: #1a1b1e; --ink: #ecebe6; --muted: #aaa79f; --faint: #5b5953;
     --line: #2d2e32; --grid: #232428; --pos: #f08a4b; --neg: #5b95ea; --mid: #2a2b2f;
     --accent: #3cc79b; --code: #202125; --hl: #3a3420;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #121315; --card: #1a1b1e; --ink: #ecebe6; --muted: #9a978f; --faint: #5b5953;
+  --bg: #121315; --card: #1a1b1e; --ink: #ecebe6; --muted: #aaa79f; --faint: #5b5953;
   --line: #2d2e32; --grid: #232428; --pos: #f08a4b; --neg: #5b95ea; --mid: #2a2b2f;
   --accent: #3cc79b; --code: #202125; --hl: #3a3420;
   color-scheme: dark;
@@ -570,7 +570,7 @@ function legible(fill, toward, min = 4.6) {
 }
 
 function createPlayer({ root, steps, phases, speeds, render, tour }) {
-  const total = steps * phases;
+  let total = steps * phases;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const q = (s) => root.querySelector(s);
   const playBtn = q('[data-act="play"]');
@@ -753,6 +753,16 @@ function createPlayer({ root, steps, phases, speeds, render, tour }) {
       (render.facts?.(state(performance.now())) || [])
         .filter((f) => !f.node.textContent.includes(f.text))
         .map((f) => `${f.what}: page shows "${f.node.textContent.trim().slice(0, 60)}", model says "${f.text}"`),
+  };
+  return {
+    reload(n) {
+      steps = n;
+      total = steps * phases;
+      scrub.max = String(steps - 1);
+      take();
+      playing = false;
+      moveTo(0, false);
+    },
   };
 }
 
