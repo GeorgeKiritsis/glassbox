@@ -1,0 +1,37 @@
+[
+  {
+    "prompt": "/glassbox show how Dijkstra's algorithm finds shortest paths on a weighted graph of about 10 nodes, step by step",
+    "expect": [
+      "a deterministic model.mjs that runs Dijkstra with a real priority queue and records each pop and relaxation",
+      "phases tied to pseudocode lines: pop the closest node, relax each edge, update the distance table",
+      "build.mjs --check compares every final distance with a plain reference (e.g. Bellman-Ford) and checks determinism",
+      "the frontier, settled set and current edge are visually distinct, the accent marks only the edge being relaxed",
+      "captures of each phase in both themes and at 390 px, with no console errors or overflow"
+    ]
+  },
+  {
+    "prompt": "/glassbox a 2-way set-associative cache with 4 sets and 16-byte lines, LRU, running a short loop over an array. Show tag/index/offset, hits and misses.",
+    "expect": [
+      "the address split into tag, index and offset bits for every access",
+      "phases: split the address, select the set, compare tags, hit or fill and evict, update LRU",
+      "hit and miss counts and evictions checked against an independent simple simulator",
+      "a running hit rate in the readout"
+    ]
+  },
+  {
+    "prompt": "/glassbox explain a classic 5-stage RISC pipeline with a load-use hazard and forwarding, for my computer architecture course notes",
+    "expect": [
+      "a 2D datapath with IF, ID, EX, MEM, WB and the pipeline registers between them",
+      "a cycle-by-cycle trace of a short real instruction sequence, with the stall and the forwarding path shown when they happen",
+      "--check compares the final registers with an ISA-level interpreter and the cycle count with the expected stalls"
+    ]
+  },
+  {
+    "prompt": "/glassbox visualize gradient descent with momentum on the Rosenbrock function compared with plain gradient descent",
+    "expect": [
+      "contour plot of the real function with both trajectories computed by the model",
+      "pseudocode for both update rules with live values for the current step",
+      "--check verifies the analytic gradient against finite differences"
+    ]
+  }
+]
