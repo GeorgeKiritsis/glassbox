@@ -1,0 +1,158 @@
+import { writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import { page, inline, checked } from "../../kit/figure.mjs";
+import { run, softmax, ATT } from "./model.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const kit = join(here, "../../kit");
+
+const matmul = (A, B) => A.map((row) => B[0].map((_, c) => row.reduce((s, v, k) => s + v * B[k][c], 0)));
+const transpose = (A) => A[0].map((_, c) => A.map((row) => row[c]));
+
+function reference({ X, WQ, WK, WV }, dK) {
+  const Q = matmul(X, WQ);
+  const K = matmul(X, WK);
+  const V = matmul(X, WV);
+  const S = matmul(Q, transpose(K)).map((row) => row.map((v) => v / Math.sqrt(dK)));
+  const A = S.map((row) => {
+    const e = row.map(Math.exp);
+    const z = e.reduce((a, b) => a + b, 0);
+    return e.map((v) => v / z);
+  });
+  return { A, O: matmul(A, V) };
+}
+
+function check() {
+  const fails = [];
+  const r = run();
+  const n = ATT.tokens.length;
+
+  const worstSum = Math.max(...r.steps.map((s) => Math.abs(s.weights.reduce((a, b) => a + b, 0) - 1)));
+  const positive = r.steps.every((s) => s.weights.every((w) => w > 0));
+  console.log(`softmax rows: all ${n} rows sum to 1 within ${worstSum.toExponential(1)}, every weight positive`);
+  if (worstSum > 1e-12 || !positive) fails.push("rows sum to 1");
+
+  const ref = reference(r, ATT.dK);
+  const dA = Math.max(...ref.A.flatMap((row, i) => row.map((v, j) => Math.abs(v - r.A[i][j]))));
+  const dO = Math.max(...ref.O.flatMap((row, i) => row.map((v, j) => Math.abs(v - r.O[i][j]))));
+  console.log(`matrix form: softmax(QKᵀ/√${ATT.dK})·V computed as whole matrices gives the same weights (within ${dA.toExponential(1)}) and outputs (within ${dO.toExponential(1)})`);
+  if (dA > 1e-12 || dO > 1e-12) fails.push("matrix form");
+
+  let worstShift = 0;
+  for (const s of r.steps) {
+    for (const c of [-7, -1.5, 0.25, 3, 40]) {
+      const shifted = softmax(s.scores.map((v) => v + c));
+      worstShift = Math.max(worstShift, ...shifted.map((v, j) => Math.abs(v - s.weights[j])));
+    }
+  }
+  console.log(`shift invariance: adding any of −7, −1.5, 0.25, 3, 40 to a row of scores changes no weight by more than ${worstShift.toExponential(1)}`);
+  if (worstShift > 1e-12) fails.push("shift invariance");
+
+  const peak = (rows) => Math.max(...rows.map((a) => Math.max(...a)));
+  console.log(`scaling: without ÷√${ATT.dK} the largest weight would be ${peak(r.steps.map((s) => s.raw)).toFixed(2)} instead of ${peak(r.A).toFixed(2)}`);
+
+  const same = JSON.stringify(run()) === JSON.stringify(r);
+  console.log(`determinism: ${same ? "two runs identical" : "runs differ"}`);
+  if (!same) fails.push("determinism");
+
+  if (![...r.Q.flat(), ...r.K.flat(), ...r.V.flat(), ...r.A.flat(), ...r.O.flat()].every(Number.isFinite)) fails.push("finite values");
+
+  if (fails.length) {
+    console.log(`check failed: ${fails.join(", ")}`);
+    return false;
+  }
+  console.log("check passed");
+  return true;
+}
+
+const CODE = [
+  ["Q, K, V ← XW_Q, XW_K, XW_V", 0],
+  ["for each query i:", 0],
+  ["s_j ← q_i·k_j / √d_k   for every key j", 1],
+  ["a ← softmax(s)", 1],
+  ["o_i ← Σ_j a_j v_j", 1],
+];
+
+const n = ATT.tokens.length;
+const sentence = ATT.tokens.join(" ");
+
+const body = `<div class="at">
+  <div class="sw-panel main-panel"><svg id="attn" viewBox="0 0 630 486" role="img" aria-label="Queries, keys, values, the attention weights and the outputs for the sentence ${sentence}"></svg><p class="sw-say" id="say" aria-live="polite"></p></div>
+  <div class="sw-panel emb-panel"><span class="sw-plabel">embeddings x · d_model = ${ATT.dModel}</span><table id="emb"><tbody></tbody></table></div>
+  <div class="sw-panel bars-panel"><span class="sw-plabel" id="bars-title"></span><svg id="bars" viewBox="0 0 340 170" role="img" aria-label="Attention weights of the current query"></svg><p class="bars-key">Filled: softmax(q·k / √${ATT.dK}). Outline: what softmax(q·k) would give without the √${ATT.dK}, more peaked.</p></div>
+  <div class="sw-panel code-panel"><span class="sw-plabel">self-attention, one head</span><div id="code">${CODE.map(([c, ind]) => `<div class="row"><code style="padding-left:${ind * 2}ch">${c}</code><span class="v"></span></div>`).join("")}</div></div>
+</div>`;
+
+const css = `
+.at { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); grid-template-rows: auto 1fr auto; grid-template-areas: "main emb" "main bars" "code code"; gap: 14px; }
+.main-panel { grid-area: main; } .emb-panel { grid-area: emb; } .bars-panel { grid-area: bars; } .code-panel { grid-area: code; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+#attn { padding: 6px 8px 0; }
+#attn text { font-family: ui-monospace, "SF Mono", Menlo, monospace; text-anchor: middle; }
+#attn .phase { text-anchor: start; font-size: 13px; font-weight: 600; fill: var(--ink); letter-spacing: .02em; }
+#attn .word { font-size: 13px; font-weight: 700; fill: var(--ink); }
+#attn .end { text-anchor: end; }
+#attn .mname { font-size: 12.5px; fill: var(--muted); font-weight: 600; }
+#attn .cv { font-size: 12px; font-variant-numeric: tabular-nums; }
+#attn .sw-callout-text { text-anchor: start; }
+.cell { transition: fill .3s; }
+.focus { fill: none; stroke: var(--accent); stroke-width: 2.6; }
+.emb-panel { padding: 32px 12px 12px; }
+#emb { width: 100%; border-collapse: separate; border-spacing: 3px; font: 12.5px/1.2 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+#emb th { text-align: right; padding: 0 8px 0 0; color: var(--ink); font-weight: 700; border-radius: 5px; }
+#emb td { text-align: center; padding: 6px 2px; border-radius: 5px; }
+#emb td.dk { color: #1d1c19; } #emb td.lt { color: #faf9f5; }
+#emb tr.on th { box-shadow: inset 0 0 0 2px var(--accent); }
+#emb tr.on td { box-shadow: inset 0 0 0 2px var(--accent); }
+#bars { margin-top: 30px; padding: 0 6px; }
+#bars text { font-family: ui-monospace, "SF Mono", Menlo, monospace; text-anchor: middle; }
+#bars .bval { font-size: 12px; fill: var(--ink); font-weight: 600; }
+#bars .bwait { font-size: 12.5px; fill: var(--muted); }
+#bars .bword { font-size: 12.5px; fill: var(--ink); font-weight: 700; }
+.base { stroke: var(--ink); stroke-opacity: .4; }
+.bar { transition: y .3s, height .3s; }
+.rawbar { fill: none; stroke: var(--ink); stroke-opacity: .55; stroke-width: 1.2; stroke-dasharray: 3 3; transition: y .3s, height .3s; }
+.bars-key { margin: 6px 14px 12px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.code-panel #code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
+.row.on { background: var(--hl); }
+.row.on .v { color: var(--ink); }
+.row code { font: inherit; white-space: pre; }
+.row .v { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sw-fast .cell, .sw-fast .bar, .sw-fast .rawbar { transition: none; }
+@media (max-width: 820px) {
+  .at { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "main" "emb" "bars" "code"; }
+  .row { flex-direction: column; gap: 0; }
+  .row code { white-space: pre-wrap; }
+  .row .v { white-space: normal; }
+}
+@media (max-width: 640px) {
+  #attn { padding: 4px 0 0; }
+  #attn .phase, #attn .word, #attn .mname, #attn .sw-callout-text { font-size: 19.5px; }
+  #attn .cv { font-size: 19.5px; }
+}
+`;
+
+const checks = checked(check);
+const script = inline([join(kit, "rng.mjs"), join(here, "model.mjs"), join(kit, "draw.mjs"), join(kit, "player.mjs"), join(here, "view.mjs")]) + "\nmain();";
+const html = page({
+  title: "Self-attention",
+  fig: "Fig 9",
+  heading: "Scaled dot-product attention, one query at a time",
+  intro: { title: `One attention head reading "${sentence}".`, text: "Each word's query is scored against every key, softmax turns the scores into weights, and the weights mix the values. Watch the grid fill one row per word." },
+  hint: "<kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole query · drag to scrub",
+  legend: [
+    { color: "var(--pos)", label: "positive value · attention weight" },
+    { color: "var(--neg)", label: "negative value" },
+    { color: "var(--accent)", label: "what is used or computed now" },
+  ],
+  caption: `One head of scaled dot-product self-attention, softmax(QKᵀ / √d_k)·V, on the ${n} tokens "${sentence}", with no mask. Each token has a ${ATT.dModel}-number embedding x, and the three ${ATT.dModel}×${ATT.dK} matrices W_Q, W_K, W_V give its query, key and value (d_k = ${ATT.dK}). The embeddings and weights are Gaussian random numbers (seed ${ATT.seed}, weights scaled by ${ATT.scale}), not trained, so which word attends to which carries no linguistic meaning: the figure shows the mechanism, not a learned pattern. Every number on the page comes from the same <code>model.mjs</code> that <code>build.mjs --check</code> tests: each row of weights sums to 1 within 1e-12, an independent whole-matrix implementation gives the same weights and outputs within 1e-12, softmax ignores a constant added to a row, and two runs are identical.`,
+  body,
+  css,
+  script,
+  checks,
+  speeds: [{ label: "explain" }, { label: "fast" }],
+});
+writeFileSync(join(here, "attention.html"), html);
+console.log(`wrote attention.html (${(html.length / 1024).toFixed(1)} KB)`);
