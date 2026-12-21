@@ -76,6 +76,9 @@ const CODE = [
 
 const n = ATT.tokens.length;
 const sentence = ATT.tokens.join(" ");
+const R = run();
+const peak = (rows) => Math.max(...rows.map((a) => Math.max(...a)));
+const top = (st) => ATT.tokens[st.weights.indexOf(Math.max(...st.weights))];
 
 const body = `<div class="at">
   <div class="sw-panel main-panel"><svg id="attn" viewBox="0 0 630 486" role="img" aria-label="Queries, keys, values, the attention weights and the outputs for the sentence ${sentence}"></svg><p class="sw-say" id="say" aria-live="polite"></p></div>
@@ -148,6 +151,31 @@ const html = page({
     { color: "var(--accent)", label: "what is used or computed now" },
   ],
   caption: `One head of scaled dot-product self-attention, softmax(QKᵀ / √d_k)·V, on the ${n} tokens "${sentence}", with no mask. Each token has a ${ATT.dModel}-number embedding x, and the three ${ATT.dModel}×${ATT.dK} matrices W_Q, W_K, W_V give its query, key and value (d_k = ${ATT.dK}). The embeddings and weights are Gaussian random numbers (seed ${ATT.seed}, weights scaled by ${ATT.scale}), not trained, so which word attends to which carries no linguistic meaning: the figure shows the mechanism, not a learned pattern. Every number on the page comes from the same <code>model.mjs</code> that <code>build.mjs --check</code> tests: each row of weights sums to 1 within 1e-12, an independent whole-matrix implementation gives the same weights and outputs within 1e-12, softmax ignores a constant added to a row, and two runs are identical.`,
+  about: {
+    lead: `One head of scaled dot-product self-attention reads the ${n} words "${sentence}". Each word's query is scored against every word's key, softmax turns the scores into weights that sum to 1, and the weights mix the values into that word's output.`,
+    proof: `<p><code>build.mjs --check</code> recomputes the whole head as matrices, softmax(QKᵀ/√${ATT.dK})·V with its own matrix product and transpose, and compares every weight and every output with the per-query loop the figure runs, to within 1e-12. It checks that every row of weights is positive and sums to 1, and that adding a constant to a row of scores (from −7 to 40) changes no weight.</p>`,
+    facts: [
+      ["tokens", `${n} · "${sentence}"`],
+      ["embedding", `d_model = ${ATT.dModel} numbers per word`],
+      ["query, key, value", `d_k = ${ATT.dK} · three ${ATT.dModel}×${ATT.dK} matrices`],
+      ["weights", `random, seed ${ATT.seed} · not trained`],
+      ["attention grid", `${n}×${n} weights · each row sums to 1`],
+      ["largest weight", `${peak(R.A).toFixed(2)}, or ${peak(R.steps.map((s) => s.raw)).toFixed(2)} without ÷√${ATT.dK}`],
+    ],
+    phases: [
+      ["Take the next query", "Pick the next word's query q, its row of Q. On the first step, every word's x is projected to its q, k and v."],
+      ["Scores q·k / √d_k for every key", `Take the dot product of the query with each of the ${n} keys and divide by √${ATT.dK}. A large score means the two vectors point the same way.`],
+      ["Softmax into weights", "Exponentiate the scores and divide by their sum: positive weights that add up to 1, in the same order as the scores."],
+      ["Weighted sum of values", "Multiply each word's value by its weight and add them up. The result is this word's output o, one more row of the output."],
+    ],
+    read: ["Q runs down the left, one row per word; K and V lie on their side above, one column per word, so each column of the grid lines up with its key and value.", "The bar chart shows the current row of weights: filled with the √d_k, outlined without it."],
+    sections: [
+      { title: "The input", html: `<p>Each word has a ${ATT.dModel}-number embedding x, and W_Q, W_K and W_V are ${ATT.dModel}×${ATT.dK} matrices, all Gaussian random numbers (seed ${ATT.seed}, weights scaled by ${ATT.scale}). There is no mask, so every word attends to every word, itself included.</p><p>The word each query weights most: ${R.steps.map((s) => `${ATT.tokens[s.i]} → ${top(s)}`).join(", ")}. With random weights these pairs carry no linguistic meaning; the figure shows the mechanism, not a learned pattern.</p>` },
+      { title: "Why divide by √d_k", note: true, html: `<p>A dot product of d_k terms grows with d_k: for vectors with independent unit-variance entries its standard deviation is √d_k. Large scores push softmax towards giving one key almost all the weight, where its gradients nearly vanish and training stalls. Dividing by √d_k keeps the scores near 1 whatever the dimension. Even at d_k = ${ATT.dK} it matters: the largest weight here is ${peak(R.A).toFixed(2)}, and would be ${peak(R.steps.map((s) => s.raw)).toFixed(2)} without it.</p>` },
+      { title: "What the output is", html: `<p>Each output row is a weighted average of the same ${n} values, so it lies between them. This is how context moves between words: a word's output carries information from the words its query matched, and the next layer works on these mixed vectors instead of the original embeddings.</p>` },
+      { title: "What is left out", html: `<ul class="sw-list"><li>Training: W_Q, W_K and W_V are random, not learned.</li><li>Multiple heads, the output projection, residual connections and layer norm.</li><li>Positional information and masking; real models use d_k of 64 or more and far longer sequences.</li></ul>` },
+    ],
+  },
   body,
   css,
   script,
