@@ -126,8 +126,28 @@ glassbox/
 
 ## Roadmap
 
-- More examples: Dijkstra, a set-associative cache, a 5-stage pipeline with hazards and forwarding, attention.
-- An isometric mode for computer architecture, so hardware can be drawn as hardware.
+v0.1.0 ships the skill, the kit, the checks and eleven examples. Next, roughly in order:
+
+**Drawing**
+- [ ] An isometric mode for computer architecture, so caches, pipelines and memory are drawn as hardware, with the same truth checks underneath.
+- [ ] Shared building blocks for common structures (arrays, trees, graphs, matrices, timelines), so new figures start further along.
+- [ ] Export: a figure as a lone SVG, as a React component, and as a short clip for slides or social posts.
+
+**Checks**
+- [ ] A comprehension check: a fresh agent sees only the screenshots of one step and explains it; any phase it gets wrong is flagged as unclear.
+- [ ] Every scenario switch checked automatically, plus keyboard and screen-reader passes.
+
+**More figures**
+- [ ] Algorithms: A*, union-find, a B-tree insert, the KMP failure function, a min-heap.
+- [ ] Machine learning: a convolution, a decision tree split, PCA, a transformer block, policy iteration.
+- [ ] Systems: branch prediction, cache coherence (MESI), a page-replacement comparison, TCP congestion control.
+
+**Community**
+- [ ] A community gallery: publish a figure you made to the site with one pull request.
+- [ ] Tested installs for Codex, OpenCode and Gemini CLI, alongside Claude Code.
+- [ ] A short guide for teachers: turning a lecture topic into a figure for course notes.
+
+Ideas and requests are welcome in [issues](https://github.com/GeorgeKiritsis/glassbox/issues).
 
 ## Credits
 
