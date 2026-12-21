@@ -246,8 +246,27 @@ svg { display: block; width: 100%; height: auto; }
     <div class="sw-legend"><span><i style="background:var(--accent)"></i>the cell being computed · the traceback path</span><span><i style="background:var(--hl)"></i>just written</span><span><i style="background:var(--pos)"></i>substitution</span><span><i style="background:var(--neg)"></i>insertion or deletion</span></div>
   </div>
   <div class="sw-tab sw-doc" id="sw-tab-about" role="tabpanel" aria-labelledby="sw-tabbtn-about" hidden>
-    <p>Levenshtein distance from “listen” to “silent” by the standard dynamic program: D[i][j] is the distance between the first i letters of one word and the first j of the other, with cost 1 for an insertion, a deletion or a substitution and 0 for a match. The 49-cell table fills row by row, then 7 traceback steps recover one cheapest alignment, breaking ties diagonal first, then up, then left. Every number on the page comes from <code>model.mjs</code>. <code>build.mjs --check</code> compares every cell with a memo-free recursive brute force, compares the distance on 300 random pairs with an independent recursion over suffixes, and replays each traceback on its source word to confirm it produces the target at exactly the distance's cost.</p>
-    
+    <div class="sw-about"><p class="sw-lead">Levenshtein distance counts the fewest single-letter insertions, deletions and substitutions that turn one word into another. Here a 7 × 7 table for “listen” → “silent” fills row by row, each cell from three neighbours, and a traceback from the corner recovers one cheapest alignment of 4 edits.</p>
+    <h3>At a glance</h3><dl class="sw-facts"><div><dt>words</dt><dd>listen → silent</dd></div><div><dt>table</dt><dd>7 × 7 = 49 cells</dd></div><div><dt>costs</dt><dd>insert, delete, substitute 1 · match 0</dd></div><div><dt>steps</dt><dd>1 base case · 36 cells · 7 traceback</dd></div><div><dt>distance</dt><dd>4</dd></div><div><dt>alignment</dt><dd>3 match · 2 sub · 1 del · 1 ins</dd></div></dl>
+    <h3>One step, phase by phase</h3><ol class="sw-phases"><li><b>Fill row 0 and column 0</b><span>D[0][j] = j and D[i][0] = i: turning a prefix into the empty word, or the empty word into a prefix, takes one edit per letter.</span></li><li><b>Look at the neighbours</b><span>For cell (i, j), add 1 to the cell above (delete a[i]), 1 to the cell on the left (insert b[j]), and 0 or 1 to the cell up and left (match or substitute).</span></li><li><b>Take the minimum</b><span>D[i][j] is the smallest of the three candidates. Then move to the next cell in the row.</span></li><li><b>Where did D[i][j] come from?</b><span>From the corner, find a neighbour whose candidate equals the cell's value, trying diagonal first, then up, then left.</span></li><li><b>Record the edit and move</b><span>That neighbour names the edit: diagonal is a match or substitution, up a deletion, left an insertion. Write it into the alignment and step there.</span></li></ol>
+    <h3>How to read the picture</h3><ul class="sw-key"><li><i style="background:var(--accent)"></i>the cell being computed · the traceback path</li><li><i style="background:var(--hl)"></i>just written</li><li><i style="background:var(--pos)"></i>substitution</li><li><i style="background:var(--neg)"></i>insertion or deletion</li><li class="sw-read">Each cell holds the distance between the first i letters of the left word and the first j letters of the top word; the answer is the bottom-right corner.</li><li class="sw-read">The alignment under the table is written right to left during the traceback: the source on top, the edit in the middle, the target below.</li></ul>
+    <h3>The table</h3><pre>   ε s i l e n t
+ε  0 1 2 3 4 5 6
+l  1 1 2 2 3 4 5
+i  2 2 1 2 3 4 5
+s  3 2 2 2 3 4 5
+t  4 3 3 3 3 4 4
+e  5 4 4 4 3 4 5
+n  6 5 5 5 4 3 4
+
+l i s t e n -
+s = d s = = i
+s i - l e n t</pre><p>ε is the empty prefix. Below the table is the alignment the traceback finds: s marks a substitution, d a deletion, i an insertion and = a match.</p>
+    <h3>Why three neighbours are enough</h3><div class="sw-note"><p>Look at the last column of any alignment of two prefixes: either both last letters are aligned (a match or a substitution), or the last letter of the source is deleted, or the last letter of the target is inserted. Whatever comes before that column must itself be a cheapest alignment of shorter prefixes, which is already in the table. So each cell is the minimum of three numbers, and the whole table costs m × n steps instead of trying every alignment.</p></div>
+    <h3>More than one answer</h3><p>Several alignments can share the same cost. The traceback breaks ties diagonal first, then up, then left, so it shows one of them; other tie-breaking orders give different edits with the same total of 4.</p>
+    <h3>What is left out</h3><ul class="sw-list"><li>Every edit costs 1; weighted costs (cheaper substitutions between similar letters, for example) change only the numbers added.</li><li>No transpositions: swapping two adjacent letters counts as two edits, not one as in Damerau–Levenshtein.</li><li>The whole table is kept; Hirschberg's method recovers an alignment in linear memory.</li></ul>
+    <h3>What the check proves</h3><div class="sw-note"><p><code>build.mjs --check</code> compares every cell of the table with a memo-free recursive brute force, here and for every pair of a/b words up to 4 letters. It compares the distance on 300 random word pairs with an independent top-down recursion over suffixes, and it replays every traceback on its source word to confirm that the edits produce the target and cost exactly the distance.</p></div>
+    </div>
   </div>
   <div class="sw-tab sw-doc" id="sw-tab-checks" role="tabpanel" aria-labelledby="sw-tabbtn-checks" hidden>
     <p>Before this page was built, <code>build.mjs --check</code> tested the model that drives it. The build refuses to write the page if any of these fail.</p>
@@ -856,6 +875,7 @@ function createPlayer({ root, steps, phases, speeds, render, tour }) {
   });
   if (touched) root.classList.add("sw-touched");
   if (!touched && !reduce && tour) playing = true;
+  if (hash.get("play") === "1") playing = true;
   addEventListener("resize", () => {
     paint();
     wake();
