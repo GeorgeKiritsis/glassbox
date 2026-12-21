@@ -9,8 +9,10 @@ compatibility: Written for Claude Code. Needs Node.js 20.10+ for the builds and 
 
 A glassbox figure is the opposite of a black box: the reader watches the computation itself, one step at a time, and every number on the page is one the computation really produced.
 
-One complete example ships with the skill. Open it before you start:
+Three complete examples ship with the skill. Open the closest one before you start:
 
+- `examples/dijkstra/` runs Dijkstra on a 10-node graph. Steps are events of two kinds (pick and settle the closest node, or relax one edge), each with two phases; clicking a node restarts from it (`player.reload`). The reference for graphs, tables and callouts on edges.
+- `examples/cache/` runs `c[i] = a[i] + b[i]` through a 2-way set-associative cache, with a switch between two memory layouts (75% hits, or a conflict miss on every access). The reference for HTML-only figures and for comparing scenarios.
 - `examples/backprop-mlp/` is a 2-4-1 network learning XOR with SGD. Each training step is split into six phases (pick a sample, forward hidden, forward output, output error, hidden error, update), each with a narration, a callout at the computation that decides it, and its line of pseudocode with live values. The network, the input space with its decision boundary and the loss curve all render from the same state. `node build.mjs --check` gradient-checks the model, `node build.mjs` writes `backprop-mlp.html`, and `check-ui` passes with 0 problems. It is the reference for everything below.
 
 ## The one idea that matters
@@ -57,7 +59,7 @@ Work in this order. Most of the quality is decided in steps 2 and 3.
    - Read `references/craft.md` for layout, colour and text rules before you draw.
 
 5. **Build the page** with the kit:
-   - `kit/figure.mjs`: `page({...})` writes the standalone HTML: the card with `Fig n` and a title, an optional `intro` card shown during the idle tour (`{ title, text }`: what the figure shows and what to watch), controls, hint (keyboard on desktop, touch on phones), readout, legend, caption, light and dark themes. Panels are `.sw-panel` with a `.sw-plabel`; the narration is a `<p class="sw-say">`. `inline([...files])` turns ES modules into one inline script.
+   - `kit/figure.mjs`: `page({...})` writes the standalone HTML: the card with `Fig n`, a title and three tabs (**Animation**, the live figure with its legend; **About**, the `caption` and any `about` HTML: what is run, sizes, assumptions, simplifications; **Checks**, the lines `--check` printed), an optional `intro` card shown during the idle tour (`{ title, text }`: what the figure shows and what to watch), controls, hint (keyboard on desktop, touch on phones), readout, legend, caption, light and dark themes. Panels are `.sw-panel` with a `.sw-plabel`; the narration is a `<p class="sw-say">`. `inline([...files])` turns ES modules into one inline script. `checked(check)` runs your `check()` (which returns `true` or `false`), prints its lines and exits under `--check`, refuses to build when it fails, and returns the lines for the Checks tab. Keep long explanations out of the Animation tab: it holds the figure, the narration and the legend, and everything else goes to About.
    - `kit/player.mjs`: `createPlayer({ root, steps, phases, speeds, render, tour })` owns time: play and pause, one phase forward and back, whole steps with Shift, scrubbing, speeds, the idle tour, keyboard, reduced motion, pausing offscreen, resizing, and `#step=&phase=&theme=` in the URL. It calls `render({ step, phase, frac, detail })`, and exposes `window.__sw` for the checks.
    - `kit/draw.mjs`:
      - SVG `el`/`set`, theme `readTokens`, `diverging` colours, `fmt` for signed numbers, `ease`, `lerp`, `contour` (marching squares), `clipLine`.
@@ -70,7 +72,7 @@ Work in this order. Most of the quality is decided in steps 2 and 3.
    - `detail` is true at explain speed: show the phase. When false (fast speeds), show the settled state after each step, narrate the trend, and skip phase decoration.
    - `frac` (0→1 after entering a phase) is for easing what that phase changes, e.g. weights moving from before to after. Show the callout once `frac` passes 0.5.
 
-6. **Check the truth: `node build.mjs --check`.** It must end `check passed`. Always check determinism (two runs identical) and that every value is finite, plus the checks for the domain:
+6. **Check the truth: `node build.mjs --check`.** It must end `check passed`. Write each check as one line a reader can understand (`distances: equal to Bellman-Ford … from all 10 sources`): they are shown on the page. Always check determinism (two runs identical) and that every value is finite, plus the checks for the domain:
 
    | Domain | Check |
    |---|---|

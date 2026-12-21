@@ -54,13 +54,15 @@ No API keys and nothing to `npm install`: the kit uses only Node's built-in modu
 5. **Explain.** Every phase has a two-sentence narration (what happens, with the real numbers, and why it is correct), a callout at the computation that decides it (`0.53 − 1 = −0.47` at the output node), changes shown as `old → new`, and a glossary on hover.
 6. **Verify.** `scripts/check-ui.mjs` steps through the figure in headless Chrome, in both themes, on desktop and phone, and fails on overlapping or clipped labels, text under 11 px, contrast under 4.5:1, wrapped readouts, small touch targets, and any number on the page that disagrees with the model. It writes a contact sheet of every frame, with problems boxed in red, and Claude reads it before it's done.
 
-The result is one standalone HTML file, plus the source that built it.
+The result is one standalone HTML file with three tabs (the animation, an About page, and the checks that passed), plus the source that built it.
 
 ## Examples
 
 | Example | What it shows | Build |
 |---|---|---|
 | [`backprop-mlp`](examples/backprop-mlp) | A 2-4-1 network learning XOR with SGD, one sample per step: forward pass, loss, the error flowing back, the update, the decision boundary and each hidden unit's line in input space. | `node examples/backprop-mlp/build.mjs` |
+| [`dijkstra`](examples/dijkstra) | Shortest paths on a 10-node graph, one edge at a time, with the comparison drawn on the edge being relaxed. Click a node to start from it. Checked against Bellman-Ford and a brute force over every simple path. | `node examples/dijkstra/build.mjs` |
+| [`cache`](examples/cache) | `c[i] = a[i] + b[i]` through a 2-way set-associative cache: tag, index and offset bits, LRU, write-back. Switch one array's address and watch 75% hits turn into a miss on every access. | `node examples/cache/build.mjs` |
 
 Open [`examples/backprop-mlp/backprop-mlp.html`](examples/backprop-mlp/backprop-mlp.html) in a browser. <kbd>Space</kbd> plays, <kbd>←</kbd> <kbd>→</kbd> step one phase, <kbd>Shift</kbd> with an arrow steps a whole sample, and the slider scrubs through all 1,920 steps.
 
