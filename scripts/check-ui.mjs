@@ -7,6 +7,7 @@ const USAGE = `usage: node scripts/check-ui.mjs page.html [--out shots] [--width
 
 Steps through the figure (every phase of the first steps, at least 18 frames, a middle and the last step, and one
 frame at a fast speed) in each theme and width, and checks every frame for:
+(Buttons marked data-scenario="name" are clicked in turn, and a shorter run is checked for each.)
 
   overlap    text on text, text cut by a line or a path, text half on a shape
   clipped    text outside its SVG or its panel
@@ -310,35 +311,40 @@ try {
       const phone = width < 600;
       const page = await openPage(cdp, `${url}#step=0&phase=0&theme=${theme}`, { width });
       await page.evaluate(`(() => { const s = document.createElement('style'); s.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}'; document.head.appendChild(s); })()`);
-      const info = await page.evaluate("window.__sw && window.__sw.info ? window.__sw.info() : null");
-      if (!info) {
+      if (!(await page.evaluate("Boolean(window.__sw && window.__sw.info)"))) {
         console.log("✗ the page has no window.__sw.info(); build it with kit/player.mjs");
         process.exit(1);
       }
-      const { steps, phases } = info;
-      const lead = Math.max(3, Math.ceil(18 / phases));
-      const firstSteps = (args.steps || Array.from({ length: lead }, (_, k) => k)).filter((s) => s < steps);
-      const frames = [];
-      for (const s of firstSteps) for (let p = 0; p < phases; p++) frames.push({ step: s, phase: p, speed: 0 });
-      const mid = Math.floor(steps / 2);
-      frames.push({ step: mid, phase: phases - 1, speed: 0 }, { step: steps - 1, phase: phases - 1, speed: 0 });
-      if (info.speeds > 1) frames.push({ step: mid, phase: phases - 1, speed: 1 });
-
-      await page.fitHeight();
+      const scenarios = await page.evaluate(`[...document.querySelectorAll("[data-scenario]")].map((b) => b.dataset.scenario)`);
       const done = [];
-      for (const f of frames) {
-        await page.evaluate(`window.__sw.speed(${f.speed}); window.__sw.seek(${f.step}, ${f.phase})`);
+      for (const [si, scenario] of (scenarios.length ? scenarios : [null]).entries()) {
+        if (scenario !== null && si > 0) {
+          await page.evaluate(`document.querySelector('[data-scenario="${scenario}"]').click()`);
+          await sleep(50);
+        }
+        const { steps, phases, speeds } = await page.evaluate("window.__sw.info()");
+        const lead = Math.max(3, Math.ceil(18 / phases));
+        const firstSteps = (args.steps || Array.from({ length: si ? Math.max(1, Math.ceil(6 / phases)) : lead }, (_, k) => k)).filter((s) => s < steps);
+        const frames = [];
+        for (const s of firstSteps) for (let p = 0; p < phases; p++) frames.push({ step: s, phase: p, speed: 0 });
+        const mid = Math.floor(steps / 2);
+        frames.push({ step: mid, phase: phases - 1, speed: 0 }, { step: steps - 1, phase: phases - 1, speed: 0 });
+        if (speeds > 1 && !si) frames.push({ step: mid, phase: phases - 1, speed: 1 });
         await page.fitHeight();
-        await sleep(30);
-        const m = await page.evaluate(`(${measure})(${JSON.stringify({ minFont: phone ? 10 : 11, phone })})`);
-        const shot = decodePng(await page.screenshot());
-        const problems = [...m.problems, ...contrastProblems(shot, m.texts)];
-        const name = `step ${f.step + 1}${f.speed ? " fast" : ` phase ${f.phase + 1}`}`;
-        await page.evaluate(`(${OVERLAY})(${JSON.stringify(problems.flatMap((p) => p.rects))})`);
-        const card = await page.evaluate("(() => { const r = document.querySelector('main').getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height }; })()");
-        const png = await page.screenshot({ ...card, scale: (phone ? 220 : 480) / card.width });
-        await page.evaluate("document.getElementById('__ui_marks')?.remove()");
-        done.push({ name, problems, png });
+        for (const f of frames) {
+          await page.evaluate(`window.__sw.speed(${f.speed}); window.__sw.seek(${f.step}, ${f.phase})`);
+          await page.fitHeight();
+          await sleep(30);
+          const m = await page.evaluate(`(${measure})(${JSON.stringify({ minFont: phone ? 10 : 11, phone })})`);
+          const shot = decodePng(await page.screenshot());
+          const problems = [...m.problems, ...contrastProblems(shot, m.texts)];
+          const name = `${scenario !== null && scenarios.length > 1 ? scenario + " · " : ""}step ${f.step + 1}${f.speed ? " fast" : ` phase ${f.phase + 1}`}`;
+          await page.evaluate(`(${OVERLAY})(${JSON.stringify(problems.flatMap((p) => p.rects))})`);
+          const card = await page.evaluate("(() => { const r = document.querySelector('main').getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height }; })()");
+          const png = await page.screenshot({ ...card, scale: (phone ? 220 : 480) / card.width });
+          await page.evaluate("document.getElementById('__ui_marks')?.remove()");
+          done.push({ name, problems, png });
+        }
       }
       const tabNames = await page.evaluate(`[...document.querySelectorAll('.sw-tabs [role="tab"]')].map((t) => t.dataset.tab).filter((t) => t !== "animation")`);
       for (const tab of tabNames) {

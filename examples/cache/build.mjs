@@ -92,7 +92,7 @@ const body = `<div class="ca">
     </div>
   </div>
   <div class="sw-panel cache-panel"><span class="sw-plabel">cache · ${CACHE.sets} sets × ${CACHE.ways} ways × ${CACHE.lineBytes} B</span>
-    <div class="layouts" role="group" aria-label="Where c lives">${Object.entries(LAYOUTS).map(([k, l]) => `<button data-layout="${k}" aria-pressed="false">${l.label}</button>`).join("")}</div>
+    <div class="layouts" role="group" aria-label="Where c lives">${Object.entries(LAYOUTS).map(([k, l]) => `<button data-layout="${k}" data-scenario="${k}" aria-pressed="false">${l.label}</button>`).join("")}</div>
     <table id="cache"><thead><tr><th></th>${Array.from({ length: CACHE.ways }, (_, w) => `<th>way ${w}</th>`).join("")}</tr></thead><tbody></tbody></table>
     <p class="sw-say" id="say" aria-live="polite"></p>
   </div>
