@@ -173,6 +173,7 @@ export function createPlayer({ root, steps, phases, speeds, render, tour }) {
   });
   if (touched) root.classList.add("sw-touched");
   if (!touched && !reduce && tour) playing = true;
+  if (hash.get("play") === "1") playing = true;
   addEventListener("resize", () => {
     paint();
     wake();
