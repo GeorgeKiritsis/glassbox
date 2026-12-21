@@ -9,11 +9,14 @@ compatibility: Written for Claude Code. Needs Node.js 20.10+ for the builds and 
 
 A glassbox figure is the opposite of a black box: the reader watches the computation itself, one step at a time, and every number on the page is one the computation really produced.
 
-Three complete examples ship with the skill. Open the closest one before you start:
+Eleven complete examples ship with the skill. Open the closest one before you start; each has `model.mjs`, `view.mjs`, `build.mjs` and the built page.
 
 - `examples/dijkstra/` runs Dijkstra on a 10-node graph. Steps are events of two kinds (pick and settle the closest node, or relax one edge), each with two phases; clicking a node restarts from it (`player.reload`). The reference for graphs, tables and callouts on edges.
 - `examples/cache/` runs `c[i] = a[i] + b[i]` through a 2-way set-associative cache, with a switch between two memory layouts (75% hits, or a conflict miss on every access). The reference for HTML-only figures and for comparing scenarios.
 - `examples/backprop-mlp/` is a 2-4-1 network learning XOR with SGD. Each training step is split into six phases (pick a sample, forward hidden, forward output, output error, hidden error, update), each with a narration, a callout at the computation that decides it, and its line of pseudocode with live values. The network, the input space with its decision boundary and the loss curve all render from the same state. `node build.mjs --check` gradient-checks the model, `node build.mjs` writes `backprop-mlp.html`, and `check-ui` passes with 0 problems. It is the reference for everything below.
+- Algorithms: `examples/quicksort/` (bars with the live partition invariant and an explicit stack), `examples/hash-table/` (linear probing, collisions, a tombstone, probe arrows), `examples/edit-distance/` (a DP table filled cell by cell, then the traceback and the alignment).
+- Machine learning: `examples/gradient-descent/` (two methods on one contour plot, with vectors drawn to scale), `examples/k-means/` (a plane shaded by nearest centroid, centroid trails, inertia that never rises), `examples/attention/` (Q, Kᵀ, Vᵀ and the weight matrix aligned in one grid).
+- Computer architecture: `examples/pipeline/` (a five-stage datapath with forwarding paths, the pipeline diagram, forwarding on and off), `examples/tlb/` (address bit fields, a TLB, a page table and a page fault).
 
 ## The one idea that matters
 
@@ -64,11 +67,13 @@ Work in this order. Most of the quality is decided in steps 2 and 3.
    - `kit/draw.mjs`:
      - SVG `el`/`set`, theme `readTokens`, `diverging` colours, `fmt` for signed numbers, `ease`, `lerp`, `contour` (marching squares), `clipLine`.
      - `narrate(node, { what, why }, glossary)` for the narration, with `[[term]]` and `[[shown|key]]` glossary links.
-     - `createCallout(svg, layer, id)` → `.show([x, y], text, { gap, short })` places a label on a plate near an anchor where it covers no text, node or edge, and falls back to `short` when the full text doesn't fit (phones). `.hide()`.
+     - `createCallout(svg, layer, id)` → `.show([x, y], text, { gap, short, avoid })` places a label on a plate near an anchor where it covers no text, node, filled rect, line or path (and none of the `avoid` boxes, in SVG units), and falls back to `short` when the full text doesn't fit (phones). `.hide()`.
      - `readout(node, parts)` writes the readout as unbreakable segments; `{ text, changed: true }` flashes a segment that just changed.
      - `inkOn(fill)` picks the dark or light text class for a filled shape, and `legible(fill, toward)` lightens or darkens a fill until text on it reaches 4.5:1.
    - Your `view.mjs` defines `main()`: build the DOM once, then `render(state)` only sets attributes. No re-creating nodes per frame. Set `render.retheme` to re-read colours.
    - Set `render.facts(state)` to a list of `{ node, text, what }`: numbers the page must show, recomputed from the model (not copied from what `render` wrote). `check-ui` fails when the page disagrees.
+   - `narrow` is true under 820 px: use it when the SVG needs a different arrangement or shorter numbers on phones, instead of calling `matchMedia` yourself.
+   - Colours for categories beyond two: `--pos`, `--neg`, then `--c3` and `--c4`.
    - `detail` is true at explain speed: show the phase. When false (fast speeds), show the settled state after each step, narrate the trend, and skip phase decoration.
    - `frac` (0→1 after entering a phase) is for easing what that phase changes, e.g. weights moving from before to after. Show the callout once `frac` passes 0.5.
 
@@ -83,12 +88,14 @@ Work in this order. Most of the quality is decided in steps 2 and 3.
    | Caches | hits, misses and evictions equal an independent simple simulator |
    | Pipelines | final registers and memory equal an ISA-level interpreter; cycle count is what the hazards predict |
 
-7. **Check the page: `node scripts/check-ui.mjs examples/<name>/<name>.html --out shots`.** It must end `ui: 0 problems`. It steps through every phase of the first three steps, a middle and the last step, and one fast frame, in both themes, at 1280 and 390 px, and fails on:
+7. **Check the page: `node scripts/check-ui.mjs examples/<name>/<name>.html --out shots`.** It must end `ui: 0 problems`. It steps through every phase of the first three steps, a middle and the last step, and one fast frame, in both themes, at 1280 and 390 px, plus the About and Checks tabs, and fails on:
    - text on text, text crossed by a line or path, text half on a shape (text inside a node, or on an opaque plate drawn above the lines, is fine; mark a label that belongs to a line or shape with `data-on="<id>"`),
    - text spilling out of its SVG or panel, text rendered under 11 px (10 px on phones),
    - contrast under 4.5:1 against what is really behind it (3:1 for large text), measured from the screenshot,
    - anything marked `data-nowrap` that wraps, controls under 28 px on phones,
    - `render.facts` disagreeing with the page, console or page errors, horizontal overflow.
+
+   If the figure has scenarios (a switch that reloads a different trace, like the cache's two layouts), mark each scenario button with `data-scenario="<name>"`: `check-ui` clicks each one and checks it too.
 
    Fix the figure, never the check. Then **read the contact sheets** it writes (`shots/contact-<width>-<theme>.png`, problems boxed in red) like a critic: is it obvious where to look in each phase? Does the narration match the picture? Does the light theme look designed, not like the dark one inverted? For a single frame at full size use `scripts/capture.mjs page.html --shot name:1280:'step=0&phase=2&theme=light'`.
 

@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://georgekiritsis.github.io/glassbox/">Gallery</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#examples">Examples</a> ·
@@ -17,9 +18,9 @@
   <a href="#roadmap">Roadmap</a>
 </p>
 
-<p align="center"><img src=".github/assets/backprop-light.png" width="820" alt="A 2-4-1 neural network in the middle of a backward pass: gradients flow back from the output to the hidden units in green, the hidden units show their error terms, the input space shows the training points and the decision boundary, the pseudocode highlights the line computing the hidden errors with its live values, and a loss curve sits underneath."></p>
+<p align="center"><img src=".github/assets/hero.gif" width="820" alt="A 2-4-1 neural network in the middle of a backward pass: gradients flow back from the output to the hidden units in green, the hidden units show their error terms, the input space shows the training points and the decision boundary, the pseudocode highlights the line computing the hidden errors with its live values, and a loss curve sits underneath."></p>
 
-<p align="center"><sub><code>examples/backprop-mlp</code>, light theme, phase 5 of 6 of the first step: the hidden layer's error flowing back.</sub></p>
+<p align="center"><sub><code>examples/backprop-mlp</code> playing its idle tour. <a href="https://georgekiritsis.github.io/glassbox/">Open the gallery</a> to try all eleven figures.</sub></p>
 
 ---
 
@@ -58,11 +59,24 @@ The result is one standalone HTML file with three tabs (the animation, an About 
 
 ## Examples
 
-| Example | What it shows | Build |
-|---|---|---|
-| [`backprop-mlp`](examples/backprop-mlp) | A 2-4-1 network learning XOR with SGD, one sample per step: forward pass, loss, the error flowing back, the update, the decision boundary and each hidden unit's line in input space. | `node examples/backprop-mlp/build.mjs` |
-| [`dijkstra`](examples/dijkstra) | Shortest paths on a 10-node graph, one edge at a time, with the comparison drawn on the edge being relaxed. Click a node to start from it. Checked against Bellman-Ford and a brute force over every simple path. | `node examples/dijkstra/build.mjs` |
-| [`cache`](examples/cache) | `c[i] = a[i] + b[i]` through a 2-way set-associative cache: tag, index and offset bits, LRU, write-back. Switch one array's address and watch 75% hits turn into a miss on every access. | `node examples/cache/build.mjs` |
+| Example | What it shows |
+|---|---|
+| **Algorithms** | |
+| [`dijkstra`](examples/dijkstra) | Shortest paths on a 10-node graph, one edge at a time, with the comparison drawn on the edge being relaxed. Click a node to start from it. Checked against Bellman-Ford and a brute force over every simple path. |
+| [`quicksort`](examples/quicksort) | Lomuto quicksort on 12 values, with the partition invariant live beside the bars and an explicit stack. Checked against `Array.prototype.sort` on 200 random arrays. |
+| [`hash-table`](examples/hash-table) | Linear probing in an 11-slot table: the hash arithmetic, collisions, probe chains, and a delete that has to leave a tombstone. Checked against an independent table on 200 random sequences. |
+| [`edit-distance`](examples/edit-distance) | The Levenshtein table for listen → silent, cell by cell, then the traceback and the alignment. Checked against a brute force on every pair of short words. |
+| **Machine learning** | |
+| [`backprop-mlp`](examples/backprop-mlp) | A 2-4-1 network learning XOR with SGD, one sample per step: forward pass, loss, the error flowing back, the update, the decision boundary. Gradient-checked. |
+| [`gradient-descent`](examples/gradient-descent) | Plain gradient descent against momentum on a curved valley, with every vector drawn to scale. Gradient-checked at 221 points. |
+| [`k-means`](examples/k-means) | Lloyd's algorithm from a bad start: centroids travel, the plane re-colours, inertia never rises. Checked against an independent loop. |
+| [`attention`](examples/attention) | Scaled dot-product self-attention over "we saw a red fox", one query at a time, with what the softmax would do without ÷√d. Checked against the matrix form. |
+| **Computer architecture** | |
+| [`cache`](examples/cache) | `c[i] = a[i] + b[i]` through a 2-way set-associative cache. Move one array and watch 75% hits turn into a miss on every access. Checked against an independent simulator. |
+| [`pipeline`](examples/pipeline) | A five-stage pipeline with a load-use stall and forwarding paths, forwarding on or off. Checked against an ISA-level interpreter. |
+| [`tlb`](examples/tlb) | Address translation through a 4-entry TLB and a page table, including a page fault. Checked against direct translation. |
+
+Each one builds with `node examples/<name>/build.mjs`, and `--check` runs its proofs.
 
 Open [`examples/backprop-mlp/backprop-mlp.html`](examples/backprop-mlp/backprop-mlp.html) in a browser. <kbd>Space</kbd> plays, <kbd>←</kbd> <kbd>→</kbd> step one phase, <kbd>Shift</kbd> with an arrow steps a whole sample, and the slider scrubs through all 1,920 steps.
 
