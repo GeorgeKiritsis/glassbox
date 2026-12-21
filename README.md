@@ -1,4 +1,4 @@
-<h1 align="center">glassbox</h1>
+<h1 align="center"><img src=".github/assets/glassbox.svg" width="40" height="40" alt="" align="center"> glassbox</h1>
 
 <p align="center"><b>A Claude Code skill that explains a computer science idea by running it.</b><br>Step-through figures for algorithms, machine learning and computer architecture, where every number on the page comes from the real computation.</p>
 

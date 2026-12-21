@@ -59,7 +59,7 @@ body { padding: 0 16px 64px; }
 }
 .wrap { max-width: 1120px; margin: 0 auto; }
 header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; }
-.brand { font: 700 18px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: -.01em; color: var(--ink); text-decoration: none; }
+.brand { display: inline-flex; align-items: center; gap: 8px; font: 700 18px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: -.01em; color: var(--ink); text-decoration: none; }
 .links { display: flex; align-items: center; gap: 16px; font-size: 14px; }
 .links a { color: var(--ink); }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 40px; align-items: center; padding: 40px 0 56px; }
@@ -119,13 +119,14 @@ function index(hero) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>glassbox</title>
+<link rel="icon" href="glassbox.svg" type="image/svg+xml">
 <meta name="description" content="A Claude Code skill that explains algorithms, machine learning and computer architecture by running them: step-through figures where every number comes from the real computation.">
 <style>${THEME_CSS}${CSS}</style>
 </head>
 <body>
 <div class="wrap">
 <header class="top">
-  <a class="brand" href="#hero">glassbox</a>
+  <a class="brand" href="#hero"><img src="glassbox.svg" width="28" height="28" alt="">glassbox</a>
   <nav class="links"><a href="#gallery">Gallery</a><a href="${REPO}">GitHub</a><button class="sw-switch" id="theme" role="switch" aria-checked="false" aria-label="Dark mode"><span class="sw-knob"><span class="i-sun">${ICONS.sun}</span><span class="i-moon">${ICONS.moon}</span></span></button></nav>
 </header>
 <section class="hero" id="hero">
@@ -227,6 +228,7 @@ try {
 }
 const hero = join(root, ".github", "assets", "hero.mp4");
 if (existsSync(hero)) copyFileSync(hero, join(out, "hero.mp4"));
+copyFileSync(join(root, ".github", "assets", "glassbox.svg"), join(out, "glassbox.svg"));
 writeFileSync(join(out, "index.html"), index(existsSync(hero)));
 writeFileSync(join(out, ".nojekyll"), "");
 console.log(`wrote ${out}: index.html, ${items.length} figures, ${items.length} thumbnails${existsSync(hero) ? ", hero.mp4" : ""}`);
