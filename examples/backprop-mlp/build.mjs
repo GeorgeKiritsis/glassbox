@@ -75,27 +75,25 @@ const CODE = [
 ];
 
 const body = `<div class="bp">
-  <div class="panel net-panel"><svg id="net" viewBox="0 0 540 372" role="img" aria-label="A network with 2 inputs, 4 hidden units and 1 output"></svg></div>
-  <div class="panel space-panel"><span class="plabel">input space · ŷ</span><div class="space-box"><canvas id="heat"></canvas><svg id="space" viewBox="0 0 340 340" role="img" aria-label="The 48 training points and the network's decision boundary"></svg></div></div>
-  <div class="panel code-panel"><span class="plabel">one SGD step</span><div id="code">${CODE.map(([c, ind]) => `<div class="row"><code style="padding-left:${ind * 2}ch">${c}</code><span class="v"></span></div>`).join("")}</div></div>
-  <div class="panel loss-panel"><span class="plabel">mean loss over the 48 points</span><svg id="loss" viewBox="0 0 340 132" role="img" aria-label="Loss curve"></svg></div>
+  <div class="sw-panel net-panel"><svg id="net" viewBox="0 0 540 400" role="img" aria-label="A network with 2 inputs, 4 hidden units and 1 output"></svg><p class="sw-say" id="say" aria-live="polite"></p></div>
+  <div class="sw-panel space-panel"><span class="sw-plabel">input space · ŷ</span><div class="space-box"><canvas id="heat"></canvas><svg id="space" viewBox="0 0 340 340" role="img" aria-label="The 48 training points and the network's decision boundary"></svg></div><p class="space-key">The shading is the network's answer ŷ at every point of the plane. The black line is where it switches class (ŷ = 0.5); each dashed line is where one hidden unit is zero. Training bends the black line around the XOR clusters.</p></div>
+  <div class="sw-panel code-panel"><span class="sw-plabel">one SGD step</span><div id="code">${CODE.map(([c, ind]) => `<div class="row"><code style="padding-left:${ind * 2}ch">${c}</code><span class="v"></span></div>`).join("")}</div></div>
+  <div class="sw-panel loss-panel"><span class="sw-plabel">mean loss over the 48 points</span><svg id="loss" viewBox="0 0 340 132" role="img" aria-label="Loss curve"></svg></div>
 </div>`;
 
 const css = `
 .bp { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-areas: "net space" "code loss"; gap: 14px; }
 .net-panel { grid-area: net; } .space-panel { grid-area: space; } .code-panel { grid-area: code; } .loss-panel { grid-area: loss; }
-.panel { border: 1px solid var(--line); border-radius: 10px; position: relative; min-width: 0; }
-.plabel { position: absolute; top: 9px; left: 12px; font: 600 10.5px/1 ui-monospace, Menlo, monospace; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); z-index: 1; }
 svg { display: block; width: 100%; height: auto; overflow: visible; }
 #net text { font-family: ui-monospace, "SF Mono", Menlo, monospace; text-anchor: middle; }
 #net .phase { text-anchor: start; font-size: 12.5px; font-weight: 600; fill: var(--ink); letter-spacing: .02em; }
 #net .lbl { font-size: 12px; fill: var(--muted); }
-#net .val { font-size: 11.5px; font-weight: 600; }
-#net .val.on-light { fill: #1d1c19; } #net .val.on-dark { fill: #f6f4ee; }
-#net .val.delta { font-size: 10.5px; }
-#net .pill { font-size: 12.5px; fill: var(--ink); } #net .pill.muted { fill: var(--muted); }
+#net .lbl.delta { fill: var(--ink); font-weight: 700; }
+#net .val { font-size: 12.5px; font-weight: 600; }
+#net .pill { font-size: 12.5px; fill: var(--ink); }
+#net .sw-callout-text { text-anchor: start; }
 .node { stroke: var(--ink); stroke-opacity: .55; stroke-width: 1.2; transition: fill .3s; }
-.ring { fill: none; stroke: var(--accent); stroke-width: 2; opacity: 0; transition: opacity .25s; }
+.ring { fill: none; stroke: var(--accent); stroke-width: 2.2; opacity: 0; transition: opacity .25s; }
 .ring.on { opacity: 1; }
 .edge { stroke-linecap: round; transition: opacity .3s; }
 .flow { stroke: var(--ink); stroke-linecap: round; stroke-dasharray: 2 10; opacity: 0; transition: opacity .3s; }
@@ -104,9 +102,9 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 @keyframes sw-fwd { to { stroke-dashoffset: -12; } }
 @keyframes sw-back { to { stroke-dashoffset: 12; } }
 .sw-fast .node, .sw-fast .edge, .sw-fast .ring { transition: none; }
-.space-box { position: relative; aspect-ratio: 1; margin: 30px 12px 12px; }
+.space-box { position: relative; aspect-ratio: 1; margin: 32px 12px 12px; }
 .space-box canvas, .space-box svg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 6px; }
-.space-box canvas { image-rendering: auto; }
+.space-key { margin: 0 14px 14px; font-size: 13px; line-height: 1.5; color: var(--muted); }
 .axis { stroke: var(--ink); stroke-opacity: .12; stroke-width: 1; }
 .hline { stroke: var(--ink); stroke-opacity: .16; stroke-width: 1; stroke-dasharray: 4 4; transition: stroke-opacity .3s; }
 .hline.on { stroke-opacity: .55; }
@@ -114,13 +112,14 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 .pt { stroke: var(--card); stroke-width: 1.4; }
 .sample { fill: none; stroke: var(--accent); stroke-width: 2.4; transition: cx .35s, cy .35s; }
 .sw-fast .sample { transition: none; }
-.code-panel #code { padding: 32px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
+.code-panel #code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
 .row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
 .row.on { background: var(--hl); }
+.row.on .v { color: var(--ink); }
 .row code { font: inherit; white-space: pre; }
-.row .v { color: var(--muted); font-size: 11.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-#loss { margin-top: 26px; padding: 0 6px 6px; }
-#loss .tick { font: 10px ui-monospace, Menlo, monospace; fill: var(--muted); }
+.row .v { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#loss { margin-top: 28px; padding: 0 6px 6px; }
+#loss .tick { font: 11.5px ui-monospace, Menlo, monospace; fill: var(--muted); }
 #loss .tick.end { text-anchor: end; } #loss .tick.mid { text-anchor: middle; }
 .curve { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
 .cursor { stroke: var(--accent); stroke-width: 1.2; }
@@ -129,8 +128,8 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
   .bp { grid-template-columns: minmax(0, 1fr); grid-template-areas: "net" "space" "code" "loss"; }
   .row { flex-direction: column; gap: 0; }
   .row .v { white-space: normal; }
-  #net .phase { font-size: 17px; } #net .lbl { font-size: 16px; } #net .pill { font-size: 16px; }
-  #net .val { font-size: 15px; } #net .val.delta { font-size: 12.5px; }
+  #net .phase, #net .lbl, #net .pill, #net .val, #net .sw-callout-text { font-size: 17.5px; }
+  #loss .tick { font-size: 12.5px; }
 }
 `;
 
@@ -142,6 +141,7 @@ if (process.argv.includes("--check")) {
     title: "Backpropagation",
     fig: "Fig 1",
     heading: "Backpropagation, one sample at a time",
+    intro: { title: "A tiny network learning XOR, one point at a time.", text: "Each training step runs in six phases. Follow the green: it marks what changes now, and the error flowing backwards. Press space or ▶ to take over." },
     hint: "<kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole step · drag to scrub",
     legend: [
       { color: "var(--pos)", label: "positive weight · class 1" },

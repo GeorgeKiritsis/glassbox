@@ -57,31 +57,55 @@ body {
 .sw-controls input[type=range] { flex: 1; min-width: 60px; accent-color: var(--accent); }
 .sw-speeds { display: inline-flex; gap: 4px; }
 .sw-theme { margin-left: 2px; }
+.sw-controls input[type=range] { height: 28px; }
+.sw-panel { border: 1px solid var(--line); border-radius: 10px; position: relative; min-width: 0; }
+.sw-plabel { position: absolute; top: 9px; left: 12px; font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); z-index: 1; }
+.sw-say { margin: 0; padding: 10px 14px 12px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; min-height: 5.2em; }
+.sw-what { color: var(--ink); }
+.sw-why { display: block; margin-top: 3px; color: var(--muted); }
+.sw-term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline: none; }
+.sw-term:hover::after, .sw-term:focus::after {
+  content: attr(data-def); position: absolute; left: 0; top: calc(100% + 6px); width: max-content; max-width: min(280px, 70vw);
+  background: var(--ink); color: var(--card); font-size: 12.5px; line-height: 1.4; padding: 7px 9px; border-radius: 7px; z-index: 10; white-space: normal;
+}
+.sw-changed { animation: sw-flash 1.4s ease-out; border-radius: 4px; }
+@keyframes sw-flash { 0%, 35% { background: var(--hl); } 100% { background: transparent; } }
+.sw-intro {
+  position: absolute; left: 50%; top: 64px; transform: translateX(-50%); width: min(520px, calc(100% - 32px));
+  background: var(--ink); color: var(--card); padding: 12px 16px; border-radius: 10px; font-size: 14px; line-height: 1.45;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .18); z-index: 5; transition: opacity .4s, visibility .4s;
+}
+.sw-intro b { display: block; margin-bottom: 3px; }
+.sw-touched .sw-intro { opacity: 0; visibility: hidden; pointer-events: none; }
+.sw-callout-plate { fill: var(--card); stroke: var(--accent); stroke-width: 1.3; }
+.sw-callout-text { font: 600 12.5px ui-monospace, "SF Mono", Menlo, monospace; fill: var(--ink); }
+.ink-dark { fill: #1d1c19; } .ink-light { fill: #faf9f5; }
+[data-nowrap] { white-space: nowrap; }
+.sw-hint-touch { display: none; }
+@media (hover: none), (max-width: 640px) { .sw-hint-keys { display: none; } .sw-hint-touch { display: inline; } }
 @media (max-width: 640px) {
   body { padding: 16px 16px 40px; }
   .sw-card { padding: 14px 12px 12px; }
   .sw-head, .sw-foot { flex-direction: column; align-items: flex-start; gap: 4px; }
   .sw-title, .sw-readout { text-align: left; }
   .sw-controls { flex-wrap: wrap; gap: 6px; }
-  .sw-controls button { padding: 0 7px; }
+  .sw-controls button { padding: 0 7px; height: 32px; min-width: 32px; }
   .sw-controls input[type=range] { order: 9; flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 .bp { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-areas: "net space" "code loss"; gap: 14px; }
 .net-panel { grid-area: net; } .space-panel { grid-area: space; } .code-panel { grid-area: code; } .loss-panel { grid-area: loss; }
-.panel { border: 1px solid var(--line); border-radius: 10px; position: relative; min-width: 0; }
-.plabel { position: absolute; top: 9px; left: 12px; font: 600 10.5px/1 ui-monospace, Menlo, monospace; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); z-index: 1; }
 svg { display: block; width: 100%; height: auto; overflow: visible; }
 #net text { font-family: ui-monospace, "SF Mono", Menlo, monospace; text-anchor: middle; }
 #net .phase { text-anchor: start; font-size: 12.5px; font-weight: 600; fill: var(--ink); letter-spacing: .02em; }
 #net .lbl { font-size: 12px; fill: var(--muted); }
-#net .val { font-size: 11.5px; font-weight: 600; }
-#net .val.on-light { fill: #1d1c19; } #net .val.on-dark { fill: #f6f4ee; }
-#net .val.delta { font-size: 10.5px; }
-#net .pill { font-size: 12.5px; fill: var(--ink); } #net .pill.muted { fill: var(--muted); }
+#net .lbl.delta { fill: var(--ink); font-weight: 700; }
+#net .val { font-size: 12.5px; font-weight: 600; }
+#net .pill { font-size: 12.5px; fill: var(--ink); }
+#net .sw-callout-text { text-anchor: start; }
 .node { stroke: var(--ink); stroke-opacity: .55; stroke-width: 1.2; transition: fill .3s; }
-.ring { fill: none; stroke: var(--accent); stroke-width: 2; opacity: 0; transition: opacity .25s; }
+.ring { fill: none; stroke: var(--accent); stroke-width: 2.2; opacity: 0; transition: opacity .25s; }
 .ring.on { opacity: 1; }
 .edge { stroke-linecap: round; transition: opacity .3s; }
 .flow { stroke: var(--ink); stroke-linecap: round; stroke-dasharray: 2 10; opacity: 0; transition: opacity .3s; }
@@ -90,9 +114,9 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 @keyframes sw-fwd { to { stroke-dashoffset: -12; } }
 @keyframes sw-back { to { stroke-dashoffset: 12; } }
 .sw-fast .node, .sw-fast .edge, .sw-fast .ring { transition: none; }
-.space-box { position: relative; aspect-ratio: 1; margin: 30px 12px 12px; }
+.space-box { position: relative; aspect-ratio: 1; margin: 32px 12px 12px; }
 .space-box canvas, .space-box svg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 6px; }
-.space-box canvas { image-rendering: auto; }
+.space-key { margin: 0 14px 14px; font-size: 13px; line-height: 1.5; color: var(--muted); }
 .axis { stroke: var(--ink); stroke-opacity: .12; stroke-width: 1; }
 .hline { stroke: var(--ink); stroke-opacity: .16; stroke-width: 1; stroke-dasharray: 4 4; transition: stroke-opacity .3s; }
 .hline.on { stroke-opacity: .55; }
@@ -100,13 +124,14 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 .pt { stroke: var(--card); stroke-width: 1.4; }
 .sample { fill: none; stroke: var(--accent); stroke-width: 2.4; transition: cx .35s, cy .35s; }
 .sw-fast .sample { transition: none; }
-.code-panel #code { padding: 32px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
+.code-panel #code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
 .row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
 .row.on { background: var(--hl); }
+.row.on .v { color: var(--ink); }
 .row code { font: inherit; white-space: pre; }
-.row .v { color: var(--muted); font-size: 11.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-#loss { margin-top: 26px; padding: 0 6px 6px; }
-#loss .tick { font: 10px ui-monospace, Menlo, monospace; fill: var(--muted); }
+.row .v { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#loss { margin-top: 28px; padding: 0 6px 6px; }
+#loss .tick { font: 11.5px ui-monospace, Menlo, monospace; fill: var(--muted); }
 #loss .tick.end { text-anchor: end; } #loss .tick.mid { text-anchor: middle; }
 .curve { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
 .cursor { stroke: var(--accent); stroke-width: 1.2; }
@@ -115,8 +140,8 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
   .bp { grid-template-columns: minmax(0, 1fr); grid-template-areas: "net" "space" "code" "loss"; }
   .row { flex-direction: column; gap: 0; }
   .row .v { white-space: normal; }
-  #net .phase { font-size: 17px; } #net .lbl { font-size: 16px; } #net .pill { font-size: 16px; }
-  #net .val { font-size: 15px; } #net .val.delta { font-size: 12.5px; }
+  #net .phase, #net .lbl, #net .pill, #net .val, #net .sw-callout-text { font-size: 17.5px; }
+  #loss .tick { font-size: 12.5px; }
 }
 </style>
 </head>
@@ -124,11 +149,12 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 <main class="sw-wrap">
 <figure class="sw-card" style="margin:0">
   <div class="sw-head"><span class="sw-fig">Fig 1</span><span class="sw-title">Backpropagation, one sample at a time</span></div>
+  <div class="sw-intro" role="note"><b>A tiny network learning XOR, one point at a time.</b>Each training step runs in six phases. Follow the green: it marks what changes now, and the error flowing backwards. Press space or ▶ to take over.</div>
   <div class="bp">
-  <div class="panel net-panel"><svg id="net" viewBox="0 0 540 372" role="img" aria-label="A network with 2 inputs, 4 hidden units and 1 output"></svg></div>
-  <div class="panel space-panel"><span class="plabel">input space · ŷ</span><div class="space-box"><canvas id="heat"></canvas><svg id="space" viewBox="0 0 340 340" role="img" aria-label="The 48 training points and the network's decision boundary"></svg></div></div>
-  <div class="panel code-panel"><span class="plabel">one SGD step</span><div id="code"><div class="row"><code style="padding-left:0ch">for (x, t) in shuffle(data):</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">h = tanh(W₁x + b₁)</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">ŷ = σ(w₂·h + b₂);  L = bce(ŷ, t)</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">δ₂ = ŷ − t;  ∇w₂ = δ₂h</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">δ₁ = w₂δ₂ ⊙ (1 − h²);  ∇W₁ = δ₁xᵀ</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">θ ← θ − η∇θ</code><span class="v"></span></div></div></div>
-  <div class="panel loss-panel"><span class="plabel">mean loss over the 48 points</span><svg id="loss" viewBox="0 0 340 132" role="img" aria-label="Loss curve"></svg></div>
+  <div class="sw-panel net-panel"><svg id="net" viewBox="0 0 540 400" role="img" aria-label="A network with 2 inputs, 4 hidden units and 1 output"></svg><p class="sw-say" id="say" aria-live="polite"></p></div>
+  <div class="sw-panel space-panel"><span class="sw-plabel">input space · ŷ</span><div class="space-box"><canvas id="heat"></canvas><svg id="space" viewBox="0 0 340 340" role="img" aria-label="The 48 training points and the network's decision boundary"></svg></div><p class="space-key">The shading is the network's answer ŷ at every point of the plane. The black line is where it switches class (ŷ = 0.5); each dashed line is where one hidden unit is zero. Training bends the black line around the XOR clusters.</p></div>
+  <div class="sw-panel code-panel"><span class="sw-plabel">one SGD step</span><div id="code"><div class="row"><code style="padding-left:0ch">for (x, t) in shuffle(data):</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">h = tanh(W₁x + b₁)</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">ŷ = σ(w₂·h + b₂);  L = bce(ŷ, t)</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">δ₂ = ŷ − t;  ∇w₂ = δ₂h</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">δ₁ = w₂δ₂ ⊙ (1 − h²);  ∇W₁ = δ₁xᵀ</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">θ ← θ − η∇θ</code><span class="v"></span></div></div></div>
+  <div class="sw-panel loss-panel"><span class="sw-plabel">mean loss over the 48 points</span><svg id="loss" viewBox="0 0 340 132" role="img" aria-label="Loss curve"></svg></div>
 </div>
   <div class="sw-controls">
   <button data-act="play" aria-label="Play">▶</button>
@@ -138,7 +164,7 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
   <span class="sw-speeds"><button data-speed="0" aria-pressed="false">explain</button><button data-speed="1" aria-pressed="false">20×</button><button data-speed="2" aria-pressed="false">100×</button></span>
   <button class="sw-theme" data-act="theme" aria-label="Toggle theme">◐</button>
 </div>
-  <div class="sw-foot"><span class="sw-hint"><kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole step · drag to scrub</span><span class="sw-readout" id="readout"></span></div>
+  <div class="sw-foot"><span class="sw-hint"><span class="sw-hint-keys"><kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole step · drag to scrub</span><span class="sw-hint-touch">tap ▶ to play, ◀ ▶︎| to step, drag to scrub</span></span><span class="sw-readout" id="readout"></span></div>
 </figure>
 <div class="sw-legend"><span><i style="background:var(--pos)"></i>positive weight · class 1</span><span><i style="background:var(--neg)"></i>negative weight · class 0</span><span><i style="background:var(--accent)"></i>gradient flowing back</span><span><i style="background:var(--ink)"></i>decision boundary ŷ = 0.5</span></div>
 <p class="sw-caption">A 2-4-1 network (tanh hidden units, sigmoid output) learns XOR from 48 points with plain SGD, one sample per step, η = 0.3, binary cross-entropy. Dashed lines are where each hidden unit is zero. Every number on the page is computed live by the same <code>model.mjs</code> that <code>build.mjs --check</code> gradient-checks.</p>
@@ -369,6 +395,180 @@ function clipLine(a, b, c, lo, hi) {
   return best;
 }
 
+function luminance(rgb) {
+  const f = (v) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+}
+
+function inkOn(fill) {
+  const l = luminance(fill);
+  const dark = (l + 0.05) / (luminance([29, 28, 25]) + 0.05);
+  const light = (luminance([250, 249, 245]) + 0.05) / (l + 0.05);
+  return dark >= light ? "ink-dark" : "ink-light";
+}
+
+function terms(node, text, glossary = {}) {
+  node.textContent = "";
+  for (const part of text.split(/(\[\[[^\]]+\]\])/)) {
+    const m = /^\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/.exec(part);
+    if (!m) {
+      node.appendChild(document.createTextNode(part));
+      continue;
+    }
+    const word = m[1];
+    const key = (m[2] || word).toLowerCase();
+    const def = glossary[key];
+    if (!def) {
+      node.appendChild(document.createTextNode(word));
+      continue;
+    }
+    const t = document.createElement("span");
+    t.className = "sw-term";
+    t.tabIndex = 0;
+    t.dataset.def = def;
+    t.textContent = word;
+    node.appendChild(t);
+  }
+}
+
+function narrate(node, { what, why }, glossary) {
+  let w = node.querySelector(".sw-what");
+  let y = node.querySelector(".sw-why");
+  if (!w) {
+    w = document.createElement("span");
+    w.className = "sw-what";
+    y = document.createElement("span");
+    y.className = "sw-why";
+    node.append(w, y);
+  }
+  terms(w, what || "", glossary);
+  terms(y, why || "", glossary);
+}
+
+function readout(node, parts) {
+  const key = parts.map((p) => (typeof p === "string" ? p : p.text)).join("|");
+  if (node.dataset.key === key) return;
+  node.dataset.key = key;
+  node.textContent = "";
+  parts.forEach((p, k) => {
+    if (k) node.appendChild(document.createTextNode(" · "));
+    const s = document.createElement("span");
+    s.dataset.nowrap = "";
+    s.textContent = typeof p === "string" ? p : p.text;
+    if (p.changed) s.className = "sw-changed";
+    node.appendChild(s);
+  });
+}
+
+function createCallout(svg, layer, id) {
+  const g = el("g", { class: "sw-callout", "data-on": id, visibility: "hidden" }, layer);
+  const plate = el("rect", { rx: 5, class: "sw-callout-plate" }, g);
+  const text = el("text", { class: "sw-callout-text" }, g);
+  const pad = { x: 7, y: 4 };
+
+  function obstacles() {
+    const out = { boxes: [], circles: [], segs: [] };
+    for (const t of svg.querySelectorAll("text")) {
+      if (g.contains(t) || !t.textContent.trim() || getComputedStyle(t).visibility === "hidden") continue;
+      const b = t.getBBox();
+      if (b.width) out.boxes.push(b);
+    }
+    for (const c of svg.querySelectorAll("circle")) {
+      if (getComputedStyle(c).fill === "none" && Number(c.getAttribute("opacity") ?? 1) === 0) continue;
+      out.circles.push([c.cx.baseVal.value, c.cy.baseVal.value, c.r.baseVal.value]);
+    }
+    for (const l of svg.querySelectorAll("line")) {
+      const cs = getComputedStyle(l);
+      if (Number(cs.opacity) < 0.2 || cs.visibility === "hidden") continue;
+      out.segs.push([l.x1.baseVal.value, l.y1.baseVal.value, l.x2.baseVal.value, l.y2.baseVal.value]);
+    }
+    return out;
+  }
+
+  function cost(b, obs, view) {
+    let c = 0;
+    if (b.x < view.x || b.y < view.y || b.x + b.width > view.x + view.width || b.y + b.height > view.y + view.height) c += 1e6;
+    for (const o of obs.boxes) {
+      const w = Math.min(b.x + b.width, o.x + o.width) - Math.max(b.x, o.x);
+      const h = Math.min(b.y + b.height, o.y + o.height) - Math.max(b.y, o.y);
+      if (w > 0 && h > 0) c += 5000 + w * h;
+    }
+    for (const [cx, cy, r] of obs.circles) {
+      const nx = Math.max(b.x, Math.min(cx, b.x + b.width));
+      const ny = Math.max(b.y, Math.min(cy, b.y + b.height));
+      if (Math.hypot(nx - cx, ny - cy) < r + 2) c += 3000;
+    }
+    for (const [x1, y1, x2, y2] of obs.segs) {
+      const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 4);
+      for (let k = 0; k <= n; k++) {
+        const x = x1 + ((x2 - x1) * k) / n;
+        const y = y1 + ((y2 - y1) * k) / n;
+        if (x > b.x && x < b.x + b.width && y > b.y && y < b.y + b.height) {
+          c += 6;
+          break;
+        }
+      }
+    }
+    return c;
+  }
+
+  return {
+    show([ax, ay], label, { gap = 10, short } = {}) {
+      const vb = svg.viewBox.baseVal;
+      const view = { x: vb.x + 2, y: vb.y + 2, width: vb.width - 4, height: vb.height - 4 };
+      g.setAttribute("visibility", "hidden");
+      const obs = obstacles();
+      const place = (words) => {
+        text.textContent = words;
+        set(text, { x: 0, y: 0 });
+        const tb = text.getBBox();
+        const w = tb.width + 2 * pad.x;
+        const h = tb.height + 2 * pad.y;
+        let best = null;
+        for (const d of [gap, gap + 14, gap + 30, gap + 50, gap + 75, gap + 105]) {
+          for (let a = 0; a < 24; a++) {
+            const ang = (a / 24) * 2 * Math.PI;
+            const x = Math.max(view.x, Math.min(view.x + view.width - w, ax + Math.cos(ang) * (d + w / 2) - w / 2));
+            const y = Math.max(view.y, Math.min(view.y + view.height - h, ay + Math.sin(ang) * (d + h / 2) - h / 2));
+            const b = { x, y, width: w, height: h };
+            const c = cost(b, obs, view) + d * 0.5 + Math.hypot(x + w / 2 - ax, y + h / 2 - ay) * 0.2;
+            if (!best || c < best.c) best = { c, b, w, h, tb, words };
+          }
+          if (best.c < 100) break;
+        }
+        return best;
+      };
+      let best = place(label);
+      if (best.c >= 1000 && short) {
+        const alt = place(short);
+        if (alt.c < best.c) best = alt;
+      }
+      text.textContent = best.words;
+      set(plate, { x: best.b.x, y: best.b.y, width: best.w, height: best.h });
+      set(text, { x: best.b.x + pad.x, y: best.b.y + pad.y - best.tb.y });
+      g.setAttribute("visibility", "visible");
+    },
+    hide() {
+      g.setAttribute("visibility", "hidden");
+    },
+  };
+}
+
+function legible(fill, toward, min = 4.6) {
+  const dark = luminance([29, 28, 25]);
+  const light = luminance([250, 249, 245]);
+  let f = fill;
+  for (let k = 0; k < 14; k++) {
+    const l = luminance(f);
+    if (Math.max((l + 0.05) / (dark + 0.05), (light + 0.05) / (l + 0.05)) >= min) return f;
+    f = mixRgb(f, toward, 0.1);
+  }
+  return f;
+}
+
 function createPlayer({ root, steps, phases, speeds, render, tour }) {
   const total = steps * phases;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -456,6 +656,7 @@ function createPlayer({ root, steps, phases, speeds, render, tour }) {
 
   function take() {
     touched = true;
+    root.classList.add("sw-touched");
     holdUntil = 0;
     restart = false;
   }
@@ -528,11 +729,31 @@ function createPlayer({ root, steps, phases, speeds, render, tour }) {
   }).observe(root);
 
   render.retheme?.();
+  if (touched) root.classList.add("sw-touched");
   if (!touched && !reduce && tour) playing = true;
+  addEventListener("resize", () => {
+    shownKey = -1;
+    paint();
+  });
   paint();
   wake();
   document.body.dataset.ready = "1";
-  window.__sw = { seek: (step, phase = 0) => moveTo(step * phases + phase, false), state: () => state(performance.now()) };
+  window.__sw = {
+    info: () => ({ steps, phases, speeds: speeds.length }),
+    seek: (step, phase = 0) => moveTo(step * phases + phase, false),
+    speed: (k) => {
+      take();
+      playing = false;
+      speed = Math.max(0, Math.min(speeds.length - 1, k));
+      shownKey = -1;
+      paint();
+    },
+    state: () => state(performance.now()),
+    check: () =>
+      (render.facts?.(state(performance.now())) || [])
+        .filter((f) => !f.node.textContent.includes(f.text))
+        .map((f) => `${f.what}: page shows "${f.node.textContent.trim().slice(0, 60)}", model says "${f.text}"`),
+  };
 }
 
 
@@ -549,6 +770,17 @@ const TITLES = [
 
 const SUB = ["₁", "₂", "₃", "₄", "₅", "₆", "₇", "₈"];
 
+const GLOSSARY = {
+  sgd: "Stochastic gradient descent: update the weights after every single training example instead of after the whole dataset.",
+  tanh: "The hyperbolic tangent, an S-shaped curve from −1 to +1. It makes a unit's output a bent, not straight, function of its input.",
+  sigmoid: "σ(z) = 1 / (1 + e^−z), an S-shaped curve from 0 to 1, read as the probability of class 1.",
+  "cross-entropy": "The loss for a probability ŷ and a target t: −log ŷ if t = 1, −log(1 − ŷ) if t = 0.",
+  "chain rule": "The derivative of a composition is the product of the derivatives along the way. Backpropagation is the chain rule applied layer by layer.",
+  gradient: "How much the loss changes when one weight changes a little. Its sign says which way is downhill.",
+  epoch: "One pass over all 48 training points.",
+  saturated: "A tanh unit near −1 or +1, where the curve is flat, so it barely passes any error back.",
+};
+
 function main() {
   const run = train();
   const { data, steps, start } = run;
@@ -559,37 +791,39 @@ function main() {
   let T = readTokens(names);
 
   const net = document.getElementById("net");
-  const NX = { in: 78, hid: 282, out: 478 };
-  const inY = [150, 250];
-  const hidY = Array.from({ length: H }, (_, j) => 84 + j * (264 / (H - 1)));
-  const outY = 200;
-  const R = 26;
+  const NX = { in: 78, hid: 282, out: 470 };
+  const R = 28;
+  const inY = [160, 262];
+  const hidY = Array.from({ length: H }, (_, j) => 92 + j * (272 / (H - 1)));
+  const outY = 211;
 
-  const phaseText = el("text", { x: 20, y: 30, class: "phase" }, net);
+  const phaseText = el("text", { x: 18, y: 30, class: "phase" }, net);
   const gEdges = el("g", {}, net);
   const gFlow = el("g", {}, net);
   const gNodes = el("g", {}, net);
+  const gNotes = el("g", {}, net);
 
   const edge = (x1, y1, x2, y2) => ({
     base: el("line", { x1, y1, x2, y2, class: "edge" }, gEdges),
     flow: el("line", { x1, y1, x2, y2, class: "flow" }, gFlow),
+    mid: [(x1 + x2) / 2, (y1 + y2) / 2],
   });
   const e1 = hidY.map((hy) => inY.map((iy) => edge(NX.in + R, iy, NX.hid - R, hy)));
   const e2 = hidY.map((hy) => edge(NX.hid + R, hy, NX.out - R, outY));
 
-  const node = (x, y, label) => {
+  const node = (x, y, name) => {
     const g = el("g", {}, gNodes);
     const ring = el("circle", { cx: x, cy: y, r: R + 5, class: "ring" }, g);
     const disc = el("circle", { cx: x, cy: y, r: R, class: "node" }, g);
-    const val = el("text", { x, y: y + 4.5, class: "val" }, g);
-    el("text", { x, y: y - R - 9, class: "lbl", text: label }, g);
-    return { ring, disc, val };
+    const val = el("text", { x, y: y + 5, class: "val" }, g);
+    const lbl = el("text", { x, y: y - R - 10, class: "lbl", text: name }, g);
+    return { ring, disc, val, lbl, name, at: [x, y] };
   };
   const nIn = inY.map((y, i) => node(NX.in, y, "x" + SUB[i]));
   const nHid = hidY.map((y, j) => node(NX.hid, y, "h" + SUB[j]));
   const nOut = node(NX.out, outY, "ŷ");
-  const target = el("text", { x: NX.out, y: outY + R + 22, class: "pill" }, net);
-  const lossTxt = el("text", { x: NX.out, y: outY + R + 40, class: "pill muted" }, net);
+  const target = el("text", { x: NX.out, y: outY + R + 24, class: "pill" }, net);
+  const note = createCallout(net, gNotes, "note");
 
   const S = 340;
   const E = 1.3;
@@ -613,18 +847,17 @@ function main() {
   const lossSvg = document.getElementById("loss");
   const LW = 340;
   const LH = 132;
-  const pad = { l: 34, r: 10, t: 14, b: 22 };
+  const pad = { l: 36, r: 12, t: 14, b: 24 };
   const curve = [start.loss, ...steps.map((s) => s.loss)];
   const lmax = Math.max(...curve);
   const lx = (k) => pad.l + (k / (curve.length - 1)) * (LW - pad.l - pad.r);
   const ly = (v) => pad.t + (1 - v / lmax) * (LH - pad.t - pad.b);
   for (const v of [0, lmax / 2, lmax]) {
     el("line", { x1: pad.l, x2: LW - pad.r, y1: ly(v), y2: ly(v), class: "axis" }, lossSvg);
-    el("text", { x: pad.l - 6, y: ly(v) + 3.5, class: "tick end", text: v.toFixed(1) }, lossSvg);
+    el("text", { x: pad.l - 7, y: ly(v) + 4, class: "tick end", text: v.toFixed(1) }, lossSvg);
   }
-  const perEpoch = data.length;
   for (let ep = 0; ep <= MLP.epochs; ep += 10) {
-    el("text", { x: lx(ep * perEpoch), y: LH - 5, class: "tick mid", text: ep === 0 ? "epoch 0" : String(ep) }, lossSvg);
+    el("text", { x: lx(ep * data.length), y: LH - 6, class: "tick mid", text: ep === 0 ? "epoch 0" : String(ep) }, lossSvg);
   }
   el("path", { d: curve.map((v, k) => `${k ? "L" : "M"}${lx(k).toFixed(1)},${ly(v).toFixed(1)}`).join(""), class: "curve" }, lossSvg);
   const cursor = el("line", { y1: pad.t, y2: LH - pad.b, class: "cursor" }, lossSvg);
@@ -632,6 +865,8 @@ function main() {
 
   const rows = [...document.querySelectorAll("#code .row")];
   const vals = rows.map((r) => r.querySelector(".v"));
+  const say = document.getElementById("say");
+  const out = document.getElementById("readout");
 
   let heatKey = null;
   function drawSpace(p) {
@@ -642,9 +877,7 @@ function main() {
     const grid = new Float32Array(HN * HN);
     for (let j = 0; j < HN; j++) {
       for (let i = 0; i < HN; i++) {
-        const x = -E + ((i + 0.5) / HN) * 2 * E;
-        const y = E - ((j + 0.5) / HN) * 2 * E;
-        const v = forward(p, [x, y]).y;
+        const v = forward(p, [-E + ((i + 0.5) / HN) * 2 * E, E - ((j + 0.5) / HN) * 2 * E]).y;
         grid[j * HN + i] = v;
         const c = v < 0.5 ? mixRgb(lo, T.card, v * 2) : mixRgb(T.card, hi, (v - 0.5) * 2);
         const o = (j * HN + i) * 4;
@@ -656,12 +889,8 @@ function main() {
     }
     hctx.putImageData(img, 0, 0);
     const k = S / HN;
-    boundary.setAttribute(
-      "d",
-      contour(grid, HN, 0.5)
-        .map(([a, b]) => `M${((a[0] + 0.5) * k).toFixed(1)},${((a[1] + 0.5) * k).toFixed(1)}L${((b[0] + 0.5) * k).toFixed(1)},${((b[1] + 0.5) * k).toFixed(1)}`)
-        .join(""),
-    );
+    const at = (q) => `${((q[0] + 0.5) * k).toFixed(1)},${((q[1] + 0.5) * k).toFixed(1)}`;
+    boundary.setAttribute("d", contour(grid, HN, 0.5).map(([a, b]) => `M${at(a)}L${at(b)}`).join(""));
     p.W1.forEach((w, j) => {
       const seg = clipLine(w[0], w[1], p.b1[j], -E, E);
       if (seg) set(hLines[j], { x1: sx(seg[0][0]), y1: sy(seg[0][1]), x2: sx(seg[1][0]), y2: sy(seg[1][1]), visibility: "visible" });
@@ -679,19 +908,79 @@ function main() {
   }
 
   function paintEdge(e, w, on, flow, dir, g) {
-    set(e.base, { stroke: css(diverging(w, 2.5, T)), "stroke-width": (1.2 + 4.8 * Math.min(1, Math.abs(w) / 3)).toFixed(2), opacity: on ? 1 : 0.32 });
+    set(e.base, { stroke: css(diverging(w, 2.5, T)), "stroke-width": (1.2 + 4.8 * Math.min(1, Math.abs(w) / 3)).toFixed(2), opacity: on ? 1 : 0.3 });
     e.flow.setAttribute("class", flow ? "flow " + dir : "flow");
     if (flow) set(e.flow, { "stroke-width": (1.6 + 4 * Math.min(1, g)).toFixed(2) });
   }
 
-  function paintNode(n, fill, text, active, accent) {
+  function paintNode(n, raw, text, active, delta) {
+    const fill = text ? legible(raw, T.card) : raw;
     set(n.disc, { fill: css(fill) });
-    const light = 0.2126 * fill[0] + 0.7152 * fill[1] + 0.0722 * fill[2] > 140;
     n.val.textContent = text;
-    n.val.setAttribute("class", (accent ? "val delta" : "val") + (light ? " on-light" : " on-dark"));
+    n.val.setAttribute("class", "val " + inkOn(fill));
     n.ring.setAttribute("class", active ? "ring on" : "ring");
+    n.lbl.textContent = delta ? (n.name === "ŷ" ? "δ₂" : "δ" + n.name) : n.name;
+    n.lbl.setAttribute("class", delta ? "lbl delta" : "lbl");
   }
 
+  const r2 = (v) => fmt(v, 2);
+  const argmax = (a) => a.reduce((b, v, i) => (Math.abs(v) > Math.abs(a[b]) ? i : b), 0);
+
+  function story(st, ph, prev) {
+    const { f, g, x, t } = st;
+    const yv = f.y.toFixed(2);
+    if (ph === 0) {
+      return {
+        what: `Take the next training point, x = (${r2(x[0])}, ${r2(x[1])}). Its class is t = ${t}.`,
+        why: `[[SGD]] learns from one point at a time, so the weights change ${steps.length.toLocaleString("en")} times in ${MLP.epochs} [[epochs|epoch]].`,
+      };
+    }
+    if (ph === 1) {
+      const j = argmax(f.z1);
+      return {
+        what: `Each hidden unit adds up its weighted inputs and bias, then applies [[tanh]]: h = [${f.h.map(r2).join(" ")}].`,
+        why: "Each unit draws one line (dashed) across the input space and bends it. Combining bent lines is how a network separates XOR.",
+        call: [nHid[j].at, `tanh(${r2(f.z1[j])}) = ${r2(f.h[j])}`],
+      };
+    }
+    if (ph === 2) {
+      const L = t === 1 ? `−log(${yv})` : `−log(1 − ${yv})`;
+      return {
+        what: `The output unit combines h, and a [[sigmoid]] turns the sum into ŷ = ${yv}, the probability of class 1. The loss is L = ${L} = ${st.L.toFixed(2)}.`,
+        why: "[[Cross-entropy]] is small when the network is confidently right and grows without limit when it is confidently wrong.",
+        call: [nOut.at, `${L} = ${st.L.toFixed(2)}`],
+      };
+    }
+    if (ph === 3) {
+      return {
+        what: `The output error is δ₂ = ŷ − t = ${yv} − ${t} = ${r2(g.d2)}. Each output weight's [[gradient]] is δ₂ times the h it multiplied.`,
+        why: "With a sigmoid and cross-entropy, the slope of the loss is exactly ŷ − t: the bigger the miss, the bigger the push.",
+        call: [nOut.at, `δ₂ = ${yv} − ${t} = ${r2(g.d2)}`],
+      };
+    }
+    if (ph === 4) {
+      const j = argmax(g.d1);
+      return {
+        what: `Each hidden unit gets its share of the blame, δ₁ = w₂·δ₂·(1 − h²) = [${g.d1.map(r2).join(" ")}]. The largest is at h${SUB[j]}.`,
+        why: "The [[chain rule]]: a unit with a bigger outgoing weight caused more of the error, and a [[saturated]] unit passes almost none back.",
+        call: [nHid[j].at, `${r2(st.before.w2[j])} × ${r2(g.d2)} × ${(1 - f.h[j] ** 2).toFixed(2)} = ${r2(g.d1[j])}`, `${r2(st.before.w2[j])}×${r2(g.d2)}×${(1 - f.h[j] ** 2).toFixed(2)}`],
+      };
+    }
+    const moves = [
+      ...st.before.W1.flatMap((row, j) => row.map((w, i) => ({ e: e1[j][i], from: w, to: st.after.W1[j][i] }))),
+      ...st.before.w2.map((w, j) => ({ e: e2[j], from: w, to: st.after.w2[j] })),
+    ];
+    const big = moves.reduce((a, m) => (Math.abs(m.to - m.from) > Math.abs(a.to - a.from) ? m : a));
+    return {
+      what: `Every weight takes a step of η = ${MLP.lr} against its gradient. The mean loss over all ${data.length} points goes ${prev.loss.toFixed(3)} → ${st.loss.toFixed(3)}.`,
+      why: st.loss > prev.loss
+        ? "The step helped this point but made the average slightly worse. SGD is noisy; only the trend falls."
+        : "Moving against the gradient lowers the loss on this point, and this time on the average too.",
+      call: [big.e.mid, `${r2(big.from)} → ${r2(big.to)}`],
+    };
+  }
+
+  let flashed = -1;
   function render(s) {
     const st = steps[s.step];
     const ph = s.phase;
@@ -699,8 +988,9 @@ function main() {
     const p = ph === P - 1 ? (fr < 1 ? mixParams(st.before, st.after, fr) : st.after) : st.before;
     const live = s.detail;
     const { f, g } = st;
+    const prev = s.step === 0 ? start : steps[s.step - 1];
 
-    phaseText.textContent = live ? `${ph + 1}/${P}  ${TITLES[ph]}` : "training · one sample per step";
+    phaseText.textContent = live ? `${ph + 1}/${P}  ${TITLES[ph]}` : "training · one point per step";
 
     const gmax1 = Math.max(1e-9, ...g.gW1.flat().map(Math.abs));
     const gmax2 = Math.max(1e-9, ...g.gw2.map(Math.abs));
@@ -718,31 +1008,29 @@ function main() {
     nIn.forEach((n, i) => paintNode(n, diverging(st.x[i], 1.2, T), fmt(st.x[i]), live && ph === 0, false));
     nHid.forEach((n, j) => {
       const known = !live || ph >= 1;
-      const showDelta = live && ph === 4;
-      paintNode(n, known ? diverging(f.h[j], 1, T) : T.mid, showDelta ? "δ" + fmt(g.d1[j], 2) : known ? fmt(f.h[j]) : "", live && (ph === 1 || ph === 4), showDelta);
+      const delta = live && ph === 4;
+      paintNode(n, known ? diverging(f.h[j], 1, T) : T.mid, delta ? r2(g.d1[j]) : known ? fmt(f.h[j]) : "", live && (ph === 1 || ph === 4), delta);
     });
     const outKnown = !live || ph >= 2;
     const outDelta = live && (ph === 3 || ph === 4);
-    paintNode(nOut, outKnown ? mixRgb(T.neg, T.pos, f.y) : T.mid, outDelta ? "δ" + fmt(g.d2, 2) : outKnown ? f.y.toFixed(2) : "", live && (ph === 2 || ph === 3), outDelta);
+    paintNode(nOut, outKnown ? mixRgb(T.neg, T.pos, f.y) : T.mid, outDelta ? r2(g.d2) : outKnown ? f.y.toFixed(2) : "", live && (ph === 2 || ph === 3), outDelta);
     target.textContent = live ? `t = ${st.t}` : "";
-    lossTxt.textContent = live && ph >= 2 ? `L = ${st.L.toFixed(3)}` : "";
 
     drawSpace(p);
     pts.forEach((c, k) => set(c, { fill: css(data[k].t ? T.pos : T.neg) }));
     set(ring, { cx: sx(st.x[0]), cy: sy(st.x[1]), visibility: live ? "visible" : "hidden" });
-    hLines.forEach((l, j) => l.setAttribute("class", live && (ph === 1 || ph === 4) ? "hline on" : "hline"));
+    hLines.forEach((l) => l.setAttribute("class", live && (ph === 1 || ph === 4) ? "hline on" : "hline"));
 
     const k = s.step + (ph === P - 1 && fr >= 1 ? 1 : 0);
     set(cursor, { x1: lx(k), x2: lx(k) });
     set(dot, { cx: lx(k), cy: ly(curve[k]) });
 
-    const r = (v) => fmt(v, 2);
     const text = [
-      `x = (${r(st.x[0])}, ${r(st.x[1])})  t = ${st.t}`,
-      `h = [${f.h.map(r).join(" ")}]`,
+      `x = (${r2(st.x[0])}, ${r2(st.x[1])})  t = ${st.t}`,
+      `h = [${f.h.map(r2).join(" ")}]`,
       `ŷ = ${f.y.toFixed(3)}  L = ${st.L.toFixed(3)}`,
-      `δ₂ = ${r(g.d2)}`,
-      `δ₁ = [${g.d1.map(r).join(" ")}]`,
+      `δ₂ = ${r2(g.d2)}`,
+      `δ₁ = [${g.d1.map(r2).join(" ")}]`,
       `η = ${MLP.lr}`,
     ];
     rows.forEach((row, n) => {
@@ -750,10 +1038,44 @@ function main() {
       vals[n].textContent = !live || n <= ph ? text[n] : "";
     });
 
-    const ev = k === 0 ? start : steps[k - 1];
-    document.getElementById("readout").textContent =
-      `epoch ${st.epoch + 1}/${MLP.epochs} · step ${s.step + 1}/${steps.length} · loss ${ev.loss.toFixed(4)} · acc ${Math.round(ev.acc * 100)}%`;
+    if (live) {
+      const tale = story(st, ph, prev);
+      narrate(say, tale, GLOSSARY);
+      if (tale.call && fr >= 0.5) note.show(tale.call[0], tale.call[1], { gap: R + 8, short: tale.call[2] });
+      else note.hide();
+    } else {
+      narrate(say, {
+        what: `Training fast: epoch ${st.epoch + 1} of ${MLP.epochs}, ${Math.round(st.acc * 100)}% of the points on the right side.`,
+        why: "Watch the boundary: it starts close to a straight line and ends wrapped around the two orange clusters, which no single line can do.",
+      }, GLOSSARY);
+      note.hide();
+    }
+
+    const updated = live && ph === P - 1 && fr >= 1;
+    const shown = ph === P - 1 && fr >= 1 ? st : prev;
+    const key = s.step * P + ph;
+    readout(out, [
+      `epoch ${st.epoch + 1}/${MLP.epochs}`,
+      `step ${s.step + 1}/${steps.length}`,
+      { text: updated ? `loss ${prev.loss.toFixed(4)} → ${st.loss.toFixed(4)}` : `loss ${shown.loss.toFixed(4)}`, changed: updated && flashed !== key },
+      `acc ${Math.round(shown.acc * 100)}%`,
+    ]);
+    if (updated) flashed = key;
   }
+
+  render.facts = (s) => {
+    const st = steps[s.step];
+    const fresh = forward(st.before, st.x);
+    const facts = [{ node: out, text: `step ${s.step + 1}/`, what: "readout step" }];
+    if (s.detail) {
+      if (s.phase >= 1) facts.push({ node: vals[1], text: fmt(fresh.h[0], 2), what: "h₁ in the code panel" });
+      if (s.phase >= 2) facts.push({ node: vals[2], text: `ŷ = ${fresh.y.toFixed(3)}`, what: "ŷ in the code panel" });
+      if (s.phase === 2) facts.push({ node: nOut.val, text: fresh.y.toFixed(2), what: "ŷ on the output node" });
+      if (s.phase >= 3) facts.push({ node: vals[3], text: fmt(fresh.y - st.t, 2), what: "δ₂ in the code panel" });
+    }
+    if (s.phase === P - 1) facts.push({ node: out, text: evaluate(st.after, data).loss.toFixed(4), what: "mean loss after the update" });
+    return facts;
+  };
 
   render.retheme = () => {
     T = readTokens(names);
@@ -765,7 +1087,7 @@ function main() {
     steps: steps.length,
     phases: P,
     speeds: [
-      { label: "explain", rate: 1.1, detail: true },
+      { label: "explain", rate: 0.55, detail: true },
       { label: "20×", rate: 20 * P, detail: false },
       { label: "100×", rate: 100 * P, detail: false },
     ],
