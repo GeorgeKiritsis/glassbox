@@ -136,6 +136,10 @@ svg { display: block; width: 100%; height: auto; }
 }
 `;
 
+const upMom = r.steps.filter((s) => s.mom.fNext > s.mom.f).length;
+const upPlain = r.steps.filter((s) => s.plain.fNext > s.plain.f).length;
+const flips = r.steps.slice(1).filter((s, k) => s.plain.d[0] * r.steps[k].plain.d[0] + s.plain.d[1] * r.steps[k].plain.d[1] < 0).length;
+const fmt = (v) => (v >= 1e-3 ? v.toFixed(3) : v.toExponential(1).replace("e-", "e−"));
 const checks = checked(check);
 const script = inline([join(here, "model.mjs"), join(kit, "draw.mjs"), join(kit, "player.mjs"), join(here, "view.mjs")]) + "\nmain();";
 const html = page({
@@ -151,6 +155,30 @@ const html = page({
     { color: "var(--ink)", label: "contour lines of f" },
   ],
   caption: `Both methods minimise the Rosenbrock function f(x, y) = (1 − x)² + ${GD.b}(y − x²)², whose minimum is f = 0 at (1, 1), starting from (${GD.start.join(", ")}) with the same learning rate η = ${GD.lr}. Plain gradient descent steps x ← x − η∇f(x). Momentum keeps a velocity, v ← βv − η∇f(x) with β = ${GD.beta} and v = 0 at the start, then steps x ← x + v. Both run ${GD.steps} steps; momentum first gets within ${GD.tol} of the minimum at step ${r.arrive.mom}, plain gradient descent at step ${r.arrive.plain}. Arrows are drawn to scale, except the gradient-direction arrows in the first phase, which only show direction. The loss plot is clipped at 1e−8. <code>build.mjs --check</code> compares the analytic gradient with central differences, confirms both runs end within ${GD.tol} of (1, 1) with a lower f than they started, checks every velocity update against the formula, and runs everything twice to confirm it is deterministic.`,
+  about: {
+    lead: `Plain gradient descent and gradient descent with momentum race down the Rosenbrock function, a narrow curved valley with its minimum at (1, 1). Same start, same learning rate: plain gradient descent bounces between the walls and crawls along the floor, while momentum builds up speed along it and arrives about ${Math.round(r.arrive.plain / r.arrive.mom)} times sooner.`,
+    proof: `<p><code>build.mjs --check</code> compares the analytic gradient with central finite differences at 200 random points and along both paths, and checks that f and its gradient are exactly zero at (1, 1). It confirms both runs end within ${GD.tol} of the minimum with a lower f than they started, that momentum gets there at least three times sooner, that plain gradient descent never goes uphill, and that every velocity update equals βv − η∇f exactly. It runs everything twice to confirm it is deterministic.</p>`,
+    facts: [
+      ["function", `f(x, y) = (1 − x)² + ${GD.b}(y − x²)²`],
+      ["start · minimum", `(${GD.start.join(", ")}) · f = 0 at (1, 1)`],
+      ["step size", `η = ${GD.lr} · β = ${GD.beta}`],
+      ["steps", `${GD.steps} each`],
+      [`plain GD · within ${GD.tol}`, `step ${r.arrive.plain} · final f ${fmt(r.steps.at(-1).plain.fNext)}`],
+      [`momentum · within ${GD.tol}`, `step ${r.arrive.mom} · final f ${fmt(r.steps.at(-1).mom.fNext)}`],
+    ],
+    phases: [
+      ["Compute the gradient", "Each method takes ∇f where it stands. −∇f points straight downhill, which in this valley is mostly across it, toward the opposite wall."],
+      ["Update the velocity", `Momentum keeps β = ${GD.beta} of its old velocity and adds −η∇f. Plain gradient descent has no velocity: its step is just −η∇f.`],
+      ["Take the step", "Plain gradient descent moves by −η∇f, momentum by its new velocity. The f plot adds one point for each."],
+    ],
+    read: ["The contour plot shows f as shading and level lines, with both paths drawn so far; the arrows are to scale except the gradient-direction arrows in the first phase, which only show direction.", "The f plot below uses a log scale, clipped at 1e−8: blue for plain gradient descent, orange for momentum."],
+    sections: [
+      { title: "The valley", html: `<p>The floor of the valley is the parabola y = x², where the second term is zero. That term carries a weight of ${GD.b}, so the walls on either side are steep while the floor slopes only gently down to (1, 1). Both methods start at (${GD.start.join(", ")}), on the left arm of the valley just above the floor, where f = ${r.steps[0].plain.f.toFixed(3)}. The velocity starts at zero, so the first step of both is the same.</p>` },
+      { title: "Why momentum is faster here", note: true, html: `<p>The velocity is a running sum of past gradients, each weighted by a power of β. Across the valley the gradient keeps flipping sign as the point crosses the floor, so those parts cancel and the bouncing dies down. Along the floor it keeps pointing the same way, so those parts add up, to as much as 1/(1 − β) = ${(1 / (1 - GD.beta)).toFixed(0)} times the plain step. Momentum can afford a long stride in the direction that is flat without a larger learning rate, which would make the steep direction diverge.</p>` },
+      { title: "Downhill on the whole, not at every step", html: `<p>Plain gradient descent never raises f (${upPlain} uphill steps), but it reverses direction ${flips} times as it bounces between the walls. Momentum raises f on ${upMom} of its ${GD.steps} steps, when its speed carries it past the floor and while it spirals in around the minimum, and still ends far closer.</p>` },
+      { title: "What is left out", html: '<ul class="sw-list"><li>One fixed learning rate and β, chosen so both converge; no line search or schedule.</li><li>Exact gradients of a two-variable function, with no noise from sampling data.</li><li>Only classical momentum: no Nesterov look-ahead and no adaptive methods such as Adam.</li></ul>' },
+    ],
+  },
   body,
   css,
   script,
