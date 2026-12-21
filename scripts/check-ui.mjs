@@ -51,6 +51,16 @@ function measure({ minFont, phone }) {
     }
     return o;
   };
+  const scrolledAway = (el, r) => {
+    for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (/(auto|scroll|hidden)/.test(cs.overflowX + cs.overflowY)) {
+        const c = n.getBoundingClientRect();
+        if (r.y + r.h <= c.top + 1 || r.y >= c.bottom - 1 || r.x + r.w <= c.left + 1 || r.x >= c.right - 1) return true;
+      }
+    }
+    return false;
+  };
   const shrink = (r, d) => ({ x: r.x + d, y: r.y + d, w: r.w - 2 * d, h: r.h - 2 * d });
   const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
   const inside = (a, b, d = 1) => a.x >= b.x - d && a.y >= b.y - d && a.x + a.w <= b.x + b.w + d && a.y + a.h <= b.y + b.h + d;
@@ -89,6 +99,7 @@ function measure({ minFont, phone }) {
     range.selectNodeContents(n);
     const r = range.getBoundingClientRect();
     if (!r.width) continue;
+    if (scrolledAway(el, box(r))) continue;
     const cs = getComputedStyle(el);
     texts.push({ el, svg: null, s, r: box(r), fs: parseFloat(cs.fontSize), o, color: cs.color, bold: Number(cs.fontWeight) >= 600 });
   }
