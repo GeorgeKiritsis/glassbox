@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { page, inline } from "../../kit/figure.mjs";
+import { page, inline, checked } from "../../kit/figure.mjs";
 import { train, forward, backward, bce, MLP } from "./model.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -60,9 +60,10 @@ function check() {
 
   if (fails.length) {
     console.log(`check failed: ${fails.join(", ")}`);
-    process.exit(1);
+    return false;
   }
   console.log("check passed");
+  return true;
 }
 
 const CODE = [
@@ -133,28 +134,26 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 }
 `;
 
-if (process.argv.includes("--check")) {
-  check();
-} else {
-  const script = inline([join(kit, "rng.mjs"), join(here, "model.mjs"), join(kit, "draw.mjs"), join(kit, "player.mjs"), join(here, "view.mjs")]) + "\nmain();";
-  const html = page({
-    title: "Backpropagation",
-    fig: "Fig 1",
-    heading: "Backpropagation, one sample at a time",
-    intro: { title: "A tiny network learning XOR, one point at a time.", text: "Each training step runs in six phases. Follow the green: it marks what changes now, and the error flowing backwards. Press space or ▶ to take over." },
-    hint: "<kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole step · drag to scrub",
-    legend: [
-      { color: "var(--pos)", label: "positive weight · class 1" },
-      { color: "var(--neg)", label: "negative weight · class 0" },
-      { color: "var(--accent)", label: "gradient flowing back" },
-      { color: "var(--ink)", label: "decision boundary ŷ = 0.5" },
-    ],
-    caption: `A 2-${MLP.hidden}-1 network (tanh hidden units, sigmoid output) learns XOR from 48 points with plain SGD, one sample per step, η = ${MLP.lr}, binary cross-entropy. Dashed lines are where each hidden unit is zero. Every number on the page is computed live by the same <code>model.mjs</code> that <code>build.mjs --check</code> gradient-checks.`,
-    body,
-    css,
-    script,
-    speeds: [{ label: "explain" }, { label: "20×" }, { label: "100×" }],
-  });
-  writeFileSync(join(here, "backprop-mlp.html"), html);
-  console.log(`wrote backprop-mlp.html (${(html.length / 1024).toFixed(1)} KB)`);
-}
+const checks = checked(check);
+const script = inline([join(kit, "rng.mjs"), join(here, "model.mjs"), join(kit, "draw.mjs"), join(kit, "player.mjs"), join(here, "view.mjs")]) + "\nmain();";
+const html = page({
+  title: "Backpropagation",
+  fig: "Fig 1",
+  heading: "Backpropagation, one sample at a time",
+  intro: { title: "A tiny network learning XOR, one point at a time.", text: "Each training step runs in six phases. Follow the green: it marks what changes now, and the error flowing backwards. Press space or ▶ to take over." },
+  hint: "<kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole step · drag to scrub",
+  legend: [
+    { color: "var(--pos)", label: "positive weight · class 1" },
+    { color: "var(--neg)", label: "negative weight · class 0" },
+    { color: "var(--accent)", label: "gradient flowing back" },
+    { color: "var(--ink)", label: "decision boundary ŷ = 0.5" },
+  ],
+  caption: `A 2-${MLP.hidden}-1 network (tanh hidden units, sigmoid output) learns XOR from 48 points with plain SGD, one sample per step, η = ${MLP.lr}, binary cross-entropy. Dashed lines are where each hidden unit is zero. Every number on the page is computed live by the same <code>model.mjs</code> that <code>build.mjs --check</code> gradient-checks.`,
+  body,
+  css,
+  script,
+  checks,
+  speeds: [{ label: "explain" }, { label: "20×" }, { label: "100×" }],
+});
+writeFileSync(join(here, "backprop-mlp.html"), html);
+console.log(`wrote backprop-mlp.html (${(html.length / 1024).toFixed(1)} KB)`);

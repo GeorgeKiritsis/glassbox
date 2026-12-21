@@ -37,13 +37,24 @@ body {
   padding: 18px 22px 14px; position: relative;
 }
 .sw-head, .sw-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
-.sw-head { margin-bottom: 14px; }
+.sw-head { margin-bottom: 14px; align-items: center; }
+.sw-tabs { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; margin-right: auto; margin-left: 10px; }
+.sw-tabs [role="tab"] { font: 600 12.5px/1 ui-sans-serif, system-ui, -apple-system, sans-serif; color: var(--muted); background: transparent; border: 0; border-radius: 6px; height: 28px; padding: 0 12px; cursor: pointer; }
+.sw-tabs [role="tab"][aria-selected="true"] { background: var(--ink); color: var(--card); }
+.sw-tabs [role="tab"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sw-doc { max-width: 74ch; padding: 6px 4px 10px; font-size: 15px; line-height: 1.6; }
+.sw-doc p { margin: 0 0 12px; }
+.sw-doc code { font: 13.5px ui-monospace, "SF Mono", Menlo, monospace; }
+.sw-checks { margin: 0 0 14px; padding: 0; list-style: none; font: 13.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+.sw-checks li { padding: 7px 0 7px 24px; border-bottom: 1px solid var(--line); position: relative; }
+.sw-checks li::before { content: "✓"; position: absolute; left: 4px; color: var(--accent); font-weight: 700; }
+.sw-muted { color: var(--muted); }
 .sw-fig { font: 600 12px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .sw-title { font-size: 15px; font-weight: 600; text-align: right; }
 .sw-foot { margin-top: 12px; font-size: 12.5px; color: var(--muted); }
 .sw-readout { font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
 .sw-hint kbd { font: 11px ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--ink); }
-.sw-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 4px 6px; font-size: 13px; color: var(--muted); }
+.sw-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 2px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 .sw-legend span { display: inline-flex; align-items: center; gap: 7px; }
 .sw-legend i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; }
 .sw-caption { margin: 4px 4px 0; font-size: 13.5px; color: var(--muted); max-width: 78ch; }
@@ -88,6 +99,8 @@ body {
   .sw-card { padding: 14px 12px 12px; }
   .sw-head, .sw-foot { flex-direction: column; align-items: flex-start; gap: 4px; }
   .sw-title, .sw-readout { text-align: left; }
+  .sw-head { align-items: flex-start; }
+  .sw-tabs { margin-left: 0; order: 3; }
   .sw-controls { flex-wrap: wrap; gap: 6px; }
   .sw-controls button { padding: 0 7px; height: 32px; min-width: 32px; }
   .sw-controls input[type=range] { order: 9; flex-basis: 100%; }
@@ -151,9 +164,14 @@ body {
 <body>
 <main class="sw-wrap">
 <figure class="sw-card" style="margin:0">
-  <div class="sw-head"><span class="sw-fig">Fig 3</span><span class="sw-title">A 2-way set-associative cache, one access at a time</span></div>
-  <div class="sw-intro" role="note"><b>A small cache running c[i] = a[i] + b[i].</b>Each access splits its address into tag, index and offset, then hits or misses. Watch three arrays share the cache, then switch c to 0x180 and watch every access miss.</div>
-  <div class="ca">
+  <div class="sw-head">
+    <span class="sw-fig">Fig 3</span>
+    <span class="sw-tabs" role="tablist" aria-label="Views"><button role="tab" id="sw-tabbtn-animation" data-tab="animation" aria-controls="sw-tab-animation" aria-selected="true" tabindex="0">Animation</button><button role="tab" id="sw-tabbtn-about" data-tab="about" aria-controls="sw-tab-about" aria-selected="false" tabindex="-1">About</button><button role="tab" id="sw-tabbtn-checks" data-tab="checks" aria-controls="sw-tab-checks" aria-selected="false" tabindex="-1">Checks</button></span>
+    <span class="sw-title">A 2-way set-associative cache, one access at a time</span>
+  </div>
+  <div class="sw-tab" id="sw-tab-animation" role="tabpanel" aria-labelledby="sw-tabbtn-animation">
+    <div class="sw-intro" role="note"><b>A small cache running c[i] = a[i] + b[i].</b>Each access splits its address into tag, index and offset, then hits or misses. Watch three arrays share the cache, then switch c to 0x180 and watch every access miss.</div>
+    <div class="ca">
   <div class="sw-panel addr-panel"><span class="sw-plabel">address</span>
     <div class="access" id="access"></div>
     <div id="addr" class="addr">
@@ -170,7 +188,7 @@ body {
   <div class="sw-panel list-panel"><span class="sw-plabel">c[i] = a[i] + b[i]</span><ol id="list"></ol></div>
   <div class="sw-panel code-panel"><span class="sw-plabel">one access</span><div id="code"><div class="row"><code>tag, index, offset ← split(addr)</code><span class="v"></span></div><div class="row"><code>set ← cache[index]</code><span class="v"></span></div><div class="row"><code>way ← the valid way in set whose tag = tag</code><span class="v"></span></div><div class="row"><code>if none: way ← LRU(set); write back if dirty; load the line</code><span class="v"></span></div><div class="row"><code>mark way as most recently used</code><span class="v"></span></div></div></div>
 </div>
-  <div class="sw-controls">
+    <div class="sw-controls">
   <button data-act="play" aria-label="Play">▶</button>
   <button data-act="prev" aria-label="Previous phase">◀</button>
   <button data-act="next" aria-label="Next phase">▶︎|</button>
@@ -178,12 +196,48 @@ body {
   <span class="sw-speeds"><button data-speed="0" aria-pressed="false">explain</button><button data-speed="1" aria-pressed="false">fast</button></span>
   <button class="sw-theme" data-act="theme" aria-label="Toggle theme">◐</button>
 </div>
-  <div class="sw-foot"><span class="sw-hint"><span class="sw-hint-keys"><kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole access · switch where c lives at the top right</span><span class="sw-hint-touch">tap ▶ to play, ◀ ▶︎| to step, switch where c lives above the cache</span></span><span class="sw-readout" id="readout"></span></div>
+    <div class="sw-foot"><span class="sw-hint"><span class="sw-hint-keys"><kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole access · switch where c lives at the top right</span><span class="sw-hint-touch">tap ▶ to play, ◀ ▶︎| to step, switch where c lives above the cache</span></span><span class="sw-readout" id="readout"></span></div>
+    <div class="sw-legend"><span><i style="background:var(--pos)"></i>tag bits · a miss</span><span><i style="background:var(--accent)"></i>index bits · the set and way in use · a hit</span><span><i style="background:var(--neg)"></i>offset bits</span></div>
+  </div>
+  <div class="sw-tab sw-doc" id="sw-tab-about" role="tabpanel" aria-labelledby="sw-tabbtn-about" hidden>
+    <p>A 128-byte cache: 4 sets of 2 ways, 16-byte lines, LRU replacement, write-back with write-allocate, 12-bit addresses. The program adds two arrays of 8 four-byte ints into a third. <code>build.mjs --check</code> replays both layouts on an independent simulator (division instead of bit masks, timestamps instead of an LRU bit) and compares every hit, miss, eviction and write-back.</p>
+    
+  </div>
+  <div class="sw-tab sw-doc" id="sw-tab-checks" role="tabpanel" aria-labelledby="sw-tabbtn-checks" hidden>
+    <p>Before this page was built, <code>build.mjs --check</code> tested the model that drives it. The build refuses to write the page if any of these fail.</p>
+    <ul class="sw-checks"><li>c at 0x1A0: 18 hits, 6 misses (6 compulsory), 0 write-backs, same as the reference simulator</li><li>c at 0x180: 0 hits, 24 misses (6 compulsory), 6 write-backs, same as the reference simulator</li><li>determinism: two runs identical</li></ul>
+    <p class="sw-muted">Reproduce with <code>node build.mjs --check</code> next to this page's source.</p>
+  </div>
 </figure>
-<div class="sw-legend"><span><i style="background:var(--pos)"></i>tag bits · a miss</span><span><i style="background:var(--accent)"></i>index bits · the set and way in use · a hit</span><span><i style="background:var(--neg)"></i>offset bits</span></div>
-<p class="sw-caption">A 128-byte cache: 4 sets of 2 ways, 16-byte lines, LRU replacement, write-back with write-allocate, 12-bit addresses. The program adds two arrays of 8 four-byte ints into a third. <code>build.mjs --check</code> replays both layouts on an independent simulator (division instead of bit masks, timestamps instead of an LRU bit) and compares every hit, miss, eviction and write-back.</p>
 </main>
 <script>
+(() => {
+  const tabs = [...document.querySelectorAll('.sw-tabs [role="tab"]')];
+  const anim = document.getElementById("sw-tab-animation");
+  const show = (name, focus) => {
+    if (!anim.hidden && anim.offsetHeight) {
+      for (const p of document.querySelectorAll(".sw-doc")) p.style.minHeight = anim.offsetHeight + "px";
+    }
+    for (const t of tabs) {
+      const on = t.dataset.tab === name;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById("sw-tab-" + t.dataset.tab).hidden = !on;
+      if (on && focus) t.focus();
+    }
+  };
+  tabs.forEach((t, k) => {
+    t.addEventListener("click", () => show(t.dataset.tab));
+    t.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      show(tabs[(k + d + tabs.length) % tabs.length].dataset.tab, true);
+    });
+  });
+  const want = new URLSearchParams(location.hash.slice(1)).get("tab");
+  if (want && tabs.some((t) => t.dataset.tab === want)) show(want);
+})();
 (() => {
 const CACHE = { addrBits: 12, lineBytes: 16, sets: 4, ways: 2, wordBytes: 4, n: 8 };
 
@@ -699,6 +753,8 @@ function createPlayer({ root, steps, phases, speeds, render, tour }) {
 
   document.addEventListener("keydown", (e) => {
     if (e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest?.('[role="tablist"]') || (e.key === " " && e.target.closest?.("button, a"))) return;
+    if (root.querySelector("#sw-tab-animation")?.hidden) return;
     if (e.key === " ") toggle();
     else if (e.key === "ArrowRight") stepBy(e.shiftKey ? phases : 1);
     else if (e.key === "ArrowLeft") stepBy(e.shiftKey ? -phases : -1);

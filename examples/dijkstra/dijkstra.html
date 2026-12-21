@@ -37,13 +37,24 @@ body {
   padding: 18px 22px 14px; position: relative;
 }
 .sw-head, .sw-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
-.sw-head { margin-bottom: 14px; }
+.sw-head { margin-bottom: 14px; align-items: center; }
+.sw-tabs { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; margin-right: auto; margin-left: 10px; }
+.sw-tabs [role="tab"] { font: 600 12.5px/1 ui-sans-serif, system-ui, -apple-system, sans-serif; color: var(--muted); background: transparent; border: 0; border-radius: 6px; height: 28px; padding: 0 12px; cursor: pointer; }
+.sw-tabs [role="tab"][aria-selected="true"] { background: var(--ink); color: var(--card); }
+.sw-tabs [role="tab"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sw-doc { max-width: 74ch; padding: 6px 4px 10px; font-size: 15px; line-height: 1.6; }
+.sw-doc p { margin: 0 0 12px; }
+.sw-doc code { font: 13.5px ui-monospace, "SF Mono", Menlo, monospace; }
+.sw-checks { margin: 0 0 14px; padding: 0; list-style: none; font: 13.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+.sw-checks li { padding: 7px 0 7px 24px; border-bottom: 1px solid var(--line); position: relative; }
+.sw-checks li::before { content: "✓"; position: absolute; left: 4px; color: var(--accent); font-weight: 700; }
+.sw-muted { color: var(--muted); }
 .sw-fig { font: 600 12px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .sw-title { font-size: 15px; font-weight: 600; text-align: right; }
 .sw-foot { margin-top: 12px; font-size: 12.5px; color: var(--muted); }
 .sw-readout { font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
 .sw-hint kbd { font: 11px ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--ink); }
-.sw-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 4px 6px; font-size: 13px; color: var(--muted); }
+.sw-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 2px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 .sw-legend span { display: inline-flex; align-items: center; gap: 7px; }
 .sw-legend i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; }
 .sw-caption { margin: 4px 4px 0; font-size: 13.5px; color: var(--muted); max-width: 78ch; }
@@ -88,6 +99,8 @@ body {
   .sw-card { padding: 14px 12px 12px; }
   .sw-head, .sw-foot { flex-direction: column; align-items: flex-start; gap: 4px; }
   .sw-title, .sw-readout { text-align: left; }
+  .sw-head { align-items: flex-start; }
+  .sw-tabs { margin-left: 0; order: 3; }
   .sw-controls { flex-wrap: wrap; gap: 6px; }
   .sw-controls button { padding: 0 7px; height: 32px; min-width: 32px; }
   .sw-controls input[type=range] { order: 9; flex-basis: 100%; }
@@ -144,9 +157,14 @@ svg { display: block; width: 100%; height: auto; }
 <body>
 <main class="sw-wrap">
 <figure class="sw-card" style="margin:0">
-  <div class="sw-head"><span class="sw-fig">Fig 2</span><span class="sw-title">Dijkstra's algorithm, one edge at a time</span></div>
-  <div class="sw-intro" role="note"><b>Shortest paths from A to every node.</b>Blue nodes have a tentative distance, orange ones a final one. Watch a distance drop when a shorter route turns up. Click any node to start from there.</div>
-  <div class="dj">
+  <div class="sw-head">
+    <span class="sw-fig">Fig 2</span>
+    <span class="sw-tabs" role="tablist" aria-label="Views"><button role="tab" id="sw-tabbtn-animation" data-tab="animation" aria-controls="sw-tab-animation" aria-selected="true" tabindex="0">Animation</button><button role="tab" id="sw-tabbtn-about" data-tab="about" aria-controls="sw-tab-about" aria-selected="false" tabindex="-1">About</button><button role="tab" id="sw-tabbtn-checks" data-tab="checks" aria-controls="sw-tab-checks" aria-selected="false" tabindex="-1">Checks</button></span>
+    <span class="sw-title">Dijkstra's algorithm, one edge at a time</span>
+  </div>
+  <div class="sw-tab" id="sw-tab-animation" role="tabpanel" aria-labelledby="sw-tabbtn-animation">
+    <div class="sw-intro" role="note"><b>Shortest paths from A to every node.</b>Blue nodes have a tentative distance, orange ones a final one. Watch a distance drop when a shorter route turns up. Click any node to start from there.</div>
+    <div class="dj">
   <div class="sw-panel graph-panel"><svg id="graph" viewBox="0 0 630 410" role="img" aria-label="A weighted graph of 10 nodes"></svg><p class="sw-say" id="say" aria-live="polite"></p></div>
   <div class="sw-panel table-panel"><span class="sw-plabel">dist · prev</span>
     <table id="table"><thead><tr><th></th><th>dist</th><th>prev</th><th></th></tr></thead><tbody></tbody></table>
@@ -154,7 +172,7 @@ svg { display: block; width: 100%; height: auto; }
   </div>
   <div class="sw-panel code-panel"><span class="sw-plabel">dijkstra(s)</span><div id="code"><div class="row"><code style="padding-left:0ch">dist[·] ← ∞;  dist[s] ← 0</code><span class="v"></span></div><div class="row"><code style="padding-left:0ch">while the frontier is not empty:</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">u ← frontier node with the smallest dist</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">settle u</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">for each edge u–v (weight w), v not settled:</code><span class="v"></span></div><div class="row"><code style="padding-left:4ch">if dist[u] + w < dist[v]:  dist[v] ← dist[u] + w;  prev[v] ← u</code><span class="v"></span></div></div></div>
 </div>
-  <div class="sw-controls">
+    <div class="sw-controls">
   <button data-act="play" aria-label="Play">▶</button>
   <button data-act="prev" aria-label="Previous phase">◀</button>
   <button data-act="next" aria-label="Next phase">▶︎|</button>
@@ -162,12 +180,48 @@ svg { display: block; width: 100%; height: auto; }
   <span class="sw-speeds"><button data-speed="0" aria-pressed="false">explain</button><button data-speed="1" aria-pressed="false">fast</button></span>
   <button class="sw-theme" data-act="theme" aria-label="Toggle theme">◐</button>
 </div>
-  <div class="sw-foot"><span class="sw-hint"><span class="sw-hint-keys"><kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole event · click a node to start from it</span><span class="sw-hint-touch">tap ▶ to play, ◀ ▶︎| to step, tap a node to start from it</span></span><span class="sw-readout" id="readout"></span></div>
+    <div class="sw-foot"><span class="sw-hint"><span class="sw-hint-keys"><kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole event · click a node to start from it</span><span class="sw-hint-touch">tap ▶ to play, ◀ ▶︎| to step, tap a node to start from it</span></span><span class="sw-readout" id="readout"></span></div>
+    <div class="sw-legend"><span><i style="background:var(--pos)"></i>settled: distance final</span><span><i style="background:var(--neg)"></i>frontier: distance tentative</span><span><i style="background:var(--accent)"></i>the edge being tried</span><span><i style="background:var(--ink)"></i>shortest-path tree (prev)</span></div>
+  </div>
+  <div class="sw-tab sw-doc" id="sw-tab-about" role="tabpanel" aria-labelledby="sw-tabbtn-about" hidden>
+    <p>Dijkstra's algorithm (the simple O(V²) version, scanning for the closest frontier node) on an undirected graph of 10 nodes and 18 edges with non-negative integer weights. Each event is either picking and settling the closest frontier node, or relaxing one edge from it; ties go to the earlier letter. <code>build.mjs --check</code> compares every distance, from every source, with Bellman-Ford and with a brute force over all simple paths.</p>
+    
+  </div>
+  <div class="sw-tab sw-doc" id="sw-tab-checks" role="tabpanel" aria-labelledby="sw-tabbtn-checks" hidden>
+    <p>Before this page was built, <code>build.mjs --check</code> tested the model that drives it. The build refuses to write the page if any of these fail.</p>
+    <ul class="sw-checks"><li>distances: equal to Bellman-Ford and to a brute force over 5,862 simple paths, from all 10 sources</li><li>invariants: each node settled once, in non-decreasing order, never changed after, prev on a shortest path</li><li>determinism: two runs identical</li><li>drawing: 0 edge crossings, 0 edges passing through a node</li></ul>
+    <p class="sw-muted">Reproduce with <code>node build.mjs --check</code> next to this page's source.</p>
+  </div>
 </figure>
-<div class="sw-legend"><span><i style="background:var(--pos)"></i>settled: distance final</span><span><i style="background:var(--neg)"></i>frontier: distance tentative</span><span><i style="background:var(--accent)"></i>the edge being tried</span><span><i style="background:var(--ink)"></i>shortest-path tree (prev)</span></div>
-<p class="sw-caption">Dijkstra's algorithm (the simple O(V²) version, scanning for the closest frontier node) on an undirected graph of 10 nodes and 18 edges with non-negative integer weights. Each event is either picking and settling the closest frontier node, or relaxing one edge from it; ties go to the earlier letter. <code>build.mjs --check</code> compares every distance, from every source, with Bellman-Ford and with a brute force over all simple paths.</p>
 </main>
 <script>
+(() => {
+  const tabs = [...document.querySelectorAll('.sw-tabs [role="tab"]')];
+  const anim = document.getElementById("sw-tab-animation");
+  const show = (name, focus) => {
+    if (!anim.hidden && anim.offsetHeight) {
+      for (const p of document.querySelectorAll(".sw-doc")) p.style.minHeight = anim.offsetHeight + "px";
+    }
+    for (const t of tabs) {
+      const on = t.dataset.tab === name;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById("sw-tab-" + t.dataset.tab).hidden = !on;
+      if (on && focus) t.focus();
+    }
+  };
+  tabs.forEach((t, k) => {
+    t.addEventListener("click", () => show(t.dataset.tab));
+    t.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      show(tabs[(k + d + tabs.length) % tabs.length].dataset.tab, true);
+    });
+  });
+  const want = new URLSearchParams(location.hash.slice(1)).get("tab");
+  if (want && tabs.some((t) => t.dataset.tab === want)) show(want);
+})();
 (() => {
 const NODES = [
   { id: "A", x: 70, y: 210 },
@@ -657,6 +711,8 @@ function createPlayer({ root, steps, phases, speeds, render, tour }) {
 
   document.addEventListener("keydown", (e) => {
     if (e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest?.('[role="tablist"]') || (e.key === " " && e.target.closest?.("button, a"))) return;
+    if (root.querySelector("#sw-tab-animation")?.hidden) return;
     if (e.key === " ") toggle();
     else if (e.key === "ArrowRight") stepBy(e.shiftKey ? phases : 1);
     else if (e.key === "ArrowLeft") stepBy(e.shiftKey ? -phases : -1);

@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { page, inline } from "../../kit/figure.mjs";
+import { page, inline, checked } from "../../kit/figure.mjs";
 import { run, program, split, CACHE, LAYOUTS, OFFSET_BITS, INDEX_BITS } from "./model.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -68,9 +68,10 @@ function check() {
   if (fails.length) {
     for (const f of new Set(fails)) console.log("  ✗ " + f);
     console.log("check failed");
-    process.exit(1);
+    return false;
   }
   console.log("check passed");
+  return true;
 }
 
 const CODE = [
@@ -154,28 +155,26 @@ const css = `
 }
 `;
 
-if (process.argv.includes("--check")) {
-  check();
-} else {
-  const script = inline([join(here, "model.mjs"), join(kit, "draw.mjs"), join(kit, "player.mjs"), join(here, "view.mjs")]) + "\nmain();";
-  const html = page({
-    title: "Set-associative cache",
-    fig: "Fig 3",
-    heading: "A 2-way set-associative cache, one access at a time",
-    intro: { title: "A small cache running c[i] = a[i] + b[i].", text: "Each access splits its address into tag, index and offset, then hits or misses. Watch three arrays share the cache, then switch c to 0x180 and watch every access miss." },
-    hint: "<kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole access · switch where c lives at the top right",
-    hintTouch: "tap ▶ to play, ◀ ▶︎| to step, switch where c lives above the cache",
-    legend: [
-      { color: "var(--pos)", label: "tag bits · a miss" },
-      { color: "var(--accent)", label: "index bits · the set and way in use · a hit" },
-      { color: "var(--neg)", label: "offset bits" },
-    ],
-    caption: `A ${CACHE.sets * CACHE.ways * CACHE.lineBytes}-byte cache: ${CACHE.sets} sets of ${CACHE.ways} ways, ${CACHE.lineBytes}-byte lines, LRU replacement, write-back with write-allocate, ${CACHE.addrBits}-bit addresses. The program adds two arrays of ${CACHE.n} four-byte ints into a third. <code>build.mjs --check</code> replays both layouts on an independent simulator (division instead of bit masks, timestamps instead of an LRU bit) and compares every hit, miss, eviction and write-back.`,
-    body,
-    css,
-    script,
-    speeds: [{ label: "explain" }, { label: "fast" }],
-  });
-  writeFileSync(join(here, "cache.html"), html);
-  console.log(`wrote cache.html (${(html.length / 1024).toFixed(1)} KB)`);
-}
+const checks = checked(check);
+const script = inline([join(here, "model.mjs"), join(kit, "draw.mjs"), join(kit, "player.mjs"), join(here, "view.mjs")]) + "\nmain();";
+const html = page({
+  title: "Set-associative cache",
+  fig: "Fig 3",
+  heading: "A 2-way set-associative cache, one access at a time",
+  intro: { title: "A small cache running c[i] = a[i] + b[i].", text: "Each access splits its address into tag, index and offset, then hits or misses. Watch three arrays share the cache, then switch c to 0x180 and watch every access miss." },
+  hint: "<kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole access · switch where c lives at the top right",
+  hintTouch: "tap ▶ to play, ◀ ▶︎| to step, switch where c lives above the cache",
+  legend: [
+    { color: "var(--pos)", label: "tag bits · a miss" },
+    { color: "var(--accent)", label: "index bits · the set and way in use · a hit" },
+    { color: "var(--neg)", label: "offset bits" },
+  ],
+  caption: `A ${CACHE.sets * CACHE.ways * CACHE.lineBytes}-byte cache: ${CACHE.sets} sets of ${CACHE.ways} ways, ${CACHE.lineBytes}-byte lines, LRU replacement, write-back with write-allocate, ${CACHE.addrBits}-bit addresses. The program adds two arrays of ${CACHE.n} four-byte ints into a third. <code>build.mjs --check</code> replays both layouts on an independent simulator (division instead of bit masks, timestamps instead of an LRU bit) and compares every hit, miss, eviction and write-back.`,
+  body,
+  css,
+  script,
+  checks,
+  speeds: [{ label: "explain" }, { label: "fast" }],
+});
+writeFileSync(join(here, "cache.html"), html);
+console.log(`wrote cache.html (${(html.length / 1024).toFixed(1)} KB)`);

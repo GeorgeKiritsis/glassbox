@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { page, inline } from "../../kit/figure.mjs";
+import { page, inline, checked } from "../../kit/figure.mjs";
 import { run, NODES, EDGES, neighbours } from "./model.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -96,9 +96,10 @@ function check() {
   if (fails.length) {
     for (const f of fails) console.log("  ✗ " + f);
     console.log("check failed");
-    process.exit(1);
+    return false;
   }
   console.log("check passed");
+  return true;
 }
 
 const CODE = [
@@ -167,29 +168,27 @@ svg { display: block; width: 100%; height: auto; }
 }
 `;
 
-if (process.argv.includes("--check")) {
-  check();
-} else {
-  const script = inline([join(here, "model.mjs"), join(kit, "draw.mjs"), join(kit, "player.mjs"), join(here, "view.mjs")]) + "\nmain();";
-  const html = page({
-    title: "Dijkstra's algorithm",
-    fig: "Fig 2",
-    heading: "Dijkstra's algorithm, one edge at a time",
-    intro: { title: "Shortest paths from A to every node.", text: "Blue nodes have a tentative distance, orange ones a final one. Watch a distance drop when a shorter route turns up. Click any node to start from there." },
-    hint: "<kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole event · click a node to start from it",
-    hintTouch: "tap ▶ to play, ◀ ▶︎| to step, tap a node to start from it",
-    legend: [
-      { color: "var(--pos)", label: "settled: distance final" },
-      { color: "var(--neg)", label: "frontier: distance tentative" },
-      { color: "var(--accent)", label: "the edge being tried" },
-      { color: "var(--ink)", label: "shortest-path tree (prev)" },
-    ],
-    caption: `Dijkstra's algorithm (the simple O(V²) version, scanning for the closest frontier node) on an undirected graph of ${NODES.length} nodes and ${EDGES.length} edges with non-negative integer weights. Each event is either picking and settling the closest frontier node, or relaxing one edge from it; ties go to the earlier letter. <code>build.mjs --check</code> compares every distance, from every source, with Bellman-Ford and with a brute force over all simple paths.`,
-    body,
-    css,
-    script,
-    speeds: [{ label: "explain" }, { label: "fast" }],
-  });
-  writeFileSync(join(here, "dijkstra.html"), html);
-  console.log(`wrote dijkstra.html (${(html.length / 1024).toFixed(1)} KB)`);
-}
+const checks = checked(check);
+const script = inline([join(here, "model.mjs"), join(kit, "draw.mjs"), join(kit, "player.mjs"), join(here, "view.mjs")]) + "\nmain();";
+const html = page({
+  title: "Dijkstra's algorithm",
+  fig: "Fig 2",
+  heading: "Dijkstra's algorithm, one edge at a time",
+  intro: { title: "Shortest paths from A to every node.", text: "Blue nodes have a tentative distance, orange ones a final one. Watch a distance drop when a shorter route turns up. Click any node to start from there." },
+  hint: "<kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole event · click a node to start from it",
+  hintTouch: "tap ▶ to play, ◀ ▶︎| to step, tap a node to start from it",
+  legend: [
+    { color: "var(--pos)", label: "settled: distance final" },
+    { color: "var(--neg)", label: "frontier: distance tentative" },
+    { color: "var(--accent)", label: "the edge being tried" },
+    { color: "var(--ink)", label: "shortest-path tree (prev)" },
+  ],
+  caption: `Dijkstra's algorithm (the simple O(V²) version, scanning for the closest frontier node) on an undirected graph of ${NODES.length} nodes and ${EDGES.length} edges with non-negative integer weights. Each event is either picking and settling the closest frontier node, or relaxing one edge from it; ties go to the earlier letter. <code>build.mjs --check</code> compares every distance, from every source, with Bellman-Ford and with a brute force over all simple paths.`,
+  body,
+  css,
+  script,
+  checks,
+  speeds: [{ label: "explain" }, { label: "fast" }],
+});
+writeFileSync(join(here, "dijkstra.html"), html);
+console.log(`wrote dijkstra.html (${(html.length / 1024).toFixed(1)} KB)`);
