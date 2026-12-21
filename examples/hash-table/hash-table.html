@@ -1,0 +1,1140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hash table</title>
+<style>
+:root {
+  --bg: #f4f2ec; --card: #fbfaf6; --ink: #1d1c19; --muted: #5f5b53; --faint: #b9b4a8;
+  --line: #dcd8cd; --grid: #ebe8df; --pos: #d9692b; --neg: #2f6fd0; --mid: #e9e5da;
+  --accent: #0f9d77; --code: #f1eee6; --hl: #fff3c7;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121315; --card: #1a1b1e; --ink: #ecebe6; --muted: #aaa79f; --faint: #5b5953;
+    --line: #2d2e32; --grid: #232428; --pos: #f08a4b; --neg: #5b95ea; --mid: #2a2b2f;
+    --accent: #3cc79b; --code: #202125; --hl: #3a3420;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121315; --card: #1a1b1e; --ink: #ecebe6; --muted: #aaa79f; --faint: #5b5953;
+  --line: #2d2e32; --grid: #232428; --pos: #f08a4b; --neg: #5b95ea; --mid: #2a2b2f;
+  --accent: #3cc79b; --code: #202125; --hl: #3a3420;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body {
+  font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  padding: 40px 16px 56px; overflow-x: hidden;
+}
+.sw-wrap { max-width: 1080px; margin: 0 auto; }
+.sw-card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  padding: 18px 22px 14px; position: relative;
+}
+.sw-head, .sw-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.sw-head { margin-bottom: 14px; align-items: center; }
+.sw-tabs { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; margin-right: auto; margin-left: 10px; }
+.sw-tabs [role="tab"] { display: inline-flex; align-items: center; gap: 6px; font: 600 12.5px/1 ui-sans-serif, system-ui, -apple-system, sans-serif; color: var(--muted); background: transparent; border: 0; border-radius: 6px; height: 28px; padding: 0 11px 0 9px; cursor: pointer; }
+.sw-tabs [role="tab"][aria-selected="true"] { background: var(--ink); color: var(--card); }
+.sw-tabs [role="tab"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sw-doc { max-width: 74ch; padding: 6px 4px 10px; font-size: 15px; line-height: 1.6; }
+.sw-doc p { margin: 0 0 12px; }
+.sw-doc code { font: 13.5px ui-monospace, "SF Mono", Menlo, monospace; }
+.sw-checks { margin: 0 0 14px; padding: 0; list-style: none; font: 13.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+.sw-checks li { padding: 7px 0 7px 24px; border-bottom: 1px solid var(--line); position: relative; }
+.sw-checks li::before { content: "✓"; position: absolute; left: 4px; color: var(--accent); font-weight: 700; }
+.sw-muted { color: var(--muted); }
+.sw-fig { font: 600 12px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sw-title { font-size: 15px; font-weight: 600; text-align: right; }
+.sw-foot { margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+.sw-readout { font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.sw-hint kbd { font: 11px ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--ink); }
+.sw-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 2px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.sw-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.sw-legend i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; }
+.sw-caption { margin: 4px 4px 0; font-size: 13.5px; color: var(--muted); max-width: 78ch; }
+.sw-controls { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.sw-controls button {
+  font: 600 12px/1 ui-monospace, Menlo, monospace; color: var(--ink); background: transparent;
+  border: 1px solid var(--line); border-radius: 7px; height: 30px; min-width: 30px; padding: 0 9px; cursor: pointer;
+}
+.sw-controls button:hover { border-color: var(--faint); }
+.sw-controls button[aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.sw-controls input[type=range] { flex: 1; min-width: 60px; accent-color: var(--accent); }
+.sw-speeds { display: inline-flex; gap: 4px; }
+.sw-icon { display: inline-grid; place-items: center; padding: 0 !important; width: 34px; }
+.sw-icon svg, .sw-tabs svg { width: 16px; height: 16px; display: block; }
+.sw-icon .i-pause, .sw-icon[data-playing="true"] .i-play { display: none; }
+.sw-icon[data-playing="true"] .i-pause { display: block; }
+.sw-tools { display: inline-flex; align-items: center; gap: 14px; margin-left: auto; }
+.sw-switch {
+  position: relative; width: 52px; height: 28px; flex: none; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--code); cursor: pointer; padding: 0;
+}
+.sw-switch:focus-visible, .sw-icon:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sw-knob {
+  position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: var(--card);
+  border: 1px solid var(--line); display: grid; place-items: center; color: var(--ink); transition: transform .25s ease;
+}
+.sw-knob svg { width: 14px; height: 14px; display: block; }
+.sw-switch[aria-checked="true"] .sw-knob { transform: translateX(24px); }
+.sw-switch .i-moon, .sw-switch[aria-checked="true"] .i-sun { display: none; }
+.sw-switch[aria-checked="true"] .i-moon { display: block; }
+.sw-controls input[type=range] { height: 28px; }
+.sw-panel { border: 1px solid var(--line); border-radius: 10px; position: relative; min-width: 0; }
+.sw-plabel { position: absolute; top: 9px; left: 12px; font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); z-index: 1; }
+.sw-say { margin: 0; padding: 10px 14px 12px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; min-height: 5.2em; }
+.sw-what { color: var(--ink); }
+.sw-why { display: block; margin-top: 3px; color: var(--muted); }
+.sw-term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline: none; }
+.sw-term:hover::after, .sw-term:focus::after {
+  content: attr(data-def); position: absolute; left: 0; top: calc(100% + 6px); width: max-content; max-width: min(280px, 70vw);
+  background: var(--ink); color: var(--card); font-size: 12.5px; line-height: 1.4; padding: 7px 9px; border-radius: 7px; z-index: 10; white-space: normal;
+}
+.sw-changed { animation: sw-flash 1.4s ease-out; border-radius: 4px; }
+@keyframes sw-flash { 0%, 35% { background: var(--hl); } 100% { background: transparent; } }
+.sw-intro {
+  position: absolute; left: 50%; top: 64px; transform: translateX(-50%); width: min(520px, calc(100% - 32px));
+  background: var(--ink); color: var(--card); padding: 12px 16px; border-radius: 10px; font-size: 14px; line-height: 1.45;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .18); z-index: 5; transition: opacity .4s, visibility .4s;
+}
+.sw-intro { animation: sw-intro-out .6s ease 5.5s forwards; }
+@keyframes sw-intro-out { to { opacity: 0; visibility: hidden; } }
+.sw-intro b { display: block; margin-bottom: 3px; }
+.sw-touched .sw-intro { opacity: 0; visibility: hidden; pointer-events: none; }
+.sw-callout-plate { fill: var(--card); stroke: var(--accent); stroke-width: 1.3; }
+.sw-callout-text { font: 600 12.5px ui-monospace, "SF Mono", Menlo, monospace; fill: var(--ink); }
+.ink-dark { fill: #1d1c19; } .ink-light { fill: #faf9f5; }
+[data-nowrap] { white-space: nowrap; }
+.sw-hint-touch { display: none; }
+@media (hover: none), (max-width: 640px) { .sw-hint-keys { display: none; } .sw-hint-touch { display: inline; } }
+@media (max-width: 640px) {
+  body { padding: 16px 16px 40px; }
+  .sw-card { padding: 14px 12px 12px; }
+  .sw-head, .sw-foot { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .sw-title, .sw-readout { text-align: left; }
+  .sw-head { align-items: flex-start; }
+  .sw-tabs { margin-left: 0; order: 3; }
+  .sw-head { position: relative; }
+  .sw-tools { margin-left: 0; }
+  .sw-switch { position: absolute; top: -2px; right: 0; }
+  .sw-title { padding-right: 60px; }
+  .sw-icon { width: 36px; }
+  .sw-controls { flex-wrap: wrap; gap: 6px; }
+  .sw-controls button { padding: 0 7px; height: 32px; min-width: 32px; }
+  .sw-controls input[type=range] { order: 9; flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.ht { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); grid-template-areas: "table ops" "code code"; gap: 14px; }
+.table-panel { grid-area: table; } .ops-panel { grid-area: ops; padding-top: 34px; } .code-panel { grid-area: code; }
+svg { display: block; width: 100%; height: auto; }
+#table text { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+#table .phase { font-size: 13px; font-weight: 600; fill: var(--ink); }
+#table .op { font-size: 18px; font-weight: 700; fill: var(--ink); }
+#table .calc { font-size: 13.5px; fill: var(--muted); }
+#table .calc.now { fill: var(--ink); font-weight: 700; }
+.slot { stroke: var(--ink); stroke-opacity: .35; stroke-width: 1; transition: fill .3s; }
+.slot.empty { stroke-opacity: .25; }
+.slot.tomb { stroke-dasharray: 4 3; stroke-opacity: .6; }
+.ring { fill: none; stroke: var(--accent); stroke-width: 2.6; opacity: 0; transition: opacity .25s; }
+.ring.on { opacity: 1; }
+#table .key { font-size: 15px; font-weight: 700; text-anchor: middle; }
+#table .key.rip { fill: var(--muted); font-weight: 600; font-size: 13px; }
+#table .idx { font-size: 12px; fill: var(--muted); text-anchor: middle; }
+#table .idx.on { fill: var(--ink); font-weight: 700; }
+#table .home { font-size: 12px; font-weight: 700; fill: var(--ink); text-anchor: middle; }
+.arc { fill: none; stroke: var(--ink); stroke-opacity: .45; stroke-width: 1.6; }
+.arc.now { stroke: var(--accent); stroke-opacity: 1; stroke-width: 2.4; }
+.head { fill: var(--ink); fill-opacity: .45; }
+.head.now { fill: var(--accent); fill-opacity: 1; }
+#ops { list-style: none; margin: 0; padding: 0 8px 10px; font: 12.5px/1.2 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+#ops li { display: grid; grid-template-columns: 6.5ch 4ch 1fr; gap: 8px; padding: 5px 8px; border-radius: 6px; }
+#ops .o { color: var(--muted); }
+#ops .k { font-weight: 700; }
+#ops .r { text-align: right; border-radius: 4px; padding: 0 4px; }
+#ops li.now { background: var(--hl); }
+#ops li.hit .r { background: color-mix(in srgb, var(--neg) 16%, var(--card)); }
+#ops li.miss .r { background: color-mix(in srgb, var(--ink) 9%, var(--card)); }
+.code-panel #code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
+.row.on { background: var(--hl); }
+.row.on .v { color: var(--ink); }
+.row code { font: inherit; white-space: pre; }
+.row .v { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sw-fast .slot, .sw-fast .ring { transition: none; }
+@media (max-width: 820px) {
+  .ht { grid-template-columns: minmax(0, 1fr); grid-template-areas: "table" "ops" "code"; }
+  .row { flex-direction: column; gap: 0; }
+  .row code { white-space: pre-wrap; }
+  .row .v { white-space: normal; }
+  #table .phase, #table .calc, #table .idx, #table .home, #table .key.rip, #table .sw-callout-text { font-size: 20px; }
+  #table .key { font-size: 20px; }
+  #table .op { font-size: 24px; }
+}
+</style>
+</head>
+<body>
+<main class="sw-wrap">
+<figure class="sw-card" style="margin:0">
+  <div class="sw-head">
+    <span class="sw-fig">Fig 5</span>
+    <span class="sw-tabs" role="tablist" aria-label="Views"><button role="tab" id="sw-tabbtn-animation" data-tab="animation" aria-controls="sw-tab-animation" aria-selected="true" tabindex="0"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.8v6.4a.6.6 0 0 0 .9.5l5-3.2a.6.6 0 0 0 0-1l-5-3.2a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>Animation</button><button role="tab" id="sw-tabbtn-about" data-tab="about" aria-controls="sw-tab-about" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.3" fill="currentColor"/></svg>About</button><button role="tab" id="sw-tabbtn-checks" data-tab="checks" aria-controls="sw-tab-checks" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.2 12.3l2.6 2.6 5-5.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Checks</button></span>
+    <span class="sw-tools"><span class="sw-title">A hash table with linear probing, one probe at a time</span><button class="sw-switch" data-act="theme" role="switch" aria-checked="false" aria-label="Dark mode"><span class="sw-knob"><span class="i-sun"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span class="i-moon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z" fill="currentColor"/></svg></span></span></button></span>
+  </div>
+  <div class="sw-tab" id="sw-tab-animation" role="tabpanel" aria-labelledby="sw-tabbtn-animation">
+    <div class="sw-intro" role="note"><b>A 11-slot hash table with open addressing.</b>Each key is hashed to a home slot. When the slot is taken, the key walks right to the next free one. Watch emu end up two slots from home, and why a delete leaves a tombstone.</div>
+    <div class="ht">
+  <div class="sw-panel table-panel"><svg id="table" viewBox="0 0 660 320" role="img" aria-label="A hash table of 11 slots with linear probing"></svg><p class="sw-say" id="say" aria-live="polite"></p></div>
+  <div class="sw-panel ops-panel"><span class="sw-plabel">operations</span><ol id="ops"></ol></div>
+  <div class="sw-panel code-panel"><span class="sw-plabel">one operation · linear probing</span><div id="code"><div class="row"><code>sum ← Σ character codes of key</code><span class="v"></span></div><div class="row"><code>s ← sum mod 11</code><span class="v"></span></div><div class="row"><code>look at table[s]</code><span class="v"></span></div><div class="row"><code>if it holds key:  found  (delete: leave a tombstone)</code><span class="v"></span></div><div class="row"><code>if it is empty:  insert here, or not found</code><span class="v"></span></div><div class="row"><code>else:  s ← (s + 1) mod 11, look again</code><span class="v"></span></div></div></div>
+</div>
+    <div class="sw-controls">
+  <button class="sw-icon" data-act="play" aria-label="Play"><span class="i-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg></span><span class="i-pause"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg></span></button>
+  <button class="sw-icon" data-act="prev" aria-label="Previous phase"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5.5" width="2.6" height="13" rx="1" fill="currentColor"/><path d="M19 6.6v10.8a.9.9 0 0 1-1.38.76L9.9 13.3a.9.9 0 0 1 0-1.52l7.72-4.94A.9.9 0 0 1 19 6.6z" fill="currentColor"/></svg></button>
+  <button class="sw-icon" data-act="next" aria-label="Next phase"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.4" y="5.5" width="2.6" height="13" rx="1" fill="currentColor"/><path d="M5 6.6v10.8a.9.9 0 0 0 1.38.76l7.72-4.86a.9.9 0 0 0 0-1.52L6.38 6.84A.9.9 0 0 0 5 6.6z" fill="currentColor"/></svg></button>
+  <input data-act="scrub" type="range" min="0" max="0" value="0" aria-label="Step">
+  <span class="sw-speeds"><button data-speed="0" aria-pressed="false">explain</button><button data-speed="1" aria-pressed="false">fast</button></span>
+</div>
+    <div class="sw-foot"><span class="sw-hint"><span class="sw-hint-keys"><kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole event · drag to scrub</span><span class="sw-hint-touch">tap play to start, the arrows to step, drag to scrub</span></span><span class="sw-readout" id="readout"></span></div>
+    <div class="sw-legend"><span><i style="background:var(--neg)"></i>key in its home slot</span><span><i style="background:var(--pos)"></i>key pushed along by a collision</span><span><i style="background:var(--mid)"></i>tombstone</span><span><i style="background:var(--accent)"></i>the slot probed now · the probe path</span></div>
+  </div>
+  <div class="sw-tab sw-doc" id="sw-tab-about" role="tabpanel" aria-labelledby="sw-tabbtn-about" hidden>
+    <p>A hash table of 11 slots with open addressing and linear probing. The hash of a key is the sum of its character codes mod 11 (so "cat" is 99 + 97 + 116 = 312, and 312 mod 11 = 4). The figure runs 12 operations in order: insert cat, insert owl, insert ant, insert elk, insert emu, insert dog, insert bee, lookup emu, lookup yak, delete elk, lookup emu, lookup elk. A probe looks at one slot: a lookup or delete stops at the key or at an empty slot and steps over other keys and tombstones; an insert stops at the first empty slot (it does not reuse tombstones, and an insert of a key already present stops at it). A delete replaces the key with a tombstone. Each event is either hashing a key (sum, then mod) or one probe (look, then act), in two phases. <code>build.mjs --check</code> replays the operations on an independent reimplementation and compares the final table and the probe count of every operation; checks that every inserted key not deleted is found, and that the deleted key and three keys never inserted are not; repeats the comparison on 200 seeded random sequences of inserts, lookups and deletes, also against a JavaScript Set for membership; and checks that two runs are identical.</p>
+    
+  </div>
+  <div class="sw-tab sw-doc" id="sw-tab-checks" role="tabpanel" aria-labelledby="sw-tabbtn-checks" hidden>
+    <p>Before this page was built, <code>build.mjs --check</code> tested the model that drives it. The build refuses to write the page if any of these fail.</p>
+    <ul class="sw-checks"><li>table: final slots [· · · bee cat ant dog · owl †elk emu] equal an independent reimplementation († = tombstone)</li><li>probes: 1 + 1 + 2 + 2 + 3 + 1 + 1 + 3 + 2 + 2 + 3 + 4 = 25, operation by operation equal to the reference</li><li>membership: all 6 kept keys are found, the deleted elk and the never-inserted yak, rat, koi are not</li><li>example: 3 inserts collide on an occupied home slot, longest probe chain 4</li><li>random: 200 seeded sequences (3,456 inserts, lookups and deletes) give the reference's table and probe counts, and the same members as a JavaScript Set</li><li>determinism: two runs identical</li></ul>
+    <p class="sw-muted">Reproduce with <code>node build.mjs --check</code> next to this page's source.</p>
+  </div>
+</figure>
+</main>
+<script>
+(() => {
+  const tabs = [...document.querySelectorAll('.sw-tabs [role="tab"]')];
+  const anim = document.getElementById("sw-tab-animation");
+  const show = (name, focus) => {
+    if (!anim.hidden && anim.offsetHeight) {
+      for (const p of document.querySelectorAll(".sw-doc")) p.style.minHeight = anim.offsetHeight + "px";
+    }
+    for (const t of tabs) {
+      const on = t.dataset.tab === name;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById("sw-tab-" + t.dataset.tab).hidden = !on;
+      if (on && focus) t.focus();
+    }
+  };
+  tabs.forEach((t, k) => {
+    t.addEventListener("click", () => show(t.dataset.tab));
+    t.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      show(tabs[(k + d + tabs.length) % tabs.length].dataset.tab, true);
+    });
+  });
+  const want = new URLSearchParams(location.hash.slice(1)).get("tab");
+  if (want && tabs.some((t) => t.dataset.tab === want)) show(want);
+})();
+(() => {
+const SIZE = 11;
+
+const OPS = [
+  ["insert", "cat"],
+  ["insert", "owl"],
+  ["insert", "ant"],
+  ["insert", "elk"],
+  ["insert", "emu"],
+  ["insert", "dog"],
+  ["insert", "bee"],
+  ["lookup", "emu"],
+  ["lookup", "yak"],
+  ["delete", "elk"],
+  ["lookup", "emu"],
+  ["lookup", "elk"],
+];
+
+const PHASES = 2;
+
+function hash(key, size = SIZE) {
+  const codes = [...key].map((c) => c.charCodeAt(0));
+  const sum = codes.reduce((a, c) => a + c, 0);
+  return { codes, sum, home: sum % size };
+}
+
+function run(ops = OPS, size = SIZE) {
+  const table = Array.from({ length: size }, () => ({ state: "empty", key: null }));
+  let probes = 0;
+  let live = 0;
+  let tombs = 0;
+  const events = [];
+  const results = [];
+  const snap = () => ({ table: table.map((s) => ({ ...s })), probes, live, tombs });
+  ops.forEach(([op, key], n) => {
+    const { codes, sum, home } = hash(key, size);
+    const s0 = snap();
+    events.push({ kind: "hash", n, op, key, codes, sum, home, before: s0, after: s0 });
+    let slot = home;
+    let outcome = null;
+    let k = 0;
+    while (!outcome) {
+      k++;
+      const before = snap();
+      const cell = table[slot];
+      probes++;
+      const seen = cell.state === "empty" ? "empty" : cell.state === "tomb" ? "tomb" : cell.key === key ? "match" : "other";
+      if (seen === "empty") {
+        if (op === "insert") {
+          table[slot] = { state: "full", key };
+          live++;
+          outcome = "place";
+        } else outcome = "miss";
+      } else if (seen === "match") {
+        if (op === "delete") {
+          table[slot] = { state: "tomb", key };
+          live--;
+          tombs++;
+          outcome = "delete";
+        } else outcome = op === "insert" ? "exists" : "found";
+      } else if (k === size) outcome = op === "insert" ? "full" : "miss";
+      else outcome = null;
+      const next = (slot + 1) % size;
+      events.push({ kind: "probe", n, op, key, home, slot, k, seen, other: cell.key, outcome: outcome || "next", next, before, after: snap() });
+      if (!outcome) slot = next;
+    }
+    results.push({ op, key, home, slot, probes: k, outcome });
+  });
+  return { ops, size, events, results, table: table.map((s) => ({ ...s })), probes };
+}
+
+const NS = "http://www.w3.org/2000/svg";
+
+function el(tag, attrs = {}, parent) {
+  const node = document.createElementNS(NS, tag);
+  set(node, attrs);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+
+function set(node, attrs) {
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "text") node.textContent = v;
+    else if (k === "style") Object.assign(node.style, v);
+    else node.setAttribute(k, v);
+  }
+  return node;
+}
+
+function hexToRgb(hex) {
+  const h = hex.replace("#", "");
+  const n = parseInt(h.length === 3 ? h.replace(/./g, "$&$&") : h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function readTokens(names) {
+  const cs = getComputedStyle(document.documentElement);
+  const out = {};
+  for (const n of names) out[n] = hexToRgb(cs.getPropertyValue("--" + n).trim());
+  return out;
+}
+
+function mixRgb(a, b, t) {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+
+function css(rgb) {
+  return `rgb(${Math.round(rgb[0])} ${Math.round(rgb[1])} ${Math.round(rgb[2])})`;
+}
+
+function diverging(v, scale, T) {
+  const t = Math.min(1, Math.abs(v) / scale) ** 0.75;
+  return mixRgb(T.mid, v >= 0 ? T.pos : T.neg, t);
+}
+
+function fmt(v, d = 2) {
+  const s = Math.abs(v).toFixed(d);
+  return (v < 0 && Number(s) !== 0 ? "−" : "+") + s;
+}
+
+const ease = (t) => 1 - (1 - t) ** 3;
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+function contour(values, n, level) {
+  const segs = [];
+  const at = (i, j) => values[j * n + i];
+  const cross = (a, b) => (level - a) / (b - a);
+  for (let j = 0; j < n - 1; j++) {
+    for (let i = 0; i < n - 1; i++) {
+      const v = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
+      const pts = [];
+      const corners = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+      for (let e = 0; e < 4; e++) {
+        const a = v[e];
+        const b = v[(e + 1) % 4];
+        if ((a < level) !== (b < level)) {
+          const t = cross(a, b);
+          const [x0, y0] = corners[e];
+          const [x1, y1] = corners[(e + 1) % 4];
+          pts.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t]);
+        }
+      }
+      if (pts.length === 2) segs.push(pts);
+      if (pts.length === 4) segs.push([pts[0], pts[1]], [pts[2], pts[3]]);
+    }
+  }
+  return segs;
+}
+
+function clipLine(a, b, c, lo, hi) {
+  const pts = [];
+  const add = (x, y) => {
+    if (x >= lo - 1e-9 && x <= hi + 1e-9 && y >= lo - 1e-9 && y <= hi + 1e-9) pts.push([x, y]);
+  };
+  if (Math.abs(b) > 1e-9) {
+    add(lo, -(a * lo + c) / b);
+    add(hi, -(a * hi + c) / b);
+  }
+  if (Math.abs(a) > 1e-9) {
+    add(-(b * lo + c) / a, lo);
+    add(-(b * hi + c) / a, hi);
+  }
+  if (pts.length < 2) return null;
+  let best = [pts[0], pts[1]];
+  let bestD = -1;
+  for (const p of pts) for (const q of pts) {
+    const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
+    if (d > bestD) { bestD = d; best = [p, q]; }
+  }
+  return best;
+}
+
+function luminance(rgb) {
+  const f = (v) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+}
+
+function inkOn(fill) {
+  const l = luminance(fill);
+  const dark = (l + 0.05) / (luminance([29, 28, 25]) + 0.05);
+  const light = (luminance([250, 249, 245]) + 0.05) / (l + 0.05);
+  return dark >= light ? "ink-dark" : "ink-light";
+}
+
+function terms(node, text, glossary = {}) {
+  node.textContent = "";
+  for (const part of text.split(/(\[\[[^\]]+\]\])/)) {
+    const m = /^\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/.exec(part);
+    if (!m) {
+      node.appendChild(document.createTextNode(part));
+      continue;
+    }
+    const word = m[1];
+    const key = (m[2] || word).toLowerCase();
+    const def = glossary[key];
+    if (!def) {
+      node.appendChild(document.createTextNode(word));
+      continue;
+    }
+    const t = document.createElement("span");
+    t.className = "sw-term";
+    t.tabIndex = 0;
+    t.dataset.def = def;
+    t.textContent = word;
+    node.appendChild(t);
+  }
+}
+
+function narrate(node, { what, why }, glossary) {
+  let w = node.querySelector(".sw-what");
+  let y = node.querySelector(".sw-why");
+  if (!w) {
+    w = document.createElement("span");
+    w.className = "sw-what";
+    y = document.createElement("span");
+    y.className = "sw-why";
+    node.append(w, y);
+  }
+  terms(w, what || "", glossary);
+  terms(y, why || "", glossary);
+}
+
+function readout(node, parts) {
+  const key = parts.map((p) => (typeof p === "string" ? p : p.text)).join("|");
+  if (node.dataset.key === key) return;
+  node.dataset.key = key;
+  node.textContent = "";
+  parts.forEach((p, k) => {
+    if (k) node.appendChild(document.createTextNode(" · "));
+    const s = document.createElement("span");
+    s.dataset.nowrap = "";
+    s.textContent = typeof p === "string" ? p : p.text;
+    if (p.changed) s.className = "sw-changed";
+    node.appendChild(s);
+  });
+}
+
+function createCallout(svg, layer, id) {
+  const g = el("g", { class: "sw-callout", "data-on": id, visibility: "hidden" }, layer);
+  const plate = el("rect", { rx: 5, class: "sw-callout-plate" }, g);
+  const text = el("text", { class: "sw-callout-text" }, g);
+  const pad = { x: 7, y: 4 };
+
+  function obstacles() {
+    const out = { boxes: [], circles: [], segs: [] };
+    for (const t of svg.querySelectorAll("text")) {
+      if (g.contains(t) || !t.textContent.trim() || getComputedStyle(t).visibility === "hidden") continue;
+      const b = t.getBBox();
+      if (b.width) out.boxes.push(b);
+    }
+    for (const c of svg.querySelectorAll("circle")) {
+      if (getComputedStyle(c).fill === "none" && Number(c.getAttribute("opacity") ?? 1) === 0) continue;
+      out.circles.push([c.cx.baseVal.value, c.cy.baseVal.value, c.r.baseVal.value]);
+    }
+    for (const l of svg.querySelectorAll("line")) {
+      const cs = getComputedStyle(l);
+      if (Number(cs.opacity) < 0.2 || cs.visibility === "hidden") continue;
+      out.segs.push([l.x1.baseVal.value, l.y1.baseVal.value, l.x2.baseVal.value, l.y2.baseVal.value]);
+    }
+    return out;
+  }
+
+  function cost(b, obs, view) {
+    let c = 0;
+    if (b.x < view.x || b.y < view.y || b.x + b.width > view.x + view.width || b.y + b.height > view.y + view.height) c += 1e6;
+    for (const o of obs.boxes) {
+      const w = Math.min(b.x + b.width, o.x + o.width) - Math.max(b.x, o.x);
+      const h = Math.min(b.y + b.height, o.y + o.height) - Math.max(b.y, o.y);
+      if (w > 0 && h > 0) c += 5000 + w * h;
+    }
+    for (const [cx, cy, r] of obs.circles) {
+      const nx = Math.max(b.x, Math.min(cx, b.x + b.width));
+      const ny = Math.max(b.y, Math.min(cy, b.y + b.height));
+      if (Math.hypot(nx - cx, ny - cy) < r + 2) c += 3000;
+    }
+    for (const [x1, y1, x2, y2] of obs.segs) {
+      const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 4);
+      for (let k = 0; k <= n; k++) {
+        const x = x1 + ((x2 - x1) * k) / n;
+        const y = y1 + ((y2 - y1) * k) / n;
+        if (x > b.x && x < b.x + b.width && y > b.y && y < b.y + b.height) {
+          c += 6;
+          break;
+        }
+      }
+    }
+    return c;
+  }
+
+  return {
+    show([ax, ay], label, { gap = 10, short } = {}) {
+      const vb = svg.viewBox.baseVal;
+      const view = { x: vb.x + 2, y: vb.y + 2, width: vb.width - 4, height: vb.height - 4 };
+      g.setAttribute("visibility", "hidden");
+      const obs = obstacles();
+      const place = (words) => {
+        text.textContent = words;
+        set(text, { x: 0, y: 0 });
+        const tb = text.getBBox();
+        const w = tb.width + 2 * pad.x;
+        const h = tb.height + 2 * pad.y;
+        let best = null;
+        for (const d of [gap, gap + 14, gap + 30, gap + 50, gap + 75, gap + 105]) {
+          for (let a = 0; a < 24; a++) {
+            const ang = (a / 24) * 2 * Math.PI;
+            const x = Math.max(view.x, Math.min(view.x + view.width - w, ax + Math.cos(ang) * (d + w / 2) - w / 2));
+            const y = Math.max(view.y, Math.min(view.y + view.height - h, ay + Math.sin(ang) * (d + h / 2) - h / 2));
+            const b = { x, y, width: w, height: h };
+            const c = cost(b, obs, view) + d * 0.5 + Math.hypot(x + w / 2 - ax, y + h / 2 - ay) * 0.2;
+            if (!best || c < best.c) best = { c, b, w, h, tb, words };
+          }
+          if (best.c < 100) break;
+        }
+        return best;
+      };
+      let best = place(label);
+      if (best.c >= 1000 && short) {
+        const alt = place(short);
+        if (alt.c < best.c) best = alt;
+      }
+      text.textContent = best.words;
+      set(plate, { x: best.b.x, y: best.b.y, width: best.w, height: best.h });
+      set(text, { x: best.b.x + pad.x, y: best.b.y + pad.y - best.tb.y });
+      g.setAttribute("visibility", "visible");
+    },
+    hide() {
+      g.setAttribute("visibility", "hidden");
+    },
+  };
+}
+
+function legible(fill, toward, min = 4.6) {
+  const dark = luminance([29, 28, 25]);
+  const light = luminance([250, 249, 245]);
+  let f = fill;
+  for (let k = 0; k < 14; k++) {
+    const l = luminance(f);
+    if (Math.max((l + 0.05) / (dark + 0.05), (light + 0.05) / (l + 0.05)) >= min) return f;
+    f = mixRgb(f, toward, 0.1);
+  }
+  return f;
+}
+
+function createPlayer({ root, steps, phases, speeds, render, tour }) {
+  let total = steps * phases;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const q = (s) => root.querySelector(s);
+  const playBtn = q('[data-act="play"]');
+  const scrub = q('[data-act="scrub"]');
+  const speedBtns = [...root.querySelectorAll("[data-speed]")];
+  const themeBtn = q('[data-act="theme"]');
+  const isDark = () => getComputedStyle(document.documentElement).colorScheme.includes("dark");
+  const syncTheme = () => themeBtn?.setAttribute("aria-checked", String(isDark()));
+  scrub.max = String(steps - 1);
+
+  let pos = 0;
+  let speed = 0;
+  let playing = false;
+  let touched = false;
+  let visible = true;
+  let raf = 0;
+  let last = 0;
+  let enteredAt = -Infinity;
+  let shownKey = -1;
+  let holdUntil = 0;
+  let restart = false;
+
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (hash.get("theme")) document.documentElement.dataset.theme = hash.get("theme");
+  if (hash.has("speed")) speed = Math.min(speeds.length - 1, Number(hash.get("speed")) || 0);
+  if (hash.has("step")) {
+    touched = true;
+    const step = Math.min(steps - 1, Number(hash.get("step")) || 0);
+    pos = step * phases + Math.min(phases - 1, Number(hash.get("phase")) || 0);
+  }
+
+  function state(now) {
+    const k = Math.min(total - 1, Math.floor(pos));
+    const detail = speeds[speed].detail;
+    if (k !== shownKey) {
+      shownKey = k;
+      enteredAt = detail && !reduce ? now : -Infinity;
+    }
+    const frac = Math.min(1, (now - enteredAt) / Math.min(650, 700 / speeds[speed].rate));
+    return { step: Math.floor(k / phases), phase: detail ? k % phases : phases - 1, frac: detail ? frac : 1, detail };
+  }
+
+  function paint(now = performance.now()) {
+    const s = state(now);
+    render(s);
+    scrub.value = String(s.step);
+    playBtn.dataset.playing = String(playing);
+    playBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
+    speedBtns.forEach((b, k) => b.setAttribute("aria-pressed", String(k === speed)));
+    root.classList.toggle("sw-fast", !s.detail);
+    return s;
+  }
+
+  function advance(now, dt) {
+    if (now < holdUntil) return;
+    if (restart) {
+      restart = false;
+      pos = 0;
+      speed = 0;
+    }
+    pos += dt * speeds[speed].rate;
+    const touring = tour && !touched;
+    if (touring && speed === 0 && pos >= tour.explainSteps * phases) speed = tour.fastSpeed;
+    if (pos >= total - 1) {
+      pos = total - 1;
+      if (touring) {
+        holdUntil = now + tour.hold;
+        restart = true;
+      } else playing = false;
+    }
+  }
+
+  function tick(now) {
+    raf = 0;
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+    last = now;
+    if (playing) advance(now, dt);
+    const s = paint(now);
+    if (visible && (playing || s.frac < 1)) raf = requestAnimationFrame(tick);
+    else last = 0;
+  }
+
+  function wake() {
+    if (!raf && visible) raf = requestAnimationFrame(tick);
+  }
+
+  function take() {
+    touched = true;
+    root.classList.add("sw-touched");
+    holdUntil = 0;
+    restart = false;
+  }
+
+  function moveTo(k, animate) {
+    pos = Math.max(0, Math.min(total - 1, k));
+    shownKey = Math.floor(pos);
+    enteredAt = animate && !reduce ? performance.now() : -Infinity;
+    paint();
+    wake();
+  }
+
+  function stepBy(d) {
+    take();
+    playing = false;
+    if (!speeds[speed].detail) speed = 0;
+    moveTo(Math.floor(pos) + d, true);
+  }
+
+  function toggle() {
+    take();
+    if (!playing && pos >= total - 1) pos = 0;
+    playing = !playing;
+    paint();
+    wake();
+  }
+
+  root.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.act === "play") toggle();
+    else if (b.dataset.act === "prev") stepBy(-1);
+    else if (b.dataset.act === "next") stepBy(1);
+    else if (b.dataset.act === "theme") {
+      document.documentElement.dataset.theme = isDark() ? "light" : "dark";
+      syncTheme();
+      render.retheme?.();
+      paint();
+    } else if (b.dataset.speed) {
+      take();
+      speed = Number(b.dataset.speed);
+      shownKey = -1;
+      paint();
+      wake();
+    }
+  });
+
+  scrub.addEventListener("input", () => {
+    take();
+    playing = false;
+    moveTo(Number(scrub.value) * phases + phases - 1, false);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest?.('[role="tablist"]') || (e.key === " " && e.target.closest?.("button, a"))) return;
+    if (root.querySelector("#sw-tab-animation")?.hidden) return;
+    if (e.key === " ") toggle();
+    else if (e.key === "ArrowRight") stepBy(e.shiftKey ? phases : 1);
+    else if (e.key === "ArrowLeft") stepBy(e.shiftKey ? -phases : -1);
+    else if (e.key === "Home" || e.key === "End") {
+      take();
+      playing = false;
+      moveTo(e.key === "Home" ? 0 : total - 1, false);
+    } else return;
+    e.preventDefault();
+  });
+
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible) wake();
+  }).observe(root);
+
+  render.retheme?.();
+  syncTheme();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+    if (document.documentElement.dataset.theme) return;
+    syncTheme();
+    render.retheme?.();
+    paint();
+  });
+  if (touched) root.classList.add("sw-touched");
+  if (!touched && !reduce && tour) playing = true;
+  addEventListener("resize", () => {
+    shownKey = -1;
+    paint();
+  });
+  paint();
+  wake();
+  document.body.dataset.ready = "1";
+  window.__sw = {
+    info: () => ({ steps, phases, speeds: speeds.length }),
+    seek: (step, phase = 0) => moveTo(step * phases + phase, false),
+    speed: (k) => {
+      take();
+      playing = false;
+      speed = Math.max(0, Math.min(speeds.length - 1, k));
+      shownKey = -1;
+      paint();
+    },
+    state: () => state(performance.now()),
+    check: () =>
+      (render.facts?.(state(performance.now())) || [])
+        .filter((f) => !f.node.textContent.includes(f.text))
+        .map((f) => `${f.what}: page shows "${f.node.textContent.trim().slice(0, 60)}", model says "${f.text}"`),
+  };
+  return {
+    reload(n) {
+      steps = n;
+      total = steps * phases;
+      scrub.max = String(steps - 1);
+      take();
+      playing = false;
+      moveTo(0, false);
+    },
+  };
+}
+
+
+
+
+const GLOSSARY = {
+  "hash function": "A function from a key to a number. Here: add up the character codes, then take the remainder mod 11.",
+  "home slot": "The slot a key's hash points to. The key goes there if it is free, otherwise further along.",
+  collision: "Two different keys want the same slot.",
+  "open addressing": "Every key is stored in the table's own slots, not in a list hanging off a slot.",
+  "linear probing": "On a collision, try the next slot, then the next, wrapping from the last slot back to 0.",
+  probe: "One look at one slot of the table.",
+  tombstone: "A marker left where a key was deleted. Lookups step over it as if it were taken; it never ends a search.",
+  "load factor": "Keys stored divided by slots. The higher it gets, the longer the probe paths become.",
+};
+
+const Op = { insert: "Insert", lookup: "Look up", delete: "Delete" };
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const q = (k) => `"${k}"`;
+const load = (live) => `${live}/${SIZE} = ${(live / SIZE).toFixed(2)}`;
+
+function main() {
+  const root = document.querySelector(".sw-card");
+  const names = ["card", "ink", "muted", "line", "pos", "neg", "mid", "accent"];
+  let T = readTokens(names);
+  const result = run();
+  const events = result.events;
+
+  const svg = document.getElementById("table");
+  const X0 = 17;
+  const W = 57;
+  const SW = 51;
+  const TOP = 196;
+  const SH = 52;
+  const sx = (k) => X0 + W * k + W / 2;
+
+  const phaseText = el("text", { x: 16, y: 28, class: "phase" }, svg);
+  const opText = el("text", { x: 16, y: 66, class: "op" }, svg);
+  const sumText = el("text", { x: 16, y: 96, class: "calc" }, svg);
+  const modText = el("text", { x: 16, y: 122, class: "calc" }, svg);
+  const gArcs = el("g", {}, svg);
+  const gSlots = el("g", {}, svg);
+  const gNotes = el("g", {}, svg);
+
+  const arcs = Array.from({ length: SIZE }, () => ({
+    path: el("path", { class: "arc" }, gArcs),
+    head: el("polygon", { class: "head" }, gArcs),
+  }));
+  const slots = Array.from({ length: SIZE }, (_, k) => {
+    const g = el("g", { id: "slot" + k }, gSlots);
+    const ring = el("rect", { x: sx(k) - SW / 2 - 4, y: TOP - 4, width: SW + 8, height: SH + 8, rx: 9, class: "ring" }, g);
+    const box = el("rect", { x: sx(k) - SW / 2, y: TOP, width: SW, height: SH, rx: 6, class: "slot" }, g);
+    const key = el("text", { x: sx(k), y: TOP + SH / 2 + 5, class: "key" }, g);
+    const idx = el("text", { x: sx(k), y: TOP + SH + 20, class: "idx", text: String(k) }, svg);
+    return { ring, box, key, idx };
+  });
+  const homeTag = el("text", { y: TOP + SH + 42, class: "home", text: "home" }, svg);
+  const note = createCallout(svg, gNotes, "note");
+
+  const list = document.getElementById("ops");
+  const items = result.results.map((r) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="o"></span><span class="k"></span><span class="r"></span>`;
+    li.querySelector(".o").textContent = r.op;
+    li.querySelector(".k").textContent = r.key;
+    list.appendChild(li);
+    return { li, r: li.querySelector(".r") };
+  });
+  const code = [...document.querySelectorAll("#code .row")];
+  const vals = code.map((r) => r.querySelector(".v"));
+  const say = document.getElementById("say");
+  const out = document.getElementById("readout");
+
+  const stateAt = (ev, ph) => (ph === 0 ? ev.before : ev.after);
+  const lastOf = (n) => events.findLast((e) => e.n === n);
+  const brief = (r) =>
+    ({
+      place: `slot ${r.slot}`,
+      found: `slot ${r.slot}`,
+      miss: "not found",
+      delete: `tomb ${r.slot}`,
+      exists: `slot ${r.slot}`,
+      full: "full",
+    })[r.outcome] + ` · ${r.probes}p`;
+
+  function path(home, slot) {
+    const out = [];
+    for (let s = home; s !== slot; s = (s + 1) % SIZE) out.push(s);
+    return out;
+  }
+
+  function story(ev, ph) {
+    const st = stateAt(ev, ph);
+    if (ev.kind === "hash") {
+      if (ph === 0) {
+        return {
+          what: `${Op[ev.op]} ${q(ev.key)}: add up its character codes, ${ev.codes.join(" + ")} = ${ev.sum}.`,
+          why: `A [[hash function]] turns a key into a number. The same key always gives the same number, so a lookup starts where the insert did.`,
+        };
+      }
+      const twin = st.table.find((c) => c.state === "full" && c.key !== ev.key && hash(c.key).home === ev.home);
+      return {
+        what: `${ev.sum} mod ${SIZE} = ${ev.home}, so ${q(ev.key)} starts at slot ${ev.home}, its [[home slot]].`,
+        why: twin
+          ? `${q(twin.key)} also hashes to ${ev.home}: different keys can share a home slot. That is a [[collision]].`
+          : `mod ${SIZE} folds any number onto the ${SIZE} slots, 0 to ${SIZE - 1}.`,
+        call: [[sx(ev.home), TOP], `${ev.sum} mod ${SIZE} = ${ev.home}`],
+      };
+    }
+    const at = [sx(ev.slot), TOP];
+    if (ph === 0) {
+      if (ev.seen === "empty") {
+        return {
+          what: `[[Probe]] ${ev.k}: slot ${ev.slot} is empty.`,
+          why: ev.op === "insert" ? `An empty slot ends the search: ${q(ev.key)} can go here.` : `Had ${q(ev.key)} been inserted, its insert would have stopped here at the latest, so it cannot be further on.`,
+          call: [at, ev.op === "insert" ? "empty → put it here" : "empty → stop"],
+        };
+      }
+      if (ev.seen === "match") {
+        return {
+          what: `Probe ${ev.k}: slot ${ev.slot} holds ${q(ev.key)}, the key we want.`,
+          why: "Keys are compared in full. The hash only says where to start looking.",
+          call: [at, `${ev.key} = ${ev.key}`],
+        };
+      }
+      if (ev.seen === "tomb") {
+        return {
+          what: `Probe ${ev.k}: slot ${ev.slot} holds a [[tombstone]], left when ${q(ev.other)} was deleted.`,
+          why: "A tombstone is not empty: a key inserted while the slot was taken may sit further along.",
+          call: [at, "tombstone → keep going"],
+        };
+      }
+      return {
+        what: `Probe ${ev.k}: slot ${ev.slot} holds ${q(ev.other)}, not ${q(ev.key)}.`,
+        why: ev.op === "insert"
+          ? `A [[collision]]. In [[open addressing]] every key lives in the table itself, so ${q(ev.key)} must go somewhere else.`
+          : `${q(ev.key)} may have been pushed further along when it was inserted, so this does not end the search.`,
+        call: [at, `${ev.other} ≠ ${ev.key}`],
+      };
+    }
+    const before = ev.before;
+    if (ev.outcome === "next") {
+      return {
+        what: `Move on to slot (${ev.slot} + 1) mod ${SIZE} = ${ev.next}.`,
+        why: ev.next === 0
+          ? "[[Linear probing]] wraps around: after the last slot comes slot 0."
+          : "[[Linear probing]]: try the next slot until the key or an empty slot turns up.",
+      };
+    }
+    if (ev.outcome === "place") {
+      return {
+        what: `Put ${q(ev.key)} in slot ${ev.slot} after ${plural(ev.k, "probe")}. [[Load factor]] ${load(before.live)} → ${load(st.live)}.`,
+        why: ev.k > 1 ? `A lookup for ${q(ev.key)} will walk the same path from slot ${ev.home} and find it here.` : "It landed in its home slot, so a lookup will find it with one probe.",
+      };
+    }
+    if (ev.outcome === "found") {
+      const passed = path(ev.home, ev.slot).map((s) => before.table[s]);
+      const tomb = path(ev.home, ev.slot).find((s) => before.table[s].state === "tomb");
+      const others = passed.filter((c) => c.state === "full").map((c) => q(c.key));
+      return {
+        what: `Found ${q(ev.key)} in slot ${ev.slot} after ${plural(ev.k, "probe")}.`,
+        why: tomb !== undefined
+          ? `The tombstone in slot ${tomb} kept the path open. Had slot ${tomb} been emptied, the search would have stopped there and missed.`
+          : ev.k > 1
+            ? `It sits ${plural(ev.k - 1, "slot")} past its home ${ev.home} because ${others.join(" and ")} got there first. The probe path finds it anyway.`
+            : "It sits in its home slot.",
+      };
+    }
+    if (ev.outcome === "miss") {
+      const gone = result.results.some((r, n) => n < ev.n && r.key === ev.key && r.outcome === "delete");
+      return {
+        what: `Slot ${ev.slot} is empty, so ${q(ev.key)} is not in the table: ${plural(ev.k, "probe")}.`,
+        why: gone
+          ? `${q(ev.key)} was deleted. Its tombstone no longer matches, and the search ended at the first empty slot.`
+          : `Every key with home ${ev.home} sits before the first empty slot after it, so the search can stop.`,
+      };
+    }
+    if (ev.outcome === "delete") {
+      const beyond = before.table
+        .map((c, s) => ({ c, s }))
+        .filter(({ c, s }) => c.state === "full" && path(hash(c.key).home, s).includes(ev.slot));
+      const b = beyond[0];
+      return {
+        what: `Replace ${q(ev.key)} in slot ${ev.slot} with a [[tombstone]], not an empty slot. Load factor ${load(before.live)} → ${load(st.live)}.`,
+        why: b
+          ? `${q(b.c.key)} in slot ${b.s} was pushed past slot ${ev.slot}. An empty slot ${ev.slot} would stop its lookup early, and miss it.`
+          : "A key inserted later could be pushed past this slot, so the path through it must stay open.",
+      };
+    }
+    return {
+      what: ev.outcome === "exists" ? `${q(ev.key)} is already in slot ${ev.slot}: nothing to insert.` : `Every slot was probed: the table is full.`,
+      why: "Keys in a hash table are unique.",
+    };
+  }
+
+  function render(s) {
+    const ev = events[s.step];
+    const ph = s.phase;
+    const st = stateAt(ev, ph);
+    const n = ev.n;
+
+    phaseText.textContent =
+      ev.kind === "hash"
+        ? ph === 0
+          ? `hash ${q(ev.key)}`
+          : `home slot ${ev.home}`
+        : ph === 0
+          ? `probe ${ev.k}: slot ${ev.slot}`
+          : { next: `next: slot ${ev.next}`, place: `insert at slot ${ev.slot}`, found: `found at slot ${ev.slot}`, miss: "not found", delete: `tombstone at slot ${ev.slot}`, exists: "already there", full: "table full" }[ev.outcome];
+
+    const h = hash(ev.key);
+    opText.textContent = `${ev.op}(${q(ev.key)})`;
+    sumText.textContent = [...ev.key].map((c, k) => `'${c}' ${h.codes[k]}`).join(" + ") + ` = ${h.sum}`;
+    const showMod = ev.kind === "probe" || ph === 1;
+    modText.textContent = showMod ? `${h.sum} mod ${SIZE} = ${h.home}   → home slot ${h.home}` : "";
+    sumText.setAttribute("class", "calc" + (ev.kind === "hash" && ph === 0 ? " now" : ""));
+    modText.setAttribute("class", "calc" + (ev.kind === "hash" && ph === 1 ? " now" : ""));
+
+    const probes = events.filter((e, k) => e.kind === "probe" && e.n === n && (k < s.step || (k === s.step && ph === 1)) && e.outcome === "next");
+    arcs.forEach((a, k) => {
+      const e = probes[k];
+      if (!e) {
+        set(a.path, { visibility: "hidden" });
+        set(a.head, { visibility: "hidden" });
+        return;
+      }
+      const wrap = e.next < e.slot;
+      const x1 = sx(e.slot) + (wrap ? 12 : 8);
+      const x2 = sx(e.next) - 8;
+      const y = TOP - 3;
+      const c = wrap ? 76 : 122;
+      const mx = (x1 + x2) / 2;
+      set(a.path, { d: `M${x1},${y} Q${mx},${c} ${x2},${y}`, visibility: "visible" });
+      const len = Math.hypot(x2 - mx, y - c);
+      const ux = (x2 - mx) / len;
+      const uy = (y - c) / len;
+      const bx = x2 - ux * 9;
+      const by = y + 1 - uy * 9;
+      set(a.head, { points: `${x2},${y + 1} ${(bx - uy * 4.5).toFixed(1)},${(by + ux * 4.5).toFixed(1)} ${(bx + uy * 4.5).toFixed(1)},${(by - ux * 4.5).toFixed(1)}`, visibility: "visible" });
+      const now = events[s.step] === e;
+      a.path.setAttribute("class", "arc" + (now ? " now" : ""));
+      a.head.setAttribute("class", "head" + (now ? " now" : ""));
+    });
+
+    st.table.forEach((c, k) => {
+      const sl = slots[k];
+      let raw = T.card;
+      let cls = "slot empty";
+      if (c.state === "full") {
+        raw = hash(c.key).home === k ? mixRgb(T.card, T.neg, 0.32) : mixRgb(T.card, T.pos, 0.4);
+        cls = "slot full";
+      } else if (c.state === "tomb") {
+        raw = T.mid;
+        cls = "slot tomb";
+      }
+      const fill = legible(raw, T.card);
+      set(sl.box, { fill: css(fill) });
+      sl.box.setAttribute("class", cls);
+      sl.key.textContent = c.state === "full" ? c.key : c.state === "tomb" ? "tomb" : "";
+      sl.key.setAttribute("class", "key " + (c.state === "tomb" ? "rip" : inkOn(fill)));
+      const focus = ev.kind === "probe" ? k === ev.slot : ph === 1 && k === ev.home;
+      sl.ring.setAttribute("class", focus ? "ring on" : "ring");
+      sl.idx.setAttribute("class", "idx" + (focus ? " on" : ""));
+    });
+    if (showMod) set(homeTag, { x: sx(h.home), visibility: "visible" });
+    else set(homeTag, { visibility: "hidden" });
+
+    items.forEach((it, k) => {
+      const fin = k < n || (k === n && ev === lastOf(n) && ph === 1);
+      const r = result.results[k];
+      it.r.textContent = fin ? brief(r) : "";
+      it.li.className = (k === n ? "now " : "") + (fin ? (r.outcome === "miss" ? "miss" : "hit") : "");
+    });
+
+    const line = ev.kind === "hash" ? ph : ph === 0 ? 2 : { found: 3, delete: 3, exists: 3, place: 4, miss: 4, full: 4, next: 5 }[ev.outcome];
+    const looked = ev.kind === "probe" ? (ev.seen === "empty" ? "empty" : ev.seen === "tomb" ? "tombstone" : q(ev.other)) : "";
+    const text = [
+      `${h.sum}`,
+      showMod ? `s = ${ev.kind === "probe" ? ev.slot : h.home}` : "",
+      ev.kind === "probe" ? `table[${ev.slot}] = ${looked}` : "",
+      ev.outcome === "delete" ? `tombstone in ${ev.slot}` : ev.outcome === "found" ? `found in ${ev.slot}` : ev.outcome === "exists" ? `already in ${ev.slot}` : "",
+      ev.outcome === "place" ? `table[${ev.slot}] ← ${q(ev.key)}` : ev.outcome === "miss" ? "not found" : ev.outcome === "full" ? "full" : "",
+      ev.outcome === "next" ? `s = ${ev.next}` : "",
+    ];
+    code.forEach((row, k) => {
+      row.classList.toggle("on", k === line);
+      const keep = k === line || (k === 0 && (ev.kind === "probe" || ph === 1)) || (k === 1 && ev.kind === "probe") || (k === 2 && ph === 1 && ev.kind === "probe");
+      vals[k].textContent = keep ? text[k] : "";
+    });
+
+    const tale = story(ev, ph);
+    narrate(say, tale, GLOSSARY);
+    if (tale.call && s.frac >= 0.5) note.show(tale.call[0], tale.call[1], { gap: 10, short: tale.call[2] });
+    else note.hide();
+
+    const tombs = st.tombs;
+    const probed = ev.kind === "probe" ? ev.after.probes : st.probes;
+    readout(out, [
+      `op ${n + 1}/${result.results.length}`,
+      { text: `load ${load(st.live)}`, changed: ph === 1 && (ev.outcome === "place" || ev.outcome === "delete") },
+      { text: `probes ${probed}`, changed: ev.kind === "probe" && ph === 0 },
+      ...(tombs ? [`${plural(tombs, "tombstone")}`] : []),
+    ]);
+  }
+
+  render.facts = (s) => {
+    const ev = events[s.step];
+    const st = stateAt(ev, s.phase);
+    const facts = [
+      { node: out, text: `probes ${ev.kind === "probe" ? ev.after.probes : st.probes}`, what: "probe count" },
+      { node: out, text: `load ${st.live}/${SIZE}`, what: "load factor" },
+      { node: sumText, text: `= ${hash(ev.key).sum}`, what: "sum of character codes" },
+    ];
+    st.table.forEach((c, k) => {
+      if (c.state === "full") facts.push({ node: slots[k].key, text: c.key, what: `key in slot ${k}` });
+    });
+    return facts;
+  };
+
+  render.retheme = () => {
+    T = readTokens(names);
+  };
+
+  createPlayer({
+    root,
+    steps: events.length,
+    phases: PHASES,
+    speeds: [
+      { label: "explain", rate: 0.5, detail: true },
+      { label: "fast", rate: 3, detail: true },
+    ],
+    render,
+    tour: { explainSteps: 6, fastSpeed: 1, hold: 3000 },
+  });
+}
+
+main();
+})();
+</script>
+</body>
+</html>
