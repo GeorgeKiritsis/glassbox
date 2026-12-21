@@ -7,8 +7,9 @@ import { findChrome, launch, connect, openPage, sleep } from "./cdp.mjs";
 
 const USAGE = `usage: node scripts/record.mjs page.html --out name [--width 1280] [--seconds 12] [--hash 'theme=light'] [--scale 1.5] [--gif-width 960] [--card]
 
-Plays the page in headless Chrome for --seconds and records it with ffmpeg:
-writes <name>.mp4 and <name>.gif. The idle tour plays unless the hash pauses it.
+Plays the page in headless Chrome for --seconds and records it with ffmpeg (always with
+reduced motion off, whatever the system says):
+writes <name>.mp4 and <name>.gif. The idle tour plays unless the hash pauses it; add play=1 to the hash to play from a given step.
 --card crops to the figure card. Needs ffmpeg on PATH.`;
 
 const args = { width: 1280, seconds: 12, hash: "", scale: 1.5, gifWidth: 960, card: false, out: null, page: null };
@@ -45,7 +46,7 @@ const browser = await launch(chrome);
 const shots = [];
 try {
   const cdp = await connect(browser.ws);
-  const page = await openPage(cdp, url, { width: args.width, scale: args.scale });
+  const page = await openPage(cdp, url, { width: args.width, scale: args.scale, motion: "no-preference" });
   const h = await page.fitHeight();
   const clip = args.card
     ? await page.evaluate("(() => { const r = document.querySelector('.sw-card').getBoundingClientRect(); return { x: Math.floor(r.left) - 1, y: Math.floor(r.top) - 1, width: Math.ceil(r.width) + 2, height: Math.ceil(r.height) + 2 }; })()")

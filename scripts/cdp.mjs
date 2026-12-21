@@ -93,7 +93,7 @@ export function connect(url) {
   return new Promise((ok) => ws.addEventListener("open", () => ok({ send, on: (l) => listeners.add(l), close: () => ws.close() })));
 }
 
-export async function openPage(cdp, url, { width, height = 900, scale = 1, ready: waitReady = true }) {
+export async function openPage(cdp, url, { width, height = 900, scale = 1, ready: waitReady = true, motion }) {
   const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
   const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
   const send = (m, p) => cdp.send(m, p, sessionId);
@@ -113,6 +113,7 @@ export async function openPage(cdp, url, { width, height = 900, scale = 1, ready
   const mobile = width < 600;
   const metrics = (h) => send("Emulation.setDeviceMetricsOverride", { width, height: h, deviceScaleFactor: scale, mobile });
   await metrics(height);
+  if (motion) await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: motion }] });
   await send("Page.navigate", { url });
   const evaluate = async (expression) => {
     const r = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
