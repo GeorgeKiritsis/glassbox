@@ -54,8 +54,7 @@ body { padding: 0 16px 64px; }
 .js .reveal.in { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .js .reveal { opacity: 1; transform: none; transition: none; }
-  .typed .caret { display: none; }
+  .js .reveal { transform: none; transition: opacity .5s ease; transition-delay: var(--d, 0ms); }
 }
 .wrap { max-width: 1120px; margin: 0 auto; }
 header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; }
@@ -158,7 +157,6 @@ const dark = () => getComputedStyle(document.documentElement).colorScheme.includ
 const sync = () => sw.setAttribute("aria-checked", String(dark()));
 sw.addEventListener("click", () => { document.documentElement.dataset.theme = dark() ? "light" : "dark"; sync(); });
 sync();
-const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const video = document.querySelector(".hero video");
 if (video) {
   video.muted = true;
@@ -180,13 +178,11 @@ function type() {
   };
   setTimeout(tick, 250);
 }
-if (!still) {
-  type();
-  setInterval(type, 15000);
-}
+type();
+setInterval(type, 15000);
 document.documentElement.classList.add("js");
 const reveals = document.querySelectorAll(".reveal");
-if (still || !("IntersectionObserver" in window)) reveals.forEach((el) => el.classList.add("in"));
+if (!("IntersectionObserver" in window)) reveals.forEach((el) => el.classList.add("in"));
 else {
   const seen = new IntersectionObserver((entries) => {
     for (const e of entries) if (e.isIntersecting) { e.target.classList.add("in"); seen.unobserve(e.target); }
