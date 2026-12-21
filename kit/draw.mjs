@@ -99,3 +99,177 @@ export function clipLine(a, b, c, lo, hi) {
   }
   return best;
 }
+
+export function luminance(rgb) {
+  const f = (v) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+}
+
+export function inkOn(fill) {
+  const l = luminance(fill);
+  const dark = (l + 0.05) / (luminance([29, 28, 25]) + 0.05);
+  const light = (luminance([250, 249, 245]) + 0.05) / (l + 0.05);
+  return dark >= light ? "ink-dark" : "ink-light";
+}
+
+export function terms(node, text, glossary = {}) {
+  node.textContent = "";
+  for (const part of text.split(/(\[\[[^\]]+\]\])/)) {
+    const m = /^\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/.exec(part);
+    if (!m) {
+      node.appendChild(document.createTextNode(part));
+      continue;
+    }
+    const word = m[1];
+    const key = (m[2] || word).toLowerCase();
+    const def = glossary[key];
+    if (!def) {
+      node.appendChild(document.createTextNode(word));
+      continue;
+    }
+    const t = document.createElement("span");
+    t.className = "sw-term";
+    t.tabIndex = 0;
+    t.dataset.def = def;
+    t.textContent = word;
+    node.appendChild(t);
+  }
+}
+
+export function narrate(node, { what, why }, glossary) {
+  let w = node.querySelector(".sw-what");
+  let y = node.querySelector(".sw-why");
+  if (!w) {
+    w = document.createElement("span");
+    w.className = "sw-what";
+    y = document.createElement("span");
+    y.className = "sw-why";
+    node.append(w, y);
+  }
+  terms(w, what || "", glossary);
+  terms(y, why || "", glossary);
+}
+
+export function readout(node, parts) {
+  const key = parts.map((p) => (typeof p === "string" ? p : p.text)).join("|");
+  if (node.dataset.key === key) return;
+  node.dataset.key = key;
+  node.textContent = "";
+  parts.forEach((p, k) => {
+    if (k) node.appendChild(document.createTextNode(" · "));
+    const s = document.createElement("span");
+    s.dataset.nowrap = "";
+    s.textContent = typeof p === "string" ? p : p.text;
+    if (p.changed) s.className = "sw-changed";
+    node.appendChild(s);
+  });
+}
+
+export function createCallout(svg, layer, id) {
+  const g = el("g", { class: "sw-callout", "data-on": id, visibility: "hidden" }, layer);
+  const plate = el("rect", { rx: 5, class: "sw-callout-plate" }, g);
+  const text = el("text", { class: "sw-callout-text" }, g);
+  const pad = { x: 7, y: 4 };
+
+  function obstacles() {
+    const out = { boxes: [], circles: [], segs: [] };
+    for (const t of svg.querySelectorAll("text")) {
+      if (g.contains(t) || !t.textContent.trim() || getComputedStyle(t).visibility === "hidden") continue;
+      const b = t.getBBox();
+      if (b.width) out.boxes.push(b);
+    }
+    for (const c of svg.querySelectorAll("circle")) {
+      if (getComputedStyle(c).fill === "none" && Number(c.getAttribute("opacity") ?? 1) === 0) continue;
+      out.circles.push([c.cx.baseVal.value, c.cy.baseVal.value, c.r.baseVal.value]);
+    }
+    for (const l of svg.querySelectorAll("line")) {
+      const cs = getComputedStyle(l);
+      if (Number(cs.opacity) < 0.2 || cs.visibility === "hidden") continue;
+      out.segs.push([l.x1.baseVal.value, l.y1.baseVal.value, l.x2.baseVal.value, l.y2.baseVal.value]);
+    }
+    return out;
+  }
+
+  function cost(b, obs, view) {
+    let c = 0;
+    if (b.x < view.x || b.y < view.y || b.x + b.width > view.x + view.width || b.y + b.height > view.y + view.height) c += 1e6;
+    for (const o of obs.boxes) {
+      const w = Math.min(b.x + b.width, o.x + o.width) - Math.max(b.x, o.x);
+      const h = Math.min(b.y + b.height, o.y + o.height) - Math.max(b.y, o.y);
+      if (w > 0 && h > 0) c += 5000 + w * h;
+    }
+    for (const [cx, cy, r] of obs.circles) {
+      const nx = Math.max(b.x, Math.min(cx, b.x + b.width));
+      const ny = Math.max(b.y, Math.min(cy, b.y + b.height));
+      if (Math.hypot(nx - cx, ny - cy) < r + 2) c += 3000;
+    }
+    for (const [x1, y1, x2, y2] of obs.segs) {
+      const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 4);
+      for (let k = 0; k <= n; k++) {
+        const x = x1 + ((x2 - x1) * k) / n;
+        const y = y1 + ((y2 - y1) * k) / n;
+        if (x > b.x && x < b.x + b.width && y > b.y && y < b.y + b.height) {
+          c += 6;
+          break;
+        }
+      }
+    }
+    return c;
+  }
+
+  return {
+    show([ax, ay], label, { gap = 10, short } = {}) {
+      const vb = svg.viewBox.baseVal;
+      const view = { x: vb.x + 2, y: vb.y + 2, width: vb.width - 4, height: vb.height - 4 };
+      g.setAttribute("visibility", "hidden");
+      const obs = obstacles();
+      const place = (words) => {
+        text.textContent = words;
+        set(text, { x: 0, y: 0 });
+        const tb = text.getBBox();
+        const w = tb.width + 2 * pad.x;
+        const h = tb.height + 2 * pad.y;
+        let best = null;
+        for (const d of [gap, gap + 14, gap + 30, gap + 50, gap + 75, gap + 105]) {
+          for (let a = 0; a < 24; a++) {
+            const ang = (a / 24) * 2 * Math.PI;
+            const x = Math.max(view.x, Math.min(view.x + view.width - w, ax + Math.cos(ang) * (d + w / 2) - w / 2));
+            const y = Math.max(view.y, Math.min(view.y + view.height - h, ay + Math.sin(ang) * (d + h / 2) - h / 2));
+            const b = { x, y, width: w, height: h };
+            const c = cost(b, obs, view) + d * 0.5 + Math.hypot(x + w / 2 - ax, y + h / 2 - ay) * 0.2;
+            if (!best || c < best.c) best = { c, b, w, h, tb, words };
+          }
+          if (best.c < 100) break;
+        }
+        return best;
+      };
+      let best = place(label);
+      if (best.c >= 1000 && short) {
+        const alt = place(short);
+        if (alt.c < best.c) best = alt;
+      }
+      text.textContent = best.words;
+      set(plate, { x: best.b.x, y: best.b.y, width: best.w, height: best.h });
+      set(text, { x: best.b.x + pad.x, y: best.b.y + pad.y - best.tb.y });
+      g.setAttribute("visibility", "visible");
+    },
+    hide() {
+      g.setAttribute("visibility", "hidden");
+    },
+  };
+}
+
+export function legible(fill, toward, min = 4.6) {
+  const dark = luminance([29, 28, 25]);
+  const light = luminance([250, 249, 245]);
+  let f = fill;
+  for (let k = 0; k < 14; k++) {
+    const l = luminance(f);
+    if (Math.max((l + 0.05) / (dark + 0.05), (light + 0.05) / (l + 0.05)) >= min) return f;
+    f = mixRgb(f, toward, 0.1);
+  }
+  return f;
+}
