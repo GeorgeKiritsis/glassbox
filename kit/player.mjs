@@ -1,0 +1,165 @@
+export function createPlayer({ root, steps, phases, speeds, render, tour }) {
+  const total = steps * phases;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const q = (s) => root.querySelector(s);
+  const playBtn = q('[data-act="play"]');
+  const scrub = q('[data-act="scrub"]');
+  const speedBtns = [...root.querySelectorAll("[data-speed]")];
+  scrub.max = String(steps - 1);
+
+  let pos = 0;
+  let speed = 0;
+  let playing = false;
+  let touched = false;
+  let visible = true;
+  let raf = 0;
+  let last = 0;
+  let enteredAt = -Infinity;
+  let shownKey = -1;
+  let holdUntil = 0;
+  let restart = false;
+
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (hash.get("theme")) document.documentElement.dataset.theme = hash.get("theme");
+  if (hash.has("speed")) speed = Math.min(speeds.length - 1, Number(hash.get("speed")) || 0);
+  if (hash.has("step")) {
+    touched = true;
+    const step = Math.min(steps - 1, Number(hash.get("step")) || 0);
+    pos = step * phases + Math.min(phases - 1, Number(hash.get("phase")) || 0);
+  }
+
+  function state(now) {
+    const k = Math.min(total - 1, Math.floor(pos));
+    const detail = speeds[speed].detail;
+    if (k !== shownKey) {
+      shownKey = k;
+      enteredAt = detail && !reduce ? now : -Infinity;
+    }
+    const frac = Math.min(1, (now - enteredAt) / Math.min(650, 700 / speeds[speed].rate));
+    return { step: Math.floor(k / phases), phase: detail ? k % phases : phases - 1, frac: detail ? frac : 1, detail };
+  }
+
+  function paint(now = performance.now()) {
+    const s = state(now);
+    render(s);
+    scrub.value = String(s.step);
+    playBtn.textContent = playing ? "❚❚" : "▶";
+    playBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
+    speedBtns.forEach((b, k) => b.setAttribute("aria-pressed", String(k === speed)));
+    root.classList.toggle("sw-fast", !s.detail);
+    return s;
+  }
+
+  function advance(now, dt) {
+    if (now < holdUntil) return;
+    if (restart) {
+      restart = false;
+      pos = 0;
+      speed = 0;
+    }
+    pos += dt * speeds[speed].rate;
+    const touring = tour && !touched;
+    if (touring && speed === 0 && pos >= tour.explainSteps * phases) speed = tour.fastSpeed;
+    if (pos >= total - 1) {
+      pos = total - 1;
+      if (touring) {
+        holdUntil = now + tour.hold;
+        restart = true;
+      } else playing = false;
+    }
+  }
+
+  function tick(now) {
+    raf = 0;
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+    last = now;
+    if (playing) advance(now, dt);
+    const s = paint(now);
+    if (visible && (playing || s.frac < 1)) raf = requestAnimationFrame(tick);
+    else last = 0;
+  }
+
+  function wake() {
+    if (!raf && visible) raf = requestAnimationFrame(tick);
+  }
+
+  function take() {
+    touched = true;
+    holdUntil = 0;
+    restart = false;
+  }
+
+  function moveTo(k, animate) {
+    pos = Math.max(0, Math.min(total - 1, k));
+    shownKey = Math.floor(pos);
+    enteredAt = animate && !reduce ? performance.now() : -Infinity;
+    paint();
+    wake();
+  }
+
+  function stepBy(d) {
+    take();
+    playing = false;
+    if (!speeds[speed].detail) speed = 0;
+    moveTo(Math.floor(pos) + d, true);
+  }
+
+  function toggle() {
+    take();
+    if (!playing && pos >= total - 1) pos = 0;
+    playing = !playing;
+    paint();
+    wake();
+  }
+
+  root.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.act === "play") toggle();
+    else if (b.dataset.act === "prev") stepBy(-1);
+    else if (b.dataset.act === "next") stepBy(1);
+    else if (b.dataset.act === "theme") {
+      const dark = getComputedStyle(document.documentElement).colorScheme.includes("dark");
+      document.documentElement.dataset.theme = dark ? "light" : "dark";
+      render.retheme?.();
+      paint();
+    } else if (b.dataset.speed) {
+      take();
+      speed = Number(b.dataset.speed);
+      shownKey = -1;
+      paint();
+      wake();
+    }
+  });
+
+  scrub.addEventListener("input", () => {
+    take();
+    playing = false;
+    moveTo(Number(scrub.value) * phases + phases - 1, false);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === " ") toggle();
+    else if (e.key === "ArrowRight") stepBy(e.shiftKey ? phases : 1);
+    else if (e.key === "ArrowLeft") stepBy(e.shiftKey ? -phases : -1);
+    else if (e.key === "Home" || e.key === "End") {
+      take();
+      playing = false;
+      moveTo(e.key === "Home" ? 0 : total - 1, false);
+    } else return;
+    e.preventDefault();
+  });
+
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible) wake();
+  }).observe(root);
+
+  render.retheme?.();
+  if (!touched && !reduce && tour) playing = true;
+  paint();
+  wake();
+  document.body.dataset.ready = "1";
+  window.__sw = { seek: (step, phase = 0) => moveTo(step * phases + phase, false), state: () => state(performance.now()) };
+}
