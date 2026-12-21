@@ -134,6 +134,11 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 }
 `;
 
+const tr = train();
+const last = tr.steps.at(-1);
+const solved = tr.steps.findIndex((s) => s.acc === 1);
+const nParams = MLP.hidden * MLP.inputs + MLP.hidden + MLP.hidden + 1;
+const pct = (a) => `${Math.round(a * 100)}%`;
 const checks = checked(check);
 const script = inline([join(kit, "rng.mjs"), join(here, "model.mjs"), join(kit, "draw.mjs"), join(kit, "player.mjs"), join(here, "view.mjs")]) + "\nmain();";
 const html = page({
@@ -149,6 +154,33 @@ const html = page({
     { color: "var(--ink)", label: "decision boundary ŷ = 0.5" },
   ],
   caption: `A 2-${MLP.hidden}-1 network (tanh hidden units, sigmoid output) learns XOR from 48 points with plain SGD, one sample per step, η = ${MLP.lr}, binary cross-entropy. Dashed lines are where each hidden unit is zero. Every number on the page is computed live by the same <code>model.mjs</code> that <code>build.mjs --check</code> gradient-checks.`,
+  about: {
+    lead: `A 2-${MLP.hidden}-1 network learns XOR from ${tr.data.length} points with stochastic gradient descent, one point per step. Each step runs forward to a prediction and a loss, sends the error back through the chain rule to get a gradient for every weight, and nudges all ${nParams} parameters against it.`,
+    proof: `<p><code>build.mjs --check</code> compares the backpropagated gradient of all ${nParams} parameters with central finite differences of the loss at five points in training, and the worst relative error must stay below 1e−6. It trains twice to confirm the run is deterministic, requires every point to end up classified correctly with the mean loss below 5% of where it started, and checks that every loss, output and error stays finite.</p>`,
+    facts: [
+      ["network", `2 inputs · ${MLP.hidden} tanh · 1 sigmoid`],
+      ["parameters", `${nParams} weights and biases`],
+      ["data", `${tr.data.length} points · 4 XOR clusters`],
+      ["training", `SGD · η = ${MLP.lr} · ${MLP.epochs} epochs · ${tr.steps.length.toLocaleString("en")} steps`],
+      ["mean loss", `${tr.start.loss.toFixed(3)} → ${last.loss.toFixed(3)}`],
+      ["accuracy", `${pct(tr.start.acc)} → ${pct(last.acc)} · first 100% at step ${solved + 1}`],
+    ],
+    phases: [
+      ["Pick a sample", `Take the next point of a shuffled pass over the data: its position x and its class t. One pass over all ${tr.data.length} points is an epoch.`],
+      ["Forward · hidden layer", "Each hidden unit computes a weighted sum of the two inputs plus a bias and squashes it with tanh: h = tanh(W₁x + b₁)."],
+      ["Forward · output and loss", "The output unit combines h and a sigmoid turns the sum into ŷ, the probability of class 1. Binary cross-entropy scores it against t."],
+      ["Backward · output error", "The error at the output is δ₂ = ŷ − t. Each output weight's gradient is δ₂ times the hidden value it multiplied."],
+      ["Backward · hidden error", "Each hidden unit's error is its outgoing weight times δ₂ times the slope of tanh, 1 − h². Each input weight's gradient is that error times its input."],
+      ["Update every weight", `Every weight and bias moves by η = ${MLP.lr} times its gradient, downhill. The loss curve adds the new mean loss over all points.`],
+    ],
+    read: ["In the network, an edge's colour is the sign of its weight and its thickness the size; during the backward phases the moving dashes are the gradient, thicker where it is larger.", "The input space shades the network's answer ŷ at every point: the black line is the decision boundary and each dashed line is where one hidden unit is zero."],
+    sections: [
+      { title: "The data", html: `<p>${MLP.perCluster} points around each corner of the square (±0.6, ±0.6), spread with a Gaussian of standard deviation ${MLP.spread}. The two clusters where x and y have the same sign are class 0, the other two class 1: XOR, which no single straight line can separate. The weights start from a seeded Glorot-uniform draw and the biases at zero, so the run is the same every time.</p>` },
+      { title: "Why the output error is so simple", note: true, html: "<p>The sigmoid's slope is ŷ(1 − ŷ) and the cross-entropy's slope with respect to ŷ has exactly that factor in its denominator, so the two cancel and the gradient at the output's input is ŷ − t. Everything else is the chain rule run backwards: each layer's error is the next layer's error, weighted by the connections, times the local slope. That is why one backward pass costs about the same as one forward pass, however many weights there are.</p>" },
+      { title: "Why the loss curve is noisy", html: "<p>Each step follows the gradient of one point's loss, not of the mean. A step that helps this point can make the average slightly worse, so the curve wiggles, but it falls on the whole.</p>" },
+      { title: "What is left out", html: '<ul class="sw-list"><li>No mini-batches, momentum or adaptive step sizes: plain SGD with a fixed learning rate.</li><li>No regularisation and no held-out test set; accuracy is measured on the training points.</li><li>One tiny network on two-dimensional data, so every weight can be drawn.</li></ul>' },
+    ],
+  },
   body,
   css,
   script,
