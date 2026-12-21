@@ -5,7 +5,7 @@ import { findChrome, launch, connect, openPage, decodePng, sleep } from "./cdp.m
 
 const USAGE = `usage: node scripts/check-ui.mjs page.html [--out shots] [--widths 1280,390] [--themes light,dark] [--steps 0,1,2]
 
-Steps through the figure (every phase of the first steps, a middle and the last step, and one
+Steps through the figure (every phase of the first steps, at least 18 frames, a middle and the last step, and one
 frame at a fast speed) in each theme and width, and checks every frame for:
 
   overlap    text on text, text cut by a line or a path, text half on a shape
@@ -305,7 +305,8 @@ try {
         process.exit(1);
       }
       const { steps, phases } = info;
-      const firstSteps = (args.steps || [0, 1, 2]).filter((s) => s < steps);
+      const lead = Math.max(3, Math.ceil(18 / phases));
+      const firstSteps = (args.steps || Array.from({ length: lead }, (_, k) => k)).filter((s) => s < steps);
       const frames = [];
       for (const s of firstSteps) for (let p = 0; p < phases; p++) frames.push({ step: s, phase: p, speed: 0 });
       const mid = Math.floor(steps / 2);

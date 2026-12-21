@@ -9,14 +9,14 @@ export const THEME_CSS = `
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #121315; --card: #1a1b1e; --ink: #ecebe6; --muted: #9a978f; --faint: #5b5953;
+    --bg: #121315; --card: #1a1b1e; --ink: #ecebe6; --muted: #aaa79f; --faint: #5b5953;
     --line: #2d2e32; --grid: #232428; --pos: #f08a4b; --neg: #5b95ea; --mid: #2a2b2f;
     --accent: #3cc79b; --code: #202125; --hl: #3a3420;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #121315; --card: #1a1b1e; --ink: #ecebe6; --muted: #9a978f; --faint: #5b5953;
+  --bg: #121315; --card: #1a1b1e; --ink: #ecebe6; --muted: #aaa79f; --faint: #5b5953;
   --line: #2d2e32; --grid: #232428; --pos: #f08a4b; --neg: #5b95ea; --mid: #2a2b2f;
   --accent: #3cc79b; --code: #202125; --hl: #3a3420;
   color-scheme: dark;
