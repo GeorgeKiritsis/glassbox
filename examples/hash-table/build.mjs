@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { page, inline, checked } from "../../kit/figure.mjs";
 import { mulberry32 } from "../../kit/rng.mjs";
-import { run, OPS, SIZE } from "./model.mjs";
+import { run, hash, OPS, SIZE } from "./model.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const kit = join(here, "../../kit");
@@ -195,6 +195,8 @@ svg { display: block; width: 100%; height: auto; }
 `;
 
 const checks = checked(check);
+const H = run();
+const n = (op) => OPS.filter(([o]) => o === op).length;
 const script = inline([join(here, "model.mjs"), join(kit, "draw.mjs"), join(kit, "player.mjs"), join(here, "view.mjs")]) + "\nmain();";
 const html = page({
   title: "Hash table",
@@ -209,6 +211,30 @@ const html = page({
     { color: "var(--accent)", label: "the slot probed now · the probe path" },
   ],
   caption: `A hash table of ${SIZE} slots with open addressing and linear probing. The hash of a key is the sum of its character codes mod ${SIZE} (so "cat" is 99 + 97 + 116 = 312, and 312 mod 11 = 4). The figure runs ${OPS.length} operations in order: ${OPS.map(([o, k]) => `${o} ${k}`).join(", ")}. A probe looks at one slot: a lookup or delete stops at the key or at an empty slot and steps over other keys and tombstones; an insert stops at the first empty slot (it does not reuse tombstones, and an insert of a key already present stops at it). A delete replaces the key with a tombstone. Each event is either hashing a key (sum, then mod) or one probe (look, then act), in two phases. <code>build.mjs --check</code> replays the operations on an independent reimplementation and compares the final table and the probe count of every operation; checks that every inserted key not deleted is found, and that the deleted key and three keys never inserted are not; repeats the comparison on 200 seeded random sequences of inserts, lookups and deletes, also against a JavaScript Set for membership; and checks that two runs are identical.`,
+  about: {
+    lead: `An ${SIZE}-slot hash table with linear probing runs ${OPS.length} inserts, lookups and deletes, one probe at a time. Each key is hashed to a home slot; when that slot is taken, the key walks right to the next free one, and a delete leaves a tombstone so the keys behind it can still be found.`,
+    proof: `<p><code>build.mjs --check</code> replays the ${OPS.length} operations on an independent reimplementation and compares the final table and the probe count of every operation. It checks that every inserted key that was not deleted is found, and that the deleted key and three keys never inserted are not. It repeats the comparison on 200 seeded random sequences of inserts, lookups and deletes, and also compares membership with a JavaScript Set.</p>`,
+    facts: [
+      ["table", `${SIZE} slots · open addressing`],
+      ["hash", `Σ character codes mod ${SIZE}`],
+      ["operations", `${OPS.length}: ${n("insert")} inserts · ${n("lookup")} lookups · ${n("delete")} delete`],
+      ["probes", `${H.probes} in all · longest ${Math.max(...H.results.map((x) => x.probes))}`],
+      ["collisions", `${H.results.filter((x) => x.op === "insert" && x.probes > 1).length} inserts find their home slot taken`],
+      ["at the end", `${H.table.filter((c) => c.state === "full").length} keys · ${H.table.filter((c) => c.state === "tomb").length} tombstone · ${H.table.filter((c) => c.state === "empty").length} empty`],
+    ],
+    phases: [
+      ["Sum the character codes", "Add up the codes of the key's letters."],
+      [`Take it mod ${SIZE}`, "The remainder is the key's home slot, where every probe for this key starts."],
+      ["Probe a slot", "Look at the slot: it holds this key, another key, a tombstone, or nothing."],
+      ["Act on what is there", "The key: found, or replaced by a tombstone on a delete. Empty: an insert stores the key here, a lookup gives up. Anything else: step right to the next slot, wrapping round at the end."],
+    ],
+    read: ["The row of slots is the table; arcs above it trace the probe path from the key's home slot.", "The list on the right is every operation in order, with its result once it has run."],
+    sections: [
+      { title: "The operations", html: `<pre>${[`${" ".repeat(15)}slots  probes`, ...H.results.map((x, k) => `${String(k + 1).padStart(2)} ${x.op.padEnd(6)} ${x.key}  ${`${x.home}→${x.slot}`.padStart(5)}  ${x.probes}  ${{ place: "stored", found: "found", miss: "not found", delete: "tombstone", exists: "already there", full: "table full" }[x.outcome]}`)].join("\n")}</pre><p>The slots column is the home slot, then the slot where probing stopped. owl, elk and emu all hash to slot 8, and ant shares slot 4 with cat, so they spill into the slots to their right.</p>` },
+      { title: "Why a delete leaves a tombstone", note: true, html: `<p>A lookup stops at the first empty slot, because an insert would have used it. emu hashes to 8 but sits at 10, past elk at 9. If deleting elk emptied slot 9, the next lookup for emu would stop there and report it missing. The tombstone tells a lookup to keep walking, so operation ${OPS.length - 1} still finds emu.</p>` },
+      { title: "What is left out", html: '<ul class="sw-list"><li>The hash, a plain sum of character codes, is weak: anagrams always collide. Real tables use a hash that mixes the bits.</li><li>The table never grows. Real tables resize and rehash once the load factor passes a limit, which also clears tombstones.</li><li>An insert does not reuse a tombstone, and only keys are stored, no values.</li></ul>' },
+    ],
+  },
   body,
   css,
   script,

@@ -229,8 +229,27 @@ svg { display: block; width: 100%; height: auto; }
     <div class="sw-legend"><span><i style="background:var(--neg)"></i>key in its home slot</span><span><i style="background:var(--pos)"></i>key pushed along by a collision</span><span><i style="background:var(--mid)"></i>tombstone</span><span><i style="background:var(--accent)"></i>the slot probed now · the probe path</span></div>
   </div>
   <div class="sw-tab sw-doc" id="sw-tab-about" role="tabpanel" aria-labelledby="sw-tabbtn-about" hidden>
-    <p>A hash table of 11 slots with open addressing and linear probing. The hash of a key is the sum of its character codes mod 11 (so "cat" is 99 + 97 + 116 = 312, and 312 mod 11 = 4). The figure runs 12 operations in order: insert cat, insert owl, insert ant, insert elk, insert emu, insert dog, insert bee, lookup emu, lookup yak, delete elk, lookup emu, lookup elk. A probe looks at one slot: a lookup or delete stops at the key or at an empty slot and steps over other keys and tombstones; an insert stops at the first empty slot (it does not reuse tombstones, and an insert of a key already present stops at it). A delete replaces the key with a tombstone. Each event is either hashing a key (sum, then mod) or one probe (look, then act), in two phases. <code>build.mjs --check</code> replays the operations on an independent reimplementation and compares the final table and the probe count of every operation; checks that every inserted key not deleted is found, and that the deleted key and three keys never inserted are not; repeats the comparison on 200 seeded random sequences of inserts, lookups and deletes, also against a JavaScript Set for membership; and checks that two runs are identical.</p>
-    
+    <div class="sw-about"><p class="sw-lead">An 11-slot hash table with linear probing runs 12 inserts, lookups and deletes, one probe at a time. Each key is hashed to a home slot; when that slot is taken, the key walks right to the next free one, and a delete leaves a tombstone so the keys behind it can still be found.</p>
+    <h3>At a glance</h3><dl class="sw-facts"><div><dt>table</dt><dd>11 slots · open addressing</dd></div><div><dt>hash</dt><dd>Σ character codes mod 11</dd></div><div><dt>operations</dt><dd>12: 7 inserts · 4 lookups · 1 delete</dd></div><div><dt>probes</dt><dd>25 in all · longest 4</dd></div><div><dt>collisions</dt><dd>3 inserts find their home slot taken</dd></div><div><dt>at the end</dt><dd>6 keys · 1 tombstone · 4 empty</dd></div></dl>
+    <h3>One step, phase by phase</h3><ol class="sw-phases"><li><b>Sum the character codes</b><span>Add up the codes of the key's letters.</span></li><li><b>Take it mod 11</b><span>The remainder is the key's home slot, where every probe for this key starts.</span></li><li><b>Probe a slot</b><span>Look at the slot: it holds this key, another key, a tombstone, or nothing.</span></li><li><b>Act on what is there</b><span>The key: found, or replaced by a tombstone on a delete. Empty: an insert stores the key here, a lookup gives up. Anything else: step right to the next slot, wrapping round at the end.</span></li></ol>
+    <h3>How to read the picture</h3><ul class="sw-key"><li><i style="background:var(--neg)"></i>key in its home slot</li><li><i style="background:var(--pos)"></i>key pushed along by a collision</li><li><i style="background:var(--mid)"></i>tombstone</li><li><i style="background:var(--accent)"></i>the slot probed now · the probe path</li><li class="sw-read">The row of slots is the table; arcs above it trace the probe path from the key's home slot.</li><li class="sw-read">The list on the right is every operation in order, with its result once it has run.</li></ul>
+    <h3>The operations</h3><pre>               slots  probes
+ 1 insert cat    4→4  1  stored
+ 2 insert owl    8→8  1  stored
+ 3 insert ant    4→5  2  stored
+ 4 insert elk    8→9  2  stored
+ 5 insert emu   8→10  3  stored
+ 6 insert dog    6→6  1  stored
+ 7 insert bee    3→3  1  stored
+ 8 lookup emu   8→10  3  found
+ 9 lookup yak    6→7  2  not found
+10 delete elk    8→9  2  tombstone
+11 lookup emu   8→10  3  found
+12 lookup elk    8→0  4  not found</pre><p>The slots column is the home slot, then the slot where probing stopped. owl, elk and emu all hash to slot 8, and ant shares slot 4 with cat, so they spill into the slots to their right.</p>
+    <h3>Why a delete leaves a tombstone</h3><div class="sw-note"><p>A lookup stops at the first empty slot, because an insert would have used it. emu hashes to 8 but sits at 10, past elk at 9. If deleting elk emptied slot 9, the next lookup for emu would stop there and report it missing. The tombstone tells a lookup to keep walking, so operation 11 still finds emu.</p></div>
+    <h3>What is left out</h3><ul class="sw-list"><li>The hash, a plain sum of character codes, is weak: anagrams always collide. Real tables use a hash that mixes the bits.</li><li>The table never grows. Real tables resize and rehash once the load factor passes a limit, which also clears tombstones.</li><li>An insert does not reuse a tombstone, and only keys are stored, no values.</li></ul>
+    <h3>What the check proves</h3><div class="sw-note"><p><code>build.mjs --check</code> replays the 12 operations on an independent reimplementation and compares the final table and the probe count of every operation. It checks that every inserted key that was not deleted is found, and that the deleted key and three keys never inserted are not. It repeats the comparison on 200 seeded random sequences of inserts, lookups and deletes, and also compares membership with a JavaScript Set.</p></div>
+    </div>
   </div>
   <div class="sw-tab sw-doc" id="sw-tab-checks" role="tabpanel" aria-labelledby="sw-tabbtn-checks" hidden>
     <p>Before this page was built, <code>build.mjs --check</code> tested the model that drives it. The build refuses to write the page if any of these fail.</p>
@@ -833,6 +852,7 @@ function createPlayer({ root, steps, phases, speeds, render, tour }) {
   });
   if (touched) root.classList.add("sw-touched");
   if (!touched && !reduce && tour) playing = true;
+  if (hash.get("play") === "1") playing = true;
   addEventListener("resize", () => {
     paint();
     wake();
