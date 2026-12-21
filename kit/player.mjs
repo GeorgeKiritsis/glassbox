@@ -85,6 +85,7 @@ export function createPlayer({ root, steps, phases, speeds, render, tour }) {
 
   function take() {
     touched = true;
+    root.classList.add("sw-touched");
     holdUntil = 0;
     restart = false;
   }
@@ -157,9 +158,29 @@ export function createPlayer({ root, steps, phases, speeds, render, tour }) {
   }).observe(root);
 
   render.retheme?.();
+  if (touched) root.classList.add("sw-touched");
   if (!touched && !reduce && tour) playing = true;
+  addEventListener("resize", () => {
+    shownKey = -1;
+    paint();
+  });
   paint();
   wake();
   document.body.dataset.ready = "1";
-  window.__sw = { seek: (step, phase = 0) => moveTo(step * phases + phase, false), state: () => state(performance.now()) };
+  window.__sw = {
+    info: () => ({ steps, phases, speeds: speeds.length }),
+    seek: (step, phase = 0) => moveTo(step * phases + phase, false),
+    speed: (k) => {
+      take();
+      playing = false;
+      speed = Math.max(0, Math.min(speeds.length - 1, k));
+      shownKey = -1;
+      paint();
+    },
+    state: () => state(performance.now()),
+    check: () =>
+      (render.facts?.(state(performance.now())) || [])
+        .filter((f) => !f.node.textContent.includes(f.text))
+        .map((f) => `${f.what}: page shows "${f.node.textContent.trim().slice(0, 60)}", model says "${f.text}"`),
+  };
 }
