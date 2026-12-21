@@ -210,6 +210,10 @@ svg { display: block; width: 100%; height: auto; }
 `;
 
 const checks = checked(check);
+const R = run();
+const W = run([...INPUT].sort((x, y) => x - y));
+const count = (kind) => R.events.filter((e) => e.kind === kind).length;
+const depthOf = (e) => R.events.find((f) => f.kind === "pop" && f.lo === e.lo && f.hi === e.hi).depth;
 const script = inline([join(here, "model.mjs"), join(kit, "draw.mjs"), join(kit, "player.mjs"), join(here, "view.mjs")]) + "\nmain();";
 const html = page({
   title: "Quicksort",
@@ -225,6 +229,31 @@ const html = page({
     { color: "var(--hl)", label: "the range being partitioned" },
   ],
   caption: `Quicksort with Lomuto's partition scheme on the ${INPUT.length} distinct integers [${INPUT.join(", ")}]: the pivot is the last value of each range, values ≤ pivot are swapped to the front, and an explicit stack of [lo, hi] ranges replaces the recursion (right side pushed first, so the left side is sorted first). Ranges of 0 or 1 values are never pushed. Each event is one of: pop a range and pick its pivot, compare one value with the pivot (and swap it if it is ≤), swap the pivot into place, or push the two sides; each has two phases. A swap of a value with itself is not counted. <code>build.mjs --check</code> checks that the output is sorted and a permutation of the input; that the comparison and swap counts equal a plain recursive Lomuto quicksort written separately; that the partition invariant a[lo..i−1] ≤ pivot < a[i..j−1] holds before and after every event, every value marked final is in its sorted place, and every index is final, active or on the stack exactly once; that the same holds for 200 seeded random arrays with duplicates, whose output equals <code>Array.prototype.sort</code>; and that two runs are identical.`,
+  about: {
+    lead: `Quicksort sorts ${INPUT.length} values in place by splitting each range around a pivot, one comparison at a time. Lomuto's scheme takes the last value of the range as the pivot, sweeps the smaller values to the front, and drops the pivot between the two sides, where it stays for good.`,
+    proof: `<p><code>build.mjs --check</code> checks that the output is sorted and a permutation of the input, and that the ${R.comps} comparisons and ${R.swaps} swaps equal a plain recursive Lomuto quicksort written separately. Before and after every one of the ${R.events.length} events it checks the partition invariant a[lo..i−1] ≤ pivot &lt; a[i..j−1], that every value marked final is in its sorted place, and that every index is final, active or on the stack exactly once. It repeats all of this on 200 seeded random arrays with duplicates, whose output must equal <code>Array.prototype.sort</code>.</p>`,
+    facts: [
+      ["input", `${INPUT.length} distinct integers`],
+      ["pivot", "last value of each range"],
+      ["events", `${R.events.length} · ${count("pop")} ranges partitioned`],
+      ["comparisons", `${R.comps} · sorted input: ${W.comps}`],
+      ["swaps", `${R.swaps}, not counting a value with itself`],
+      ["deepest range", `depth ${R.maxDepth} · sorted input: ${W.maxDepth}`],
+    ],
+    phases: [
+      ["Pop a range, pick the pivot", "Take the top range [lo, hi] off the stack. Its last value a[hi] is the pivot; i and j both start at lo."],
+      ["Compare with the pivot", "Is a[j] ≤ pivot? If so, swap it to position i and move i on, so a[lo..i−1] stays ≤ pivot and a[i..j−1] stays > pivot."],
+      ["Place the pivot", "Swap the pivot into a[i], between the two sides. That is its sorted position, and it never moves again."],
+      ["Push the sides", "Push the right side, then the left, so the left is sorted first. A side of 0 or 1 values is already sorted and is not pushed."],
+    ],
+    read: ["The bars are the array; the shaded band is the range being partitioned, and i and j are the pointers under it.", "The panel on the right shows the active range, what each part of it holds against the pivot, and the stack of ranges still to sort."],
+    sections: [
+      { title: "The ranges", html: `<p>Input [${INPUT.join(", ")}]. Each range in the order it was partitioned:</p><pre>${R.events.filter((e) => e.kind === "place").map((e) => `${`${"  ".repeat(depthOf(e))}a[${e.lo}..${e.hi}]`.padEnd(15)} pivot ${String(e.pivot).padStart(2)} → a[${e.p}]`).join("\n")}</pre><p>Sorted: [${R.sorted.join(", ")}].</p>` },
+      { title: "Why the pivot is final", note: true, html: "<p>After the sweep every value to the pivot's left is ≤ it and every value to its right is greater. So exactly as many values come before it as in the sorted array, and its position is already the right one. The two sides never need to exchange a value, so each can be sorted on its own, and the work halves when the pivot lands near the middle.</p>" },
+      { title: "When the pivot is a bad guess", html: `<p>Taking the last value as the pivot works well on this shuffled input. On the same ${INPUT.length} values already sorted, every pivot is the largest of its range, one side is always empty, and the cost rises to ${W.comps} comparisons, n(n − 1)/2, with ranges ${W.maxDepth} deep. A random or median-of-three pivot avoids this in practice.</p>` },
+      { title: "What is left out", html: '<ul class="sw-list"><li>An explicit stack replaces the recursion; real implementations recurse into the smaller side first to bound the stack at O(log n).</li><li>No insertion sort for small ranges and no three-way partition for many equal values.</li><li>The pivot is always the last value, never random or median-of-three.</li></ul>' },
+    ],
+  },
   body,
   css,
   script,

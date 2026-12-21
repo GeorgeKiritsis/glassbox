@@ -250,8 +250,23 @@ svg { display: block; width: 100%; height: auto; }
     <div class="sw-legend"><span><i style="background:var(--neg)"></i>≤ pivot: a[lo..i−1]</span><span><i style="background:var(--pos)"></i>&gt; pivot: a[i..j−1]</span><span><i style="background:var(--ink)"></i>pivot · grey: final</span><span><i style="background:var(--accent)"></i>the value compared or moved</span><span><i style="background:var(--hl)"></i>the range being partitioned</span></div>
   </div>
   <div class="sw-tab sw-doc" id="sw-tab-about" role="tabpanel" aria-labelledby="sw-tabbtn-about" hidden>
-    <p>Quicksort with Lomuto's partition scheme on the 12 distinct integers [13, 4, 21, 9, 2, 17, 7, 24, 11, 3, 19, 10]: the pivot is the last value of each range, values ≤ pivot are swapped to the front, and an explicit stack of [lo, hi] ranges replaces the recursion (right side pushed first, so the left side is sorted first). Ranges of 0 or 1 values are never pushed. Each event is one of: pop a range and pick its pivot, compare one value with the pivot (and swap it if it is ≤), swap the pivot into place, or push the two sides; each has two phases. A swap of a value with itself is not counted. <code>build.mjs --check</code> checks that the output is sorted and a permutation of the input; that the comparison and swap counts equal a plain recursive Lomuto quicksort written separately; that the partition invariant a[lo..i−1] ≤ pivot < a[i..j−1] holds before and after every event, every value marked final is in its sorted place, and every index is final, active or on the stack exactly once; that the same holds for 200 seeded random arrays with duplicates, whose output equals <code>Array.prototype.sort</code>; and that two runs are identical.</p>
-    
+    <div class="sw-about"><p class="sw-lead">Quicksort sorts 12 values in place by splitting each range around a pivot, one comparison at a time. Lomuto's scheme takes the last value of the range as the pivot, sweeps the smaller values to the front, and drops the pivot between the two sides, where it stays for good.</p>
+    <h3>At a glance</h3><dl class="sw-facts"><div><dt>input</dt><dd>12 distinct integers</dd></div><div><dt>pivot</dt><dd>last value of each range</dd></div><div><dt>events</dt><dd>51 · 8 ranges partitioned</dd></div><div><dt>comparisons</dt><dd>27 · sorted input: 66</dd></div><div><dt>swaps</dt><dd>12, not counting a value with itself</dd></div><div><dt>deepest range</dt><dd>depth 3 · sorted input: 10</dd></div></dl>
+    <h3>One step, phase by phase</h3><ol class="sw-phases"><li><b>Pop a range, pick the pivot</b><span>Take the top range [lo, hi] off the stack. Its last value a[hi] is the pivot; i and j both start at lo.</span></li><li><b>Compare with the pivot</b><span>Is a[j] ≤ pivot? If so, swap it to position i and move i on, so a[lo..i−1] stays ≤ pivot and a[i..j−1] stays > pivot.</span></li><li><b>Place the pivot</b><span>Swap the pivot into a[i], between the two sides. That is its sorted position, and it never moves again.</span></li><li><b>Push the sides</b><span>Push the right side, then the left, so the left is sorted first. A side of 0 or 1 values is already sorted and is not pushed.</span></li></ol>
+    <h3>How to read the picture</h3><ul class="sw-key"><li><i style="background:var(--neg)"></i>≤ pivot: a[lo..i−1]</li><li><i style="background:var(--pos)"></i>&gt; pivot: a[i..j−1]</li><li><i style="background:var(--ink)"></i>pivot · grey: final</li><li><i style="background:var(--accent)"></i>the value compared or moved</li><li><i style="background:var(--hl)"></i>the range being partitioned</li><li class="sw-read">The bars are the array; the shaded band is the range being partitioned, and i and j are the pointers under it.</li><li class="sw-read">The panel on the right shows the active range, what each part of it holds against the pivot, and the stack of ranges still to sort.</li></ul>
+    <h3>The ranges</h3><p>Input [13, 4, 21, 9, 2, 17, 7, 24, 11, 3, 19, 10]. Each range in the order it was partitioned:</p><pre>a[0..11]        pivot 10 → a[5]
+  a[0..4]       pivot  3 → a[1]
+    a[2..4]     pivot  9 → a[4]
+      a[2..3]   pivot  7 → a[3]
+  a[6..11]      pivot 17 → a[8]
+    a[6..7]     pivot 11 → a[6]
+    a[9..11]    pivot 24 → a[11]
+      a[9..10]  pivot 19 → a[9]</pre><p>Sorted: [2, 3, 4, 7, 9, 10, 11, 13, 17, 19, 21, 24].</p>
+    <h3>Why the pivot is final</h3><div class="sw-note"><p>After the sweep every value to the pivot's left is ≤ it and every value to its right is greater. So exactly as many values come before it as in the sorted array, and its position is already the right one. The two sides never need to exchange a value, so each can be sorted on its own, and the work halves when the pivot lands near the middle.</p></div>
+    <h3>When the pivot is a bad guess</h3><p>Taking the last value as the pivot works well on this shuffled input. On the same 12 values already sorted, every pivot is the largest of its range, one side is always empty, and the cost rises to 66 comparisons, n(n − 1)/2, with ranges 10 deep. A random or median-of-three pivot avoids this in practice.</p>
+    <h3>What is left out</h3><ul class="sw-list"><li>An explicit stack replaces the recursion; real implementations recurse into the smaller side first to bound the stack at O(log n).</li><li>No insertion sort for small ranges and no three-way partition for many equal values.</li><li>The pivot is always the last value, never random or median-of-three.</li></ul>
+    <h3>What the check proves</h3><div class="sw-note"><p><code>build.mjs --check</code> checks that the output is sorted and a permutation of the input, and that the 27 comparisons and 12 swaps equal a plain recursive Lomuto quicksort written separately. Before and after every one of the 51 events it checks the partition invariant a[lo..i−1] ≤ pivot &lt; a[i..j−1], that every value marked final is in its sorted place, and that every index is final, active or on the stack exactly once. It repeats all of this on 200 seeded random arrays with duplicates, whose output must equal <code>Array.prototype.sort</code>.</p></div>
+    </div>
   </div>
   <div class="sw-tab sw-doc" id="sw-tab-checks" role="tabpanel" aria-labelledby="sw-tabbtn-checks" hidden>
     <p>Before this page was built, <code>build.mjs --check</code> tested the model that drives it. The build refuses to write the page if any of these fail.</p>
@@ -869,6 +884,7 @@ function createPlayer({ root, steps, phases, speeds, render, tour }) {
   });
   if (touched) root.classList.add("sw-touched");
   if (!touched && !reduce && tour) playing = true;
+  if (hash.get("play") === "1") playing = true;
   addEventListener("resize", () => {
     paint();
     wake();
