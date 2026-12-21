@@ -247,8 +247,18 @@ body {
     <div class="sw-legend"><span><i style="background:var(--pos)"></i>tag bits · a miss</span><span><i style="background:var(--accent)"></i>index bits · the set and way in use · a hit</span><span><i style="background:var(--neg)"></i>offset bits</span></div>
   </div>
   <div class="sw-tab sw-doc" id="sw-tab-about" role="tabpanel" aria-labelledby="sw-tabbtn-about" hidden>
-    <p>A 128-byte cache: 4 sets of 2 ways, 16-byte lines, LRU replacement, write-back with write-allocate, 12-bit addresses. The program adds two arrays of 8 four-byte ints into a third. <code>build.mjs --check</code> replays both layouts on an independent simulator (division instead of bit masks, timestamps instead of an LRU bit) and compares every hit, miss, eviction and write-back.</p>
-    
+    <div class="sw-about"><p class="sw-lead">A 128-byte, 2-way set-associative cache runs c[i] = a[i] + b[i] over 8 elements, 24 accesses in all. Where c sits in memory decides everything: at 0x1A0 the three arrays share the cache and 18 of 24 accesses hit; at 0x180 all three land in the same sets and every access misses.</p>
+    <h3>At a glance</h3><dl class="sw-facts"><div><dt>cache</dt><dd>128 B · 4 sets × 2 ways × 16 B lines</dd></div><div><dt>address</dt><dd>12 bits · tag 6 · index 2 · offset 4</dd></div><div><dt>policy</dt><dd>LRU · write-back · write-allocate</dd></div><div><dt>program</dt><dd>24 accesses · a at 0x100, b at 0x140</dd></div><div><dt>c at 0x1A0</dt><dd>18 hits · 6 misses · 0 write-backs</dd></div><div><dt>c at 0x180</dt><dd>0 hits · 24 misses · 6 write-backs</dd></div></dl>
+    <h3>One step, phase by phase</h3><ol class="sw-phases"><li><b>Split the address</b><span>The low 4 bits are the offset inside a 16-byte line, the next 2 the set index, the top 6 the tag.</span></li><li><b>Pick the set</b><span>The index selects one of the 4 sets. The line can only live in one of that set's 2 ways.</span></li><li><b>Compare the tags</b><span>Check every valid way in the set for the address's tag. A match is a hit; no match is a miss, either compulsory (first touch) or conflict (evicted since).</span></li><li><b>Read or write, or fill</b><span>On a hit, read or write the word in place; a store marks the line dirty. On a miss, evict the LRU way, writing it back first if it is dirty, and load the whole line.</span></li><li><b>Update LRU</b><span>Mark the way just used as most recent, so the other way in the set is the next to go. With 2 ways one bit per set is enough.</span></li></ol>
+    <h3>How to read the picture</h3><ul class="sw-key"><li><i style="background:var(--pos)"></i>tag bits · a miss</li><li><i style="background:var(--accent)"></i>index bits · the set and way in use · a hit</li><li><i style="background:var(--neg)"></i>offset bits</li><li class="sw-read">The address panel shows the bits of the current access, split into tag, index and offset.</li><li class="sw-read">The access list on the right marks each access hit or miss; switch where c lives at the top of the cache panel.</li></ul>
+    <h3>The two layouts</h3><pre>for i in 0..7:
+  load a[i], load b[i]
+  store c[i]</pre><p>Each array is 8 four-byte ints, 32 bytes or 2 lines. With c at 0x1A0: a in sets 0 and 1, b in sets 0 and 1, c in sets 2 and 3. With c at 0x180: a in sets 0 and 1, b in sets 0 and 1, c in sets 0 and 1.</p>
+    <h3>Why one address change costs every hit</h3><div class="sw-note"><p>With c at 0x180, a[i], b[i] and c[i] share an index, so three lines compete for the 2 ways of one set. Each access evicts the line used longest ago, which is always the one needed next, so even the neighbours a line brought in are gone before they are used: 18 conflict misses on top of the 6 compulsory ones. Sets 2 and 3 are never used: the cache is not too small, the data just maps badly. Moving c by 32 bytes, padding, or more ways fixes it.</p></div>
+    <h3>Spatial locality</h3><p>In the good layout only the first touch of each line misses: a 16-byte line holds 4 ints, so the next 3 accesses to the same array hit. That is the 6 misses, one per line, and 18 hits.</p>
+    <h3>What is left out</h3><ul class="sw-list"><li>Real caches are thousands of times larger, with 64-byte lines and 8 to 16 ways.</li><li>Only one level of cache, and no timing: a miss costs nothing extra here.</li><li>No prefetching, and the dirty lines still in the cache at the end are never written back.</li></ul>
+    <h3>What the check proves</h3><div class="sw-note"><p><code>build.mjs --check</code> replays both layouts on an independent simulator that finds the set and tag by division instead of bit masks and picks the victim by timestamps instead of an LRU bit. It compares every hit, miss and eviction, the number of write-backs and the final contents of every set, checks that every address splits into tag, index and offset and joins back, and checks that the compulsory misses equal the number of distinct lines touched.</p></div>
+    </div>
   </div>
   <div class="sw-tab sw-doc" id="sw-tab-checks" role="tabpanel" aria-labelledby="sw-tabbtn-checks" hidden>
     <p>Before this page was built, <code>build.mjs --check</code> tested the model that drives it. The build refuses to write the page if any of these fail.</p>
@@ -876,6 +886,7 @@ function createPlayer({ root, steps, phases, speeds, render, tour }) {
   });
   if (touched) root.classList.add("sw-touched");
   if (!touched && !reduce && tour) playing = true;
+  if (hash.get("play") === "1") playing = true;
   addEventListener("resize", () => {
     paint();
     wake();

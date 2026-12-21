@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { page, inline, checked } from "../../kit/figure.mjs";
-import { run, program, split, CACHE, LAYOUTS, OFFSET_BITS, INDEX_BITS } from "./model.mjs";
+import { run, program, split, CACHE, LAYOUTS, OFFSET_BITS, INDEX_BITS, TAG_BITS } from "./model.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const kit = join(here, "../../kit");
@@ -81,6 +81,15 @@ const CODE = [
   "if none: way ← LRU(set); write back if dirty; load the line",
   "mark way as most recently used",
 ];
+
+const RA = run("apart");
+const RC = run("clash");
+const sizeB = CACHE.sets * CACHE.ways * CACHE.lineBytes;
+const N = program("apart").length;
+const hx = (v) => "0x" + v.toString(16).toUpperCase();
+const used = (L, k) => [...new Set(program(L).filter((x) => !k || x.name[0] === k).map((x) => split(x.addr).index))];
+const sets = (L) => ["a", "b", "c"].map((k) => `${k} in sets ${used(L, k).join(" and ")}`).join(", ");
+const idle = Array.from({ length: CACHE.sets }, (_, i) => i).filter((i) => !used("clash").includes(i));
 
 const body = `<div class="ca">
   <div class="sw-panel addr-panel"><span class="sw-plabel">address</span>
@@ -170,6 +179,34 @@ const html = page({
     { color: "var(--neg)", label: "offset bits" },
   ],
   caption: `A ${CACHE.sets * CACHE.ways * CACHE.lineBytes}-byte cache: ${CACHE.sets} sets of ${CACHE.ways} ways, ${CACHE.lineBytes}-byte lines, LRU replacement, write-back with write-allocate, ${CACHE.addrBits}-bit addresses. The program adds two arrays of ${CACHE.n} four-byte ints into a third. <code>build.mjs --check</code> replays both layouts on an independent simulator (division instead of bit masks, timestamps instead of an LRU bit) and compares every hit, miss, eviction and write-back.`,
+  about: {
+    lead: `A ${sizeB}-byte, ${CACHE.ways}-way set-associative cache runs c[i] = a[i] + b[i] over ${CACHE.n} elements, ${N} accesses in all. Where c sits in memory decides everything: at ${hx(LAYOUTS.apart.c)} the three arrays share the cache and ${RA.hits} of ${N} accesses hit; at ${hx(LAYOUTS.clash.c)} all three land in the same sets and every access misses.`,
+    proof: `<p><code>build.mjs --check</code> replays both layouts on an independent simulator that finds the set and tag by division instead of bit masks and picks the victim by timestamps instead of an LRU bit. It compares every hit, miss and eviction, the number of write-backs and the final contents of every set, checks that every address splits into tag, index and offset and joins back, and checks that the compulsory misses equal the number of distinct lines touched.</p>`,
+    facts: [
+      ["cache", `${sizeB} B · ${CACHE.sets} sets × ${CACHE.ways} ways × ${CACHE.lineBytes} B lines`],
+      ["address", `${CACHE.addrBits} bits · tag ${TAG_BITS} · index ${INDEX_BITS} · offset ${OFFSET_BITS}`],
+      ["policy", "LRU · write-back · write-allocate"],
+      ["program", `${N} accesses · a at ${hx(LAYOUTS.apart.a)}, b at ${hx(LAYOUTS.apart.b)}`],
+      [`c at ${hx(LAYOUTS.apart.c)}`, `${RA.hits} hits · ${RA.misses} misses · ${RA.writebacks} write-backs`],
+      [`c at ${hx(LAYOUTS.clash.c)}`, `${RC.hits} hits · ${RC.misses} misses · ${RC.writebacks} write-backs`],
+    ],
+    phases: [
+      ["Split the address", `The low ${OFFSET_BITS} bits are the offset inside a ${CACHE.lineBytes}-byte line, the next ${INDEX_BITS} the set index, the top ${TAG_BITS} the tag.`],
+      ["Pick the set", `The index selects one of the ${CACHE.sets} sets. The line can only live in one of that set's ${CACHE.ways} ways.`],
+      ["Compare the tags", "Check every valid way in the set for the address's tag. A match is a hit; no match is a miss, either compulsory (first touch) or conflict (evicted since)."],
+      ["Read or write, or fill", "On a hit, read or write the word in place; a store marks the line dirty. On a miss, evict the LRU way, writing it back first if it is dirty, and load the whole line."],
+      ["Update LRU", `Mark the way just used as most recent, so the other way in the set is the next to go. With ${CACHE.ways} ways one bit per set is enough.`],
+    ],
+    read: ["The address panel shows the bits of the current access, split into tag, index and offset.", "The access list on the right marks each access hit or miss; switch where c lives at the top of the cache panel."],
+    sections: [
+      { title: "The two layouts", html: `<pre>for i in 0..${CACHE.n - 1}:
+  load a[i], load b[i]
+  store c[i]</pre><p>Each array is ${CACHE.n} four-byte ints, ${CACHE.n * CACHE.wordBytes} bytes or ${(CACHE.n * CACHE.wordBytes) / CACHE.lineBytes} lines. With c at ${hx(LAYOUTS.apart.c)}: ${sets("apart")}. With c at ${hx(LAYOUTS.clash.c)}: ${sets("clash")}.</p>` },
+      { title: "Why one address change costs every hit", note: true, html: `<p>With c at ${hx(LAYOUTS.clash.c)}, a[i], b[i] and c[i] share an index, so three lines compete for the ${CACHE.ways} ways of one set. Each access evicts the line used longest ago, which is always the one needed next, so even the neighbours a line brought in are gone before they are used: ${RC.accesses.filter((x) => x.kind === "conflict").length} conflict misses on top of the ${RC.accesses.filter((x) => x.kind === "compulsory").length} compulsory ones. Sets ${idle.join(" and ")} are never used: the cache is not too small, the data just maps badly. Moving c by ${LAYOUTS.apart.c - LAYOUTS.clash.c} bytes, padding, or more ways fixes it.</p>` },
+      { title: "Spatial locality", html: `<p>In the good layout only the first touch of each line misses: a ${CACHE.lineBytes}-byte line holds ${CACHE.lineBytes / CACHE.wordBytes} ints, so the next ${CACHE.lineBytes / CACHE.wordBytes - 1} accesses to the same array hit. That is the ${RA.misses} misses, one per line, and ${RA.hits} hits.</p>` },
+      { title: "What is left out", html: `<ul class="sw-list"><li>Real caches are thousands of times larger, with 64-byte lines and 8 to 16 ways.</li><li>Only one level of cache, and no timing: a miss costs nothing extra here.</li><li>No prefetching, and the dirty lines still in the cache at the end are never written back.</li></ul>` },
+    ],
+  },
   body,
   css,
   script,
