@@ -39,3 +39,20 @@ All colours are tokens on `:root` in `kit/figure.mjs`, redefined for dark mode. 
 - Fast speeds show the settled state after each step and turn decoration and CSS transitions off (`.sw-fast`).
 - The idle tour explains the first one or two steps at explain speed, then trains fast to the end, holds, and loops. Any interaction ends the tour for good.
 - Under `prefers-reduced-motion` nothing plays by itself and nothing eases.
+
+## Labels
+
+- A label never sits on a line, an edge or another label. Put weights and values beside the edge, at a point where nothing else crosses, or on a plate (a filled rect drawn above the lines, like the callout's).
+- Text inside a filled shape must fit inside it with room to spare. If a value is too long for its node, shorten it (two decimals, drop the prefix and move it to the node's label: `δh₁` above, `−0.05` inside), don't let it spill over the edge.
+- A label that belongs to a line or a shape carries `data-on="<id>"` of that element, so `check-ui` lets it touch its owner and nothing else.
+- On phones the SVG shrinks. Raise its font sizes in the 820 px media query until every label renders at 10 px or more, and give long callouts a `short` form.
+
+## Narration
+
+The narration under the main view is what turns a correct animation into an explanation.
+
+- Two sentences per phase: **what** (ink) and **why** (muted). The what has the real numbers of this step. The why names the idea or the invariant that makes the step correct, and is true for every step, not just this one.
+- Write for someone who knows programming but not this algorithm. No symbol appears in the narration before the figure has shown where it lives.
+- Glossary terms (`[[chain rule]]`) for every word a beginner might not know, defined in one sentence. Don't link the same term twice in one phase.
+- At fast speeds, narrate the trend ("Watch the boundary bend around the orange clusters"), not the step.
+- The intro card says in two lines what the figure is and what to watch for, and disappears on the first interaction.

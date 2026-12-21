@@ -11,7 +11,7 @@ A glassbox figure is the opposite of a black box: the reader watches the computa
 
 One complete example ships with the skill. Open it before you start:
 
-- `examples/backprop-mlp/` is a 2-4-1 network learning XOR with SGD. Each training step is split into six phases (pick a sample, forward hidden, forward output, output error, hidden error, update). The network, the input space with its decision boundary, the pseudocode with live values and the loss curve all render from the same state. `node build.mjs --check` gradient-checks the model; `node build.mjs` writes `backprop-mlp.html`.
+- `examples/backprop-mlp/` is a 2-4-1 network learning XOR with SGD. Each training step is split into six phases (pick a sample, forward hidden, forward output, output error, hidden error, update), each with a narration, a callout at the computation that decides it, and its line of pseudocode with live values. The network, the input space with its decision boundary and the loss curve all render from the same state. `node build.mjs --check` gradient-checks the model, `node build.mjs` writes `backprop-mlp.html`, and `check-ui` passes with 0 problems. It is the reference for everything below.
 
 ## The one idea that matters
 
@@ -43,7 +43,12 @@ Work in this order. Most of the quality is decided in steps 2 and 3.
    - The trace stores what the figure needs to draw any step without replaying: the state before and after, and the intermediate values of each phase.
    - If the page should run it live (training, interactive inputs), the same module runs in the page. Never write the algorithm twice.
 
-3. **Split a step into phases, one per pseudocode line.** A phase is the smallest change a reader can follow. Name each one (`"forward · hidden layer"`) and give it a line in the pseudocode panel with its live values. Six phases is plenty; if you need more, the step is too big.
+3. **Split a step into phases, one per pseudocode line, and write what each one says.** A phase is the smallest change a reader can follow. Name it (`"forward · hidden layer"`) and give it a line in the pseudocode panel with its live values. Six phases is plenty; if you need more, the step is too big. Then write the narration for every phase, as a function of the state, before you draw anything:
+   - **what**: what happens in this phase, in plain words, with the real numbers. "F is the closest node not yet settled, at distance 9."
+   - **why**: why it is correct or why it matters, naming the invariant or the idea. "Every other route to F passes through a node at least 9 away, so 9 can no longer improve."
+   - Each under 30 words. A reader who has never seen the algorithm must be able to follow from the narration alone. Mark jargon as `[[term]]` and define it in a glossary (`narrate` turns it into a hover/tap definition).
+   - **The deciding computation goes where it happens**, as a callout: `9 + 3 = 12 < 14` on the edge being relaxed, `0.53 − 1 = −0.47` at the output node. This is usually the single most useful thing on the page.
+   - Show what changed as `old → new` (`14 → 12`, `loss 0.717 → 0.724`), not just the new value.
 
 4. **Pick the views.**
    - **Main view**: the structure being changed (the array, the graph, the network, the pipeline, the cache sets).
@@ -52,12 +57,18 @@ Work in this order. Most of the quality is decided in steps 2 and 3.
    - Read `references/craft.md` for layout, colour and text rules before you draw.
 
 5. **Build the page** with the kit:
-   - `kit/figure.mjs`: `page({...})` writes the standalone HTML (card with `Fig n`, title, controls, hint, readout, legend, caption, light and dark themes). `inline([...files])` turns ES modules into one inline script.
-   - `kit/player.mjs`: `createPlayer({ root, steps, phases, speeds, render, tour })` owns time: play and pause, one phase forward and back, whole steps with Shift, scrubbing, speeds, the idle tour, keyboard, reduced motion, pausing offscreen, and `#step=&phase=&theme=` in the URL. It calls `render({ step, phase, frac, detail })`.
-   - `kit/draw.mjs`: SVG `el`/`set`, theme `readTokens`, `diverging` colours, `fmt` for signed numbers, `ease`, `contour` (marching squares) and `clipLine`.
+   - `kit/figure.mjs`: `page({...})` writes the standalone HTML: the card with `Fig n` and a title, an optional `intro` card shown during the idle tour (`{ title, text }`: what the figure shows and what to watch), controls, hint (keyboard on desktop, touch on phones), readout, legend, caption, light and dark themes. Panels are `.sw-panel` with a `.sw-plabel`; the narration is a `<p class="sw-say">`. `inline([...files])` turns ES modules into one inline script.
+   - `kit/player.mjs`: `createPlayer({ root, steps, phases, speeds, render, tour })` owns time: play and pause, one phase forward and back, whole steps with Shift, scrubbing, speeds, the idle tour, keyboard, reduced motion, pausing offscreen, resizing, and `#step=&phase=&theme=` in the URL. It calls `render({ step, phase, frac, detail })`, and exposes `window.__sw` for the checks.
+   - `kit/draw.mjs`:
+     - SVG `el`/`set`, theme `readTokens`, `diverging` colours, `fmt` for signed numbers, `ease`, `lerp`, `contour` (marching squares), `clipLine`.
+     - `narrate(node, { what, why }, glossary)` for the narration, with `[[term]]` and `[[shown|key]]` glossary links.
+     - `createCallout(svg, layer, id)` → `.show([x, y], text, { gap, short })` places a label on a plate near an anchor where it covers no text, node or edge, and falls back to `short` when the full text doesn't fit (phones). `.hide()`.
+     - `readout(node, parts)` writes the readout as unbreakable segments; `{ text, changed: true }` flashes a segment that just changed.
+     - `inkOn(fill)` picks the dark or light text class for a filled shape, and `legible(fill, toward)` lightens or darkens a fill until text on it reaches 4.5:1.
    - Your `view.mjs` defines `main()`: build the DOM once, then `render(state)` only sets attributes. No re-creating nodes per frame. Set `render.retheme` to re-read colours.
-   - `detail` is true at explain speed: show the phase. When false (fast speeds), show the settled state after each step and skip phase decoration.
-   - `frac` (0→1 after entering a phase) is for easing what that phase changes, e.g. weights moving from before to after.
+   - Set `render.facts(state)` to a list of `{ node, text, what }`: numbers the page must show, recomputed from the model (not copied from what `render` wrote). `check-ui` fails when the page disagrees.
+   - `detail` is true at explain speed: show the phase. When false (fast speeds), show the settled state after each step, narrate the trend, and skip phase decoration.
+   - `frac` (0→1 after entering a phase) is for easing what that phase changes, e.g. weights moving from before to after. Show the callout once `frac` passes 0.5.
 
 6. **Check the truth: `node build.mjs --check`.** It must end `check passed`. Always check determinism (two runs identical) and that every value is finite, plus the checks for the domain:
 
@@ -70,21 +81,22 @@ Work in this order. Most of the quality is decided in steps 2 and 3.
    | Caches | hits, misses and evictions equal an independent simple simulator |
    | Pipelines | final registers and memory equal an ISA-level interpreter; cycle count is what the hazards predict |
 
-7. **Verify like a critic.** Capture and read every PNG:
+7. **Check the page: `node scripts/check-ui.mjs examples/<name>/<name>.html --out shots`.** It must end `ui: 0 problems`. It steps through every phase of the first three steps, a middle and the last step, and one fast frame, in both themes, at 1280 and 390 px, and fails on:
+   - text on text, text crossed by a line or path, text half on a shape (text inside a node, or on an opaque plate drawn above the lines, is fine; mark a label that belongs to a line or shape with `data-on="<id>"`),
+   - text spilling out of its SVG or panel, text rendered under 11 px (10 px on phones),
+   - contrast under 4.5:1 against what is really behind it (3:1 for large text), measured from the screenshot,
+   - anything marked `data-nowrap` that wraps, controls under 28 px on phones,
+   - `render.facts` disagreeing with the page, console or page errors, horizontal overflow.
 
-   ```sh
-   node scripts/capture.mjs examples/<name>/<name>.html --out shots \
-     --shot phase-light:1280:'step=0&phase=2&theme=light' \
-     --shot phase-dark:1280:'step=0&phase=4&theme=dark' \
-     --shot end:1280:'step=<last>&phase=<last>&theme=light' \
-     --shot phone:390:'step=40&phase=3&theme=light'
-   ```
+   Fix the figure, never the check. Then **read the contact sheets** it writes (`shots/contact-<width>-<theme>.png`, problems boxed in red) like a critic: is it obvious where to look in each phase? Does the narration match the picture? Does the light theme look designed, not like the dark one inverted? For a single frame at full size use `scripts/capture.mjs page.html --shot name:1280:'step=0&phase=2&theme=light'`.
 
-   It exits 1 on any console error, page error or horizontal overflow. Capture every phase of one step in both themes, the last step, and a phone width. Then check, for each PNG: is it obvious where to look in this phase? Does every number agree with the pseudocode panel and the readout? Is all text readable at 1×, phone included? Does the light theme look designed, not like the dark one inverted? Iterate until yes.
+   If `check-ui` prints "UI checks did not run" (no Chrome or Chromium, as in some sandboxes), say so plainly in your answer: the model was checked, the layout was not.
+
+8. **Optional: a comprehension check.** If you can start a subagent, give a fresh one only the full-size screenshots of every phase of one step (no code, no narration source) and ask what happens in each phase and why. Compare its answer with the trace. Wherever it is wrong or vague, the figure is unclear there: fix the narration, the callout or the emphasis, not the subagent's prompt.
 
 ## Deliverable
 
-One standalone HTML file with no external requests, next to its `build.mjs`, `model.mjs` and `view.mjs`. Tell the user how to open it, what each control does, and what `--check` proved.
+One standalone HTML file with no external requests, next to its `build.mjs`, `model.mjs` and `view.mjs`. Tell the user how to open it, what each control does, what `--check` proved, and the result of `check-ui`.
 
 ## Limits
 

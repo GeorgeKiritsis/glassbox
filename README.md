@@ -51,7 +51,8 @@ No API keys and nothing to `npm install`: the kit uses only Node's built-in modu
 2. **Phases.** Each step is split into phases, one per line of pseudocode (pick, forward, backward, update...).
 3. **Check.** `node build.mjs --check` proves the model before anything is drawn: a gradient check for ML, a reference implementation for graphs and caches, an interpreter for pipelines, plus determinism.
 4. **Figure.** `view.mjs` builds the DOM once and `render(state)` sets attributes for any `{ step, phase }`. The kit's player handles play, phase-by-phase stepping, scrubbing, speeds, keyboard, an idle tour, reduced motion, light and dark.
-5. **Verify.** `scripts/capture.mjs` screenshots any step and phase in headless Chrome, at desktop and phone widths, and fails on console errors or horizontal overflow. Claude reads every PNG before it's done.
+5. **Explain.** Every phase has a two-sentence narration (what happens, with the real numbers, and why it is correct), a callout at the computation that decides it (`0.53 − 1 = −0.47` at the output node), changes shown as `old → new`, and a glossary on hover.
+6. **Verify.** `scripts/check-ui.mjs` steps through the figure in headless Chrome, in both themes, on desktop and phone, and fails on overlapping or clipped labels, text under 11 px, contrast under 4.5:1, wrapped readouts, small touch targets, and any number on the page that disagrees with the model. It writes a contact sheet of every frame, with problems boxed in red, and Claude reads it before it's done.
 
 The result is one standalone HTML file, plus the source that built it.
 
@@ -90,10 +91,13 @@ glassbox/
 ├── kit/
 │   ├── figure.mjs        page and card builder, themes, inline() for the page script
 │   ├── player.mjs        time: play, phases, scrubbing, keyboard, tour, URL state
-│   ├── draw.mjs          SVG helpers, colour scales, contours, number formatting
+│   ├── draw.mjs          SVG helpers, narration, callouts, colour scales, contours
 │   └── rng.mjs           seeded random numbers
 ├── references/craft.md   layout, colour, text and motion rules
-├── scripts/capture.mjs   headless Chrome screenshots and page checks
+├── scripts/
+│   ├── check-ui.mjs      every phase, both themes, desktop and phone: layout, contrast, truth
+│   ├── capture.mjs       screenshots of any step and phase
+│   └── cdp.mjs           a small Chrome DevTools client, no dependencies
 ├── examples/             complete figures with their built pages
 └── evals/evals.json      test prompts and what a good answer contains
 ```
