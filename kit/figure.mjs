@@ -82,6 +82,8 @@ body {
   background: var(--ink); color: var(--card); padding: 12px 16px; border-radius: 10px; font-size: 14px; line-height: 1.45;
   box-shadow: 0 10px 30px rgba(0, 0, 0, .18); z-index: 5; transition: opacity .4s, visibility .4s;
 }
+.sw-intro { animation: sw-intro-out .6s ease 5.5s forwards; }
+@keyframes sw-intro-out { to { opacity: 0; visibility: hidden; } }
 .sw-intro b { display: block; margin-bottom: 3px; }
 .sw-touched .sw-intro { opacity: 0; visibility: hidden; pointer-events: none; }
 .sw-callout-plate { fill: var(--card); stroke: var(--accent); stroke-width: 1.3; }
