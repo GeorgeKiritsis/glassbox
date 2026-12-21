@@ -4,21 +4,21 @@ export const THEME_CSS = `
 :root {
   --bg: #f4f2ec; --card: #fbfaf6; --ink: #1d1c19; --muted: #5f5b53; --faint: #b9b4a8;
   --line: #dcd8cd; --grid: #ebe8df; --pos: #d9692b; --neg: #2f6fd0; --mid: #e9e5da;
-  --accent: #0f9d77; --code: #f1eee6; --hl: #fff3c7;
+  --accent: #0f9d77; --code: #f1eee6; --hl: #fff3c7; --c3: #8a55c9; --c4: #a77b0f;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #121315; --card: #1a1b1e; --ink: #ecebe6; --muted: #aaa79f; --faint: #5b5953;
     --line: #2d2e32; --grid: #232428; --pos: #f08a4b; --neg: #5b95ea; --mid: #2a2b2f;
-    --accent: #3cc79b; --code: #202125; --hl: #3a3420;
+    --accent: #3cc79b; --code: #202125; --hl: #3a3420; --c3: #b48ef0; --c4: #d8b04a;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #121315; --card: #1a1b1e; --ink: #ecebe6; --muted: #aaa79f; --faint: #5b5953;
   --line: #2d2e32; --grid: #232428; --pos: #f08a4b; --neg: #5b95ea; --mid: #2a2b2f;
-  --accent: #3cc79b; --code: #202125; --hl: #3a3420;
+  --accent: #3cc79b; --code: #202125; --hl: #3a3420; --c3: #b48ef0; --c4: #d8b04a;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
