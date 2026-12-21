@@ -41,6 +41,28 @@ body {
 .sw-doc { max-width: 74ch; padding: 6px 4px 10px; font-size: 15px; line-height: 1.6; }
 .sw-doc p { margin: 0 0 12px; }
 .sw-doc code { font: 13.5px ui-monospace, "SF Mono", Menlo, monospace; }
+.sw-about { max-width: 860px; }
+.sw-about .sw-lead { font-size: 16px; line-height: 1.6; color: var(--ink); margin: 0 0 20px; max-width: 74ch; }
+.sw-about h3 { font: 600 11.5px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 26px 0 12px; }
+.sw-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 0; }
+.sw-facts div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); }
+.sw-facts dt { font-size: 12.5px; color: var(--muted); margin: 0 0 3px; }
+.sw-facts dd { margin: 0; font: 600 14px/1.35 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); }
+.sw-phases { list-style: none; counter-reset: ph; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sw-phases li { counter-increment: ph; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 2px 12px; align-items: baseline; }
+.sw-phases li::before { content: counter(ph); grid-row: span 2; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 600 12px ui-monospace, Menlo, monospace; background: var(--hl); color: var(--ink); align-self: start; }
+.sw-phases b { font-weight: 600; }
+.sw-phases span { color: var(--muted); font-size: 14.5px; }
+.sw-key { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sw-key li { display: flex; align-items: center; gap: 10px; font-size: 14.5px; }
+.sw-key i { width: 22px; height: 6px; border-radius: 3px; flex: none; }
+.sw-key li.sw-read { align-items: baseline; }
+.sw-key li.sw-read::before { content: ""; width: 6px; height: 6px; margin: 0 8px; border-radius: 50%; background: var(--faint); flex: none; transform: translateY(-2px); }
+.sw-about pre { font: 13px/1.55 ui-monospace, "SF Mono", Menlo, monospace; background: var(--code); border-radius: 10px; padding: 12px 14px; margin: 0 0 10px; overflow-x: auto; }
+.sw-about ul.sw-list { margin: 0; padding-left: 20px; }
+.sw-about ul.sw-list li { margin: 0 0 6px; }
+.sw-note { border-left: 3px solid var(--accent); background: var(--bg); border-radius: 0 10px 10px 0; padding: 10px 14px; margin: 0 0 10px; }
+.sw-note p:last-child { margin-bottom: 0; }
 .sw-checks { margin: 0 0 14px; padding: 0; list-style: none; font: 13.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
 .sw-checks li { padding: 7px 0 7px 24px; border-bottom: 1px solid var(--line); position: relative; }
 .sw-checks li::before { content: "✓"; position: absolute; left: 4px; color: var(--accent); font-weight: 700; }
@@ -210,6 +232,19 @@ const TAB_SCRIPT = `(() => {
   if (want && tabs.some((t) => t.dataset.tab === want)) show(want);
 })();`;
 
+function aboutTab(caption, about, legend) {
+  if (typeof about === "string") return `<p>${caption}</p>\n    ${about}`;
+  const { lead, facts = [], phases = [], read = [], sections = [], proof } = about;
+  const parts = [`<div class="sw-about"><p class="sw-lead">${lead || caption}</p>`];
+  if (facts.length) parts.push(`<h3>At a glance</h3><dl class="sw-facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>`);
+  if (phases.length) parts.push(`<h3>One step, phase by phase</h3><ol class="sw-phases">${phases.map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join("")}</ol>`);
+  if (legend.length || read.length) parts.push(`<h3>How to read the picture</h3><ul class="sw-key">${legend.map((l) => `<li><i style="background:${l.color}"></i>${esc(l.label)}</li>`).join("")}${read.map((r) => `<li class="sw-read">${r}</li>`).join("")}</ul>`);
+  for (const sec of sections) parts.push(`<h3>${esc(sec.title)}</h3>${sec.note ? `<div class="sw-note">${sec.html}</div>` : sec.html}`);
+  if (proof) parts.push(`<h3>What the check proves</h3><div class="sw-note">${proof}</div>`);
+  parts.push("</div>");
+  return parts.join("\n    ");
+}
+
 export function page({ title, fig, heading, hint, hintTouch = "tap play to start, the arrows to step, drag to scrub", intro, legend = [], caption = "", about = "", checks = [], body, css = "", script, speeds }) {
   const tabs = [["animation", "Animation"], ["about", "About"], ...(checks.length ? [["checks", "Checks"]] : [])];
   return `<!doctype html>
@@ -236,8 +271,7 @@ export function page({ title, fig, heading, hint, hintTouch = "tap play to start
     <div class="sw-legend">${legend.map((l) => `<span><i style="background:${l.color}"></i>${esc(l.label)}</span>`).join("")}</div>
   </div>
   <div class="sw-tab sw-doc" id="sw-tab-about" role="tabpanel" aria-labelledby="sw-tabbtn-about" hidden>
-    <p>${caption}</p>
-    ${about}
+    ${aboutTab(caption, about, legend)}
   </div>
   ${checks.length ? `<div class="sw-tab sw-doc" id="sw-tab-checks" role="tabpanel" aria-labelledby="sw-tabbtn-checks" hidden>
     <p>Before this page was built, <code>build.mjs --check</code> tested the model that drives it. The build refuses to write the page if any of these fail.</p>
