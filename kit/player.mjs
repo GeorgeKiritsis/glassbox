@@ -1,6 +1,7 @@
 export function createPlayer({ root, steps, phases, speeds, render, tour }) {
   let total = steps * phases;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const narrowQuery = matchMedia("(max-width: 820px)");
   const q = (s) => root.querySelector(s);
   const playBtn = q('[data-act="play"]');
   const scrub = q('[data-act="scrub"]');
@@ -39,7 +40,7 @@ export function createPlayer({ root, steps, phases, speeds, render, tour }) {
       enteredAt = detail && !reduce ? now : -Infinity;
     }
     const frac = Math.min(1, (now - enteredAt) / Math.min(650, 700 / speeds[speed].rate));
-    return { step: Math.floor(k / phases), phase: detail ? k % phases : phases - 1, frac: detail ? frac : 1, detail };
+    return { step: Math.floor(k / phases), phase: detail ? k % phases : phases - 1, frac: detail ? frac : 1, detail, narrow: narrowQuery.matches };
   }
 
   function paint(now = performance.now()) {
@@ -175,6 +176,7 @@ export function createPlayer({ root, steps, phases, speeds, render, tour }) {
   addEventListener("resize", () => {
     shownKey = -1;
     paint();
+    wake();
   });
   paint();
   wake();
