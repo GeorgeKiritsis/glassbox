@@ -45,6 +45,28 @@ body {
 .sw-doc { max-width: 74ch; padding: 6px 4px 10px; font-size: 15px; line-height: 1.6; }
 .sw-doc p { margin: 0 0 12px; }
 .sw-doc code { font: 13.5px ui-monospace, "SF Mono", Menlo, monospace; }
+.sw-about { max-width: 860px; }
+.sw-about .sw-lead { font-size: 16px; line-height: 1.6; color: var(--ink); margin: 0 0 20px; max-width: 74ch; }
+.sw-about h3 { font: 600 11.5px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 26px 0 12px; }
+.sw-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 0; }
+.sw-facts div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); }
+.sw-facts dt { font-size: 12.5px; color: var(--muted); margin: 0 0 3px; }
+.sw-facts dd { margin: 0; font: 600 14px/1.35 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); }
+.sw-phases { list-style: none; counter-reset: ph; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sw-phases li { counter-increment: ph; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 2px 12px; align-items: baseline; }
+.sw-phases li::before { content: counter(ph); grid-row: span 2; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 600 12px ui-monospace, Menlo, monospace; background: var(--hl); color: var(--ink); align-self: start; }
+.sw-phases b { font-weight: 600; }
+.sw-phases span { color: var(--muted); font-size: 14.5px; }
+.sw-key { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sw-key li { display: flex; align-items: center; gap: 10px; font-size: 14.5px; }
+.sw-key i { width: 22px; height: 6px; border-radius: 3px; flex: none; }
+.sw-key li.sw-read { align-items: baseline; }
+.sw-key li.sw-read::before { content: ""; width: 6px; height: 6px; margin: 0 8px; border-radius: 50%; background: var(--faint); flex: none; transform: translateY(-2px); }
+.sw-about pre { font: 13px/1.55 ui-monospace, "SF Mono", Menlo, monospace; background: var(--code); border-radius: 10px; padding: 12px 14px; margin: 0 0 10px; overflow-x: auto; }
+.sw-about ul.sw-list { margin: 0; padding-left: 20px; }
+.sw-about ul.sw-list li { margin: 0 0 6px; }
+.sw-note { border-left: 3px solid var(--accent); background: var(--bg); border-radius: 0 10px 10px 0; padding: 10px 14px; margin: 0 0 10px; }
+.sw-note p:last-child { margin-bottom: 0; }
 .sw-checks { margin: 0 0 14px; padding: 0; list-style: none; font: 13.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
 .sw-checks li { padding: 7px 0 7px 24px; border-bottom: 1px solid var(--line); position: relative; }
 .sw-checks li::before { content: "✓"; position: absolute; left: 4px; color: var(--accent); font-weight: 700; }
@@ -225,8 +247,22 @@ svg { display: block; width: 100%; height: auto; }
     <div class="sw-legend"><span><i style="background:var(--accent)"></i>the stage and value in use · a forwarding path</span><span><i style="background:var(--pos)"></i>stalled: held in place for a cycle</span><span><i style="background:var(--faint)"></i>pipeline registers between stages</span></div>
   </div>
   <div class="sw-tab sw-doc" id="sw-tab-about" role="tabpanel" aria-labelledby="sw-tabbtn-about" hidden>
-    <p>A classic five-stage in-order pipeline (IF fetch, ID decode and read registers, EX ALU, MEM data memory, WB write back) runs 7 RISC-V instructions: <code>lw x1, 0(x10)</code>, <code>add x2, x1, x1</code>, <code>sub x3, x2, x11</code>, <code>add x4, x3, x2</code>, <code>sw x4, 4(x10)</code>, <code>lw x5, 4(x10)</code>, <code>or x6, x4, x11</code>, with x10 = 0x100, x11 = 3 and the word 5 at 0x100. There are no branches. The register file is written in the first half of a cycle and read in the second. With forwarding on, the forwarding unit feeds the ALU from the EX/MEM or MEM/WB pipeline register, and the hazard unit stalls only when an instruction uses a load's result right after the load. With forwarding off, ID stalls until every source has been written back. <code>build.mjs --check</code> runs both modes against an ISA-level interpreter (one instruction at a time, no pipeline) and compares every register, every memory word and every operand the ALU used; it predicts the cycle count from the dependences alone and compares it with the simulation; and it checks that no operand was forwarded before its producer had it or read from the register file before it was written.</p>
-    <p>Why one stall even with forwarding: a load's value comes out of data memory at the end of MEM, but the next instruction needs it at the start of its EX, which is the same cycle. No wire can send a value back in time, so the hazard unit holds that instruction for one cycle and the value then reaches it from MEM/WB. A compiler avoids the stall by scheduling an independent instruction between the load and its use.</p><p>Without forwarding, a dependent instruction must wait in ID until its producer reaches WB, so an adjacent dependence costs two stalls and a dependence one instruction apart costs one. That is where the 8 stalls and the CPI of 2.71 come from, against 1.71 with forwarding.</p>
+    <div class="sw-about"><p class="sw-lead">A classic five-stage in-order pipeline runs 7 RISC-V instructions, one clock cycle at a time. The program has one load-use hazard and four instructions that need a value forwarded; switch forwarding off to see the stalls it saves.</p>
+    <h3>At a glance</h3><dl class="sw-facts"><div><dt>pipeline</dt><dd>5 stages, in order</dd></div><div><dt>program</dt><dd>7 RISC-V instructions</dd></div><div><dt>inputs</dt><dd>x10 = 0x100, x11 = 3, [0x100] = 5</dd></div><div><dt>forwarding on</dt><dd>12 cycles · 1 stall</dd></div><div><dt>forwarding off</dt><dd>19 cycles · 8 stalls</dd></div><div><dt>ideal</dt><dd>5 + 7 − 1 = 11 cycles</dd></div></dl>
+    <h3>One step, phase by phase</h3><ol class="sw-phases"><li><b>Hazard unit</b><span>Looks at the instruction in ID. If a value it needs will not be ready in time, it holds IF and ID for a cycle and sends a bubble into EX.</span></li><li><b>Forwarding unit</b><span>Picks each ALU input for the instruction in EX: the newest value from EX/MEM, then MEM/WB, otherwise what ID read from the register file.</span></li><li><b>Every stage works, clock edge</b><span>WB writes a register, MEM reads or writes memory, EX computes, ID reads registers, IF fetches. Then each pipeline register captures its stage's output.</span></li></ol>
+    <h3>How to read the picture</h3><ul class="sw-key"><li><i style="background:var(--accent)"></i>the stage and value in use · a forwarding path</li><li><i style="background:var(--pos)"></i>stalled: held in place for a cycle</li><li><i style="background:var(--faint)"></i>pipeline registers between stages</li><li class="sw-read">Each box is a stage with the instruction it holds this cycle; grey bars between them are the pipeline registers.</li><li class="sw-read">The diagram below fills one column per cycle: a row is an instruction, an orange cell a cycle it spent held in place.</li></ul>
+    <h3>The program</h3><pre> 1  lw x1, 0(x10)
+ 2  add x2, x1, x1
+ 3  sub x3, x2, x11
+ 4  add x4, x3, x2
+ 5  sw x4, 4(x10)
+ 6  lw x5, 4(x10)
+ 7  or x6, x4, x11</pre><p>The register file is written in the first half of a cycle and read in the second, so a value written in WB can be read in ID in the same cycle.</p>
+    <h3>Why one stall even with forwarding</h3><div class="sw-note"><p>A load's value comes out of data memory at the end of MEM, but the next instruction needs it at the start of its EX, which is the same cycle. No wire can send a value back in time, so the hazard unit holds that instruction for one cycle and the value then reaches it from MEM/WB. A compiler avoids the stall by putting an independent instruction between the load and its use.</p></div>
+    <h3>Without forwarding</h3><p>A dependent instruction must wait in ID until its producer reaches WB: an adjacent dependence costs two stalls, a dependence one instruction apart costs one. That is where the 8 stalls come from: CPI 2.71 against 1.71 with forwarding.</p>
+    <h3>What is left out</h3><ul class="sw-list"><li>Branches and jumps, so there are no control hazards.</li><li>Caches and memory latency: every memory access takes one cycle.</li><li>Only lw, sw, add, sub and or are implemented.</li></ul>
+    <h3>What the check proves</h3><div class="sw-note"><p><code>build.mjs --check</code> runs both modes against an ISA-level interpreter that executes one instruction at a time with no pipeline, and compares every register, every memory word and every operand the ALU used. It predicts the cycle count from the dependences alone (5 + n − 1 + stalls) and compares it with the simulation, and it checks that no operand was forwarded before its producer had it, or read from the register file before it was written.</p></div>
+    </div>
   </div>
   <div class="sw-tab sw-doc" id="sw-tab-checks" role="tabpanel" aria-labelledby="sw-tabbtn-checks" hidden>
     <p>Before this page was built, <code>build.mjs --check</code> tested the model that drives it. The build refuses to write the page if any of these fail.</p>

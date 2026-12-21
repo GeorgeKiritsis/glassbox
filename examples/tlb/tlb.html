@@ -45,6 +45,28 @@ body {
 .sw-doc { max-width: 74ch; padding: 6px 4px 10px; font-size: 15px; line-height: 1.6; }
 .sw-doc p { margin: 0 0 12px; }
 .sw-doc code { font: 13.5px ui-monospace, "SF Mono", Menlo, monospace; }
+.sw-about { max-width: 860px; }
+.sw-about .sw-lead { font-size: 16px; line-height: 1.6; color: var(--ink); margin: 0 0 20px; max-width: 74ch; }
+.sw-about h3 { font: 600 11.5px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 26px 0 12px; }
+.sw-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 0; }
+.sw-facts div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); }
+.sw-facts dt { font-size: 12.5px; color: var(--muted); margin: 0 0 3px; }
+.sw-facts dd { margin: 0; font: 600 14px/1.35 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); }
+.sw-phases { list-style: none; counter-reset: ph; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sw-phases li { counter-increment: ph; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 2px 12px; align-items: baseline; }
+.sw-phases li::before { content: counter(ph); grid-row: span 2; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 600 12px ui-monospace, Menlo, monospace; background: var(--hl); color: var(--ink); align-self: start; }
+.sw-phases b { font-weight: 600; }
+.sw-phases span { color: var(--muted); font-size: 14.5px; }
+.sw-key { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sw-key li { display: flex; align-items: center; gap: 10px; font-size: 14.5px; }
+.sw-key i { width: 22px; height: 6px; border-radius: 3px; flex: none; }
+.sw-key li.sw-read { align-items: baseline; }
+.sw-key li.sw-read::before { content: ""; width: 6px; height: 6px; margin: 0 8px; border-radius: 50%; background: var(--faint); flex: none; transform: translateY(-2px); }
+.sw-about pre { font: 13px/1.55 ui-monospace, "SF Mono", Menlo, monospace; background: var(--code); border-radius: 10px; padding: 12px 14px; margin: 0 0 10px; overflow-x: auto; }
+.sw-about ul.sw-list { margin: 0; padding-left: 20px; }
+.sw-about ul.sw-list li { margin: 0 0 6px; }
+.sw-note { border-left: 3px solid var(--accent); background: var(--bg); border-radius: 0 10px 10px 0; padding: 10px 14px; margin: 0 0 10px; }
+.sw-note p:last-child { margin-bottom: 0; }
 .sw-checks { margin: 0 0 14px; padding: 0; list-style: none; font: 13.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
 .sw-checks li { padding: 7px 0 7px 24px; border-bottom: 1px solid var(--line); position: relative; }
 .sw-checks li::before { content: "✓"; position: absolute; left: 4px; color: var(--accent); font-weight: 700; }
@@ -236,8 +258,27 @@ body {
     <div class="sw-legend"><span><i style="background:var(--pos)"></i>page and frame numbers · a miss · a page fault</span><span><i style="background:var(--neg)"></i>offset bits, copied unchanged</span><span><i style="background:var(--accent)"></i>the entry in use · a hit</span></div>
   </div>
   <div class="sw-tab sw-doc" id="sw-tab-about" role="tabpanel" aria-labelledby="sw-tabbtn-about" hidden>
-    <p>A 16-bit virtual address space with 4 KiB pages: a 4-bit virtual page number (vpn) and a 12-bit offset, so a single-level page table of 16 entries. Physical memory has 8 frames of 4 KiB (3-bit frame numbers, 15-bit physical addresses); frame 0 belongs to the kernel. A fully associative TLB of 4 entries with LRU replacement sits in front of the page table. The 12 accesses touch code, an array that crosses a page boundary, the stack and a heap page that is not in memory yet. On a page fault the OS is modelled in one step: it takes the lowest free frame, loads the page into it, marks the entry valid and the access retries; disk time, dirty bits and permission bits are left out. <code>build.mjs --check</code> recomputes every physical address straight from the page table without the TLB, replays the TLB on an independent LRU list and compares every hit, miss and the TLB contents after each access, and checks that every TLB entry agrees with the page table.</p>
-    <p>Why the offset never changes: pages and frames are the same size and aligned, so byte n of a page is byte n of whatever frame holds it. Only the page number is looked up, which is why a 4-entry TLB can cover 16 KiB of memory at once.</p><p>Real TLBs are larger (64 to a few thousand entries) and real page tables have several levels, but the steps are the ones shown here: split, look up, walk on a miss, join. The misses at accesses 9 and 11 happen only because the TLB is full, not because the pages are new.</p>
+    <div class="sw-about"><p class="sw-lead">Twelve virtual addresses are translated to physical ones through a 4-entry TLB in front of a single-level page table. The accesses have locality, so most pages are reused soon; one of them lands on a heap page that is not in memory and causes a page fault.</p>
+    <h3>At a glance</h3><dl class="sw-facts"><div><dt>virtual address</dt><dd>16 bits</dd></div><div><dt>page size</dt><dd>4 KiB · 12-bit offset</dd></div><div><dt>page table</dt><dd>16 entries, one level</dd></div><div><dt>physical memory</dt><dd>8 frames · 15-bit addresses</dd></div><div><dt>TLB</dt><dd>4 entries · fully associative · LRU</dd></div><div><dt>result</dt><dd>5 hits · 7 misses · 1 fault</dd></div></dl>
+    <h3>One step, phase by phase</h3><ol class="sw-phases"><li><b>Split</b><span>The top 4 bits of the virtual address are the page number (vpn), the low 12 bits the offset inside the page.</span></li><li><b>Look up the TLB</b><span>Compare the vpn with every valid TLB entry at once. A match is a hit and gives the frame number straight away.</span></li><li><b>Walk the page table, or fault</b><span>On a miss, read the page table entry for the vpn. If it is valid, copy it into the TLB, replacing the least recently used entry. If not, it is a page fault: the OS loads the page into a free frame first.</span></li><li><b>Form the physical address</b><span>Put the frame number in front of the unchanged offset.</span></li></ol>
+    <h3>How to read the picture</h3><ul class="sw-key"><li><i style="background:var(--pos)"></i>page and frame numbers · a miss · a page fault</li><li><i style="background:var(--neg)"></i>offset bits, copied unchanged</li><li><i style="background:var(--accent)"></i>the entry in use · a hit</li><li class="sw-read">The address panel shows the bits: the page number changes in translation, the offset is copied across.</li><li class="sw-read">The access list on the right marks each access hit, miss or fault once it has been looked up.</li></ul>
+    <h3>The accesses</h3><pre> 1  0x1A40  code     miss
+ 2  0x4008  a[2]     miss
+ 3  0x400C  a[3]     hit
+ 4  0xF7F0  stack    miss
+ 5  0x1A44  code     hit
+ 6  0x4FFC  a[1023]  hit
+ 7  0x5000  a[1024]  miss
+ 8  0x7010  heap     page fault
+ 9  0xF7EC  stack    miss
+10  0x5008  a[1026]  hit
+11  0x1A48  code     miss
+12  0x7014  heap     hit</pre><p>Page 0x1 holds code, 0x4 and 0x5 the array a, 0x7 the heap (on disk at first) and 0xF the stack. Frame 0 belongs to the kernel.</p>
+    <h3>Why the offset never changes</h3><div class="sw-note"><p>Pages and frames are the same size and aligned, so byte n of a page is byte n of whatever frame holds it. Only the page number is looked up, which is why 4 TLB entries cover 16 KiB of memory at once.</p></div>
+    <h3>Locality, and when it runs out</h3><p>Accesses 3, 5, 6, 10 and 12 hit because they reuse a page used shortly before. Accesses 9 and 11 miss only because the TLB is full: their pages were translated earlier and evicted, not new.</p>
+    <h3>What is left out</h3><ul class="sw-list"><li>Real TLBs hold 64 to a few thousand entries, and real page tables have several levels.</li><li>The OS handles a page fault in one step: no disk time, no eviction from physical memory.</li><li>No dirty, accessed or permission bits, and a single process.</li></ul>
+    <h3>What the check proves</h3><div class="sw-note"><p><code>build.mjs --check</code> recomputes every physical address straight from the page table without the TLB, using division instead of bit masks. It replays the TLB on an independent LRU list (move to the back on use, evict the front) and compares every hit and miss and the TLB contents after each access, and it checks that every TLB entry agrees with the page table and that there is one fault per page touched that was not in memory.</p></div>
+    </div>
   </div>
   <div class="sw-tab sw-doc" id="sw-tab-checks" role="tabpanel" aria-labelledby="sw-tabbtn-checks" hidden>
     <p>Before this page was built, <code>build.mjs --check</code> tested the model that drives it. The build refuses to write the page if any of these fail.</p>
