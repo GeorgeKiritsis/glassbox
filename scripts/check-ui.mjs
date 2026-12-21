@@ -340,6 +340,20 @@ try {
         await page.evaluate("document.getElementById('__ui_marks')?.remove()");
         done.push({ name, problems, png });
       }
+      const tabNames = await page.evaluate(`[...document.querySelectorAll('.sw-tabs [role="tab"]')].map((t) => t.dataset.tab).filter((t) => t !== "animation")`);
+      for (const tab of tabNames) {
+        await page.evaluate(`document.querySelector('.sw-tabs [data-tab="${tab}"]').click()`);
+        await page.fitHeight();
+        await sleep(30);
+        const m = await page.evaluate(`(${measure})(${JSON.stringify({ minFont: phone ? 10 : 11, phone })})`);
+        const shot = decodePng(await page.screenshot());
+        const problems = [...m.problems, ...contrastProblems(shot, m.texts)];
+        await page.evaluate(`(${OVERLAY})(${JSON.stringify(problems.flatMap((p) => p.rects))})`);
+        const card = await page.evaluate("(() => { const r = document.querySelector('main').getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height }; })()");
+        const png = await page.screenshot({ ...card, scale: (phone ? 220 : 480) / card.width });
+        await page.evaluate("document.getElementById('__ui_marks')?.remove()");
+        done.push({ name: `${tab} tab`, problems, png });
+      }
       const errs = page.errors.map((msg) => ({ kind: "errors", msg, rects: [] }));
       if (errs.length) done[0].problems.push(...errs);
       await page.close();

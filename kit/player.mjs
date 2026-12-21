@@ -141,6 +141,8 @@ export function createPlayer({ root, steps, phases, speeds, render, tour }) {
 
   document.addEventListener("keydown", (e) => {
     if (e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest?.('[role="tablist"]') || (e.key === " " && e.target.closest?.("button, a"))) return;
+    if (root.querySelector("#sw-tab-animation")?.hidden) return;
     if (e.key === " ") toggle();
     else if (e.key === "ArrowRight") stepBy(e.shiftKey ? phases : 1);
     else if (e.key === "ArrowLeft") stepBy(e.shiftKey ? -phases : -1);
