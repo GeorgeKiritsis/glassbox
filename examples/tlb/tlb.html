@@ -1,0 +1,1101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TLB and page table</title>
+<style>
+:root {
+  --bg: #f4f2ec; --card: #fbfaf6; --ink: #1d1c19; --muted: #5f5b53; --faint: #b9b4a8;
+  --line: #dcd8cd; --grid: #ebe8df; --pos: #d9692b; --neg: #2f6fd0; --mid: #e9e5da;
+  --accent: #0f9d77; --code: #f1eee6; --hl: #fff3c7;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121315; --card: #1a1b1e; --ink: #ecebe6; --muted: #aaa79f; --faint: #5b5953;
+    --line: #2d2e32; --grid: #232428; --pos: #f08a4b; --neg: #5b95ea; --mid: #2a2b2f;
+    --accent: #3cc79b; --code: #202125; --hl: #3a3420;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121315; --card: #1a1b1e; --ink: #ecebe6; --muted: #aaa79f; --faint: #5b5953;
+  --line: #2d2e32; --grid: #232428; --pos: #f08a4b; --neg: #5b95ea; --mid: #2a2b2f;
+  --accent: #3cc79b; --code: #202125; --hl: #3a3420;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body {
+  font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  padding: 40px 16px 56px; overflow-x: hidden;
+}
+.sw-wrap { max-width: 1080px; margin: 0 auto; }
+.sw-card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  padding: 18px 22px 14px; position: relative;
+}
+.sw-head, .sw-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.sw-head { margin-bottom: 14px; align-items: center; }
+.sw-tabs { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; margin-right: auto; margin-left: 10px; }
+.sw-tabs [role="tab"] { display: inline-flex; align-items: center; gap: 6px; font: 600 12.5px/1 ui-sans-serif, system-ui, -apple-system, sans-serif; color: var(--muted); background: transparent; border: 0; border-radius: 6px; height: 28px; padding: 0 11px 0 9px; cursor: pointer; }
+.sw-tabs [role="tab"][aria-selected="true"] { background: var(--ink); color: var(--card); }
+.sw-tabs [role="tab"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sw-doc { max-width: 74ch; padding: 6px 4px 10px; font-size: 15px; line-height: 1.6; }
+.sw-doc p { margin: 0 0 12px; }
+.sw-doc code { font: 13.5px ui-monospace, "SF Mono", Menlo, monospace; }
+.sw-checks { margin: 0 0 14px; padding: 0; list-style: none; font: 13.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+.sw-checks li { padding: 7px 0 7px 24px; border-bottom: 1px solid var(--line); position: relative; }
+.sw-checks li::before { content: "✓"; position: absolute; left: 4px; color: var(--accent); font-weight: 700; }
+.sw-muted { color: var(--muted); }
+.sw-fig { font: 600 12px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sw-title { font-size: 15px; font-weight: 600; text-align: right; }
+.sw-foot { margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+.sw-readout { font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.sw-hint kbd { font: 11px ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--ink); }
+.sw-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 2px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.sw-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.sw-legend i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; }
+.sw-caption { margin: 4px 4px 0; font-size: 13.5px; color: var(--muted); max-width: 78ch; }
+.sw-controls { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.sw-controls button {
+  font: 600 12px/1 ui-monospace, Menlo, monospace; color: var(--ink); background: transparent;
+  border: 1px solid var(--line); border-radius: 7px; height: 30px; min-width: 30px; padding: 0 9px; cursor: pointer;
+}
+.sw-controls button:hover { border-color: var(--faint); }
+.sw-controls button[aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.sw-controls input[type=range] { flex: 1; min-width: 60px; accent-color: var(--accent); }
+.sw-speeds { display: inline-flex; gap: 4px; }
+.sw-icon { display: inline-grid; place-items: center; padding: 0 !important; width: 34px; }
+.sw-icon svg, .sw-tabs svg { width: 16px; height: 16px; display: block; }
+.sw-icon .i-pause, .sw-icon[data-playing="true"] .i-play { display: none; }
+.sw-icon[data-playing="true"] .i-pause { display: block; }
+.sw-tools { display: inline-flex; align-items: center; gap: 14px; margin-left: auto; }
+.sw-switch {
+  position: relative; width: 52px; height: 28px; flex: none; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--code); cursor: pointer; padding: 0;
+}
+.sw-switch:focus-visible, .sw-icon:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sw-knob {
+  position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: var(--card);
+  border: 1px solid var(--line); display: grid; place-items: center; color: var(--ink); transition: transform .25s ease;
+}
+.sw-knob svg { width: 14px; height: 14px; display: block; }
+.sw-switch[aria-checked="true"] .sw-knob { transform: translateX(24px); }
+.sw-switch .i-moon, .sw-switch[aria-checked="true"] .i-sun { display: none; }
+.sw-switch[aria-checked="true"] .i-moon { display: block; }
+.sw-controls input[type=range] { height: 28px; }
+.sw-panel { border: 1px solid var(--line); border-radius: 10px; position: relative; min-width: 0; }
+.sw-plabel { position: absolute; top: 9px; left: 12px; font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); z-index: 1; }
+.sw-say { margin: 0; padding: 10px 14px 12px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; min-height: 5.2em; }
+.sw-what { color: var(--ink); }
+.sw-why { display: block; margin-top: 3px; color: var(--muted); }
+.sw-term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline: none; }
+.sw-term:hover::after, .sw-term:focus::after {
+  content: attr(data-def); position: absolute; left: 0; top: calc(100% + 6px); width: max-content; max-width: min(280px, 70vw);
+  background: var(--ink); color: var(--card); font-size: 12.5px; line-height: 1.4; padding: 7px 9px; border-radius: 7px; z-index: 10; white-space: normal;
+}
+.sw-changed { animation: sw-flash 1.4s ease-out; border-radius: 4px; }
+@keyframes sw-flash { 0%, 35% { background: var(--hl); } 100% { background: transparent; } }
+.sw-intro {
+  position: absolute; left: 50%; top: 64px; transform: translateX(-50%); width: min(520px, calc(100% - 32px));
+  background: var(--ink); color: var(--card); padding: 12px 16px; border-radius: 10px; font-size: 14px; line-height: 1.45;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .18); z-index: 5; transition: opacity .4s, visibility .4s;
+}
+.sw-intro { animation: sw-intro-out .6s ease 5.5s forwards; }
+@keyframes sw-intro-out { to { opacity: 0; visibility: hidden; } }
+.sw-intro b { display: block; margin-bottom: 3px; }
+.sw-touched .sw-intro { opacity: 0; visibility: hidden; pointer-events: none; }
+.sw-callout-plate { fill: var(--card); stroke: var(--accent); stroke-width: 1.3; }
+.sw-callout-text { font: 600 12.5px ui-monospace, "SF Mono", Menlo, monospace; fill: var(--ink); }
+.ink-dark { fill: #1d1c19; } .ink-light { fill: #faf9f5; }
+[data-nowrap] { white-space: nowrap; }
+.sw-hint-touch { display: none; }
+@media (hover: none), (max-width: 640px) { .sw-hint-keys { display: none; } .sw-hint-touch { display: inline; } }
+@media (max-width: 640px) {
+  body { padding: 16px 16px 40px; }
+  .sw-card { padding: 14px 12px 12px; }
+  .sw-head, .sw-foot { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .sw-title, .sw-readout { text-align: left; }
+  .sw-head { align-items: flex-start; }
+  .sw-tabs { margin-left: 0; order: 3; }
+  .sw-head { position: relative; }
+  .sw-tools { margin-left: 0; }
+  .sw-switch { position: absolute; top: -2px; right: 0; }
+  .sw-title { padding-right: 60px; }
+  .sw-icon { width: 36px; }
+  .sw-controls { flex-wrap: wrap; gap: 6px; }
+  .sw-controls button { padding: 0 7px; height: 32px; min-width: 32px; }
+  .sw-controls input[type=range] { order: 9; flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.vm { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 0.85fr); grid-template-areas: "addr pt list" "tlb pt list" "code code code"; gap: 14px; }
+.addr-panel { grid-area: addr; padding: 34px 16px 16px; } .tlb-panel { grid-area: tlb; padding-top: 34px; } .pt-panel { grid-area: pt; padding: 34px 12px 12px; } .list-panel { grid-area: list; padding-top: 34px; } .code-panel { grid-area: code; }
+.access { font: 600 14px ui-monospace, "SF Mono", Menlo, monospace; margin-bottom: 12px; }
+.arow { display: grid; grid-template-columns: 8.5ch minmax(0, 1fr); align-items: center; gap: 8px; margin-top: 8px; }
+.alabel { font: 600 11.5px ui-monospace, Menlo, monospace; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.addr { display: flex; gap: 6px; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+.field { display: grid; justify-items: center; gap: 4px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); transition: background .25s, border-color .25s; }
+.field .bits { font-size: 19px; font-weight: 700; letter-spacing: .1em; min-height: 1.3em; }
+.field .name { font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.field .val { font-size: 13px; min-height: 1.3em; }
+.f-vpn, .f-pfn { flex: 1.6; background: color-mix(in srgb, var(--pos) 13%, var(--card)); }
+.f-off { flex: 4; background: color-mix(in srgb, var(--neg) 12%, var(--card)); }
+.f-pfn.wait { background: var(--card); border-style: dashed; }
+.field.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+#tlb { width: calc(100% - 24px); margin: 6px 12px 12px; border-collapse: collapse; font: 12.5px/1.2 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+#tlb th, #tlb td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+#tlb thead th { color: var(--muted); font-weight: 600; }
+#tlb tbody th { color: var(--muted); font-weight: 600; }
+#tlb td.vpn { font-weight: 700; }
+#tlb td.lru { color: var(--muted); }
+#tlb tr.match { background: color-mix(in srgb, var(--accent) 18%, var(--card)); }
+#tlb tr.nomatch td.vpn { color: var(--muted); }
+#tlb tr.fill { background: var(--hl); }
+#pt { width: 100%; border-collapse: collapse; font: 12px/1.1 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+#pt th, #pt td { text-align: left; padding: 3.5px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+#pt thead th { color: var(--muted); font-weight: 600; }
+#pt td.use { color: var(--muted); }
+#pt tr.none td, #pt tr.none th { color: var(--muted); }
+#pt tr.walk { background: color-mix(in srgb, var(--accent) 18%, var(--card)); }
+#pt tr.fault { background: color-mix(in srgb, var(--pos) 22%, var(--card)); }
+#pt tr.walk th, #pt tr.fault th, #pt tr.walk td, #pt tr.fault td { color: var(--ink); }
+.free { margin: 10px 2px 0; font: 12px ui-monospace, Menlo, monospace; color: var(--muted); }
+.free b { color: var(--ink); }
+#list { list-style: none; margin: 0; padding: 0 8px 10px; font: 12.5px/1.2 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+#list li { display: grid; grid-template-columns: 6.5ch 1fr 5ch; gap: 8px; padding: 5px 8px; border-radius: 6px; }
+#list .nm { color: var(--muted); }
+#list li.now { background: var(--hl); }
+#list .hm { border-radius: 4px; text-align: center; font-weight: 700; }
+#list li.hit .hm { background: color-mix(in srgb, var(--accent) 22%, var(--card)); }
+#list li.miss .hm { background: color-mix(in srgb, var(--pos) 24%, var(--card)); }
+#list li.fault .hm { background: color-mix(in srgb, var(--pos) 24%, var(--card)); box-shadow: inset 0 0 0 1.5px var(--pos); }
+.code-panel #code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
+.row.on { background: var(--hl); }
+.row.on .v { color: var(--ink); }
+.row code { font: inherit; white-space: pre; }
+.row .v { color: var(--muted); font-size: 12px; white-space: nowrap; }
+@media (max-width: 820px) {
+  .vm { grid-template-columns: minmax(0, 1fr); grid-template-areas: "addr" "tlb" "pt" "list" "code"; }
+  .arow { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .field { padding: 6px; } .field .bits { font-size: 14px; letter-spacing: .04em; }
+  #tlb { width: calc(100% - 12px); margin: 4px 6px 10px; }
+  #tlb th, #tlb td { padding: 7px 5px; }
+  .row { flex-direction: column; gap: 0; }
+  .row code { white-space: pre-wrap; }
+  .row .v { white-space: normal; }
+}
+</style>
+</head>
+<body>
+<main class="sw-wrap">
+<figure class="sw-card" style="margin:0">
+  <div class="sw-head">
+    <span class="sw-fig">Fig 11</span>
+    <span class="sw-tabs" role="tablist" aria-label="Views"><button role="tab" id="sw-tabbtn-animation" data-tab="animation" aria-controls="sw-tab-animation" aria-selected="true" tabindex="0"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.8v6.4a.6.6 0 0 0 .9.5l5-3.2a.6.6 0 0 0 0-1l-5-3.2a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>Animation</button><button role="tab" id="sw-tabbtn-about" data-tab="about" aria-controls="sw-tab-about" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.3" fill="currentColor"/></svg>About</button><button role="tab" id="sw-tabbtn-checks" data-tab="checks" aria-controls="sw-tab-checks" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.2 12.3l2.6 2.6 5-5.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Checks</button></span>
+    <span class="sw-tools"><span class="sw-title">Address translation through a TLB, one access at a time</span><button class="sw-switch" data-act="theme" role="switch" aria-checked="false" aria-label="Dark mode"><span class="sw-knob"><span class="i-sun"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span class="i-moon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z" fill="currentColor"/></svg></span></span></button></span>
+  </div>
+  <div class="sw-tab" id="sw-tab-animation" role="tabpanel" aria-labelledby="sw-tabbtn-animation">
+    <div class="sw-intro" role="note"><b>Twelve virtual addresses become physical ones.</b>Each access splits off its page number, looks it up in a 4-entry TLB, walks the page table on a miss, and joins the frame number to the offset. Watch the heap page fault.</div>
+    <div class="vm">
+  <div class="sw-panel addr-panel"><span class="sw-plabel">address</span>
+    <div class="access" id="access"></div>
+    <div class="arow"><span class="alabel">virtual</span><div id="va" class="addr">
+      <div class="field f-vpn"><span class="bits"></span><span class="name">vpn</span><span class="val"></span></div>
+      <div class="field f-off"><span class="bits"></span><span class="name">offset</span><span class="val"></span></div>
+    </div></div>
+    <div class="arow"><span class="alabel">physical</span><div id="pa" class="addr">
+      <div class="field f-pfn"><span class="bits"></span><span class="name">pfn</span><span class="val"></span></div>
+      <div class="field f-off"><span class="bits"></span><span class="name">offset</span><span class="val"></span></div>
+    </div></div>
+  </div>
+  <div class="sw-panel tlb-panel"><span class="sw-plabel">TLB · 4 entries · LRU</span>
+    <table id="tlb"><thead><tr><th></th><th>valid</th><th>vpn</th><th>pfn</th><th>last use</th></tr></thead><tbody></tbody></table>
+    <p class="sw-say" id="say" aria-live="polite"></p>
+  </div>
+  <div class="sw-panel pt-panel"><span class="sw-plabel">page table · 16 entries</span>
+    <table id="pt"><thead><tr><th>vpn</th><th>valid</th><th>pfn</th><th></th></tr></thead><tbody></tbody></table>
+    <div class="free" id="free"></div>
+  </div>
+  <div class="sw-panel list-panel"><span class="sw-plabel">accesses</span><ol id="list"></ol></div>
+  <div class="sw-panel code-panel"><span class="sw-plabel">translate(va)</span><div id="code"><div class="row"><code>vpn, offset ← va >> 12, va & 0xFFF</code><span class="v"></span></div><div class="row"><code>entry ← the valid TLB entry whose vpn matches</code><span class="v"></span></div><div class="row"><code>if none: pte ← page_table[vpn] (fault if invalid); TLB[LRU] ← pte</code><span class="v"></span></div><div class="row"><code>pa ← pfn << 12 | offset</code><span class="v"></span></div></div></div>
+</div>
+    <div class="sw-controls">
+  <button class="sw-icon" data-act="play" aria-label="Play"><span class="i-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg></span><span class="i-pause"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg></span></button>
+  <button class="sw-icon" data-act="prev" aria-label="Previous phase"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5.5" width="2.6" height="13" rx="1" fill="currentColor"/><path d="M19 6.6v10.8a.9.9 0 0 1-1.38.76L9.9 13.3a.9.9 0 0 1 0-1.52l7.72-4.94A.9.9 0 0 1 19 6.6z" fill="currentColor"/></svg></button>
+  <button class="sw-icon" data-act="next" aria-label="Next phase"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.4" y="5.5" width="2.6" height="13" rx="1" fill="currentColor"/><path d="M5 6.6v10.8a.9.9 0 0 0 1.38.76l7.72-4.86a.9.9 0 0 0 0-1.52L6.38 6.84A.9.9 0 0 0 5 6.6z" fill="currentColor"/></svg></button>
+  <input data-act="scrub" type="range" min="0" max="0" value="0" aria-label="Step">
+  <span class="sw-speeds"><button data-speed="0" aria-pressed="false">explain</button><button data-speed="1" aria-pressed="false">fast</button></span>
+</div>
+    <div class="sw-foot"><span class="sw-hint"><span class="sw-hint-keys"><kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole access</span><span class="sw-hint-touch">tap ▶ to play, ◀ ▶︎| to step, drag to scrub</span></span><span class="sw-readout" id="readout"></span></div>
+    <div class="sw-legend"><span><i style="background:var(--pos)"></i>page and frame numbers · a miss · a page fault</span><span><i style="background:var(--neg)"></i>offset bits, copied unchanged</span><span><i style="background:var(--accent)"></i>the entry in use · a hit</span></div>
+  </div>
+  <div class="sw-tab sw-doc" id="sw-tab-about" role="tabpanel" aria-labelledby="sw-tabbtn-about" hidden>
+    <p>A 16-bit virtual address space with 4 KiB pages: a 4-bit virtual page number (vpn) and a 12-bit offset, so a single-level page table of 16 entries. Physical memory has 8 frames of 4 KiB (3-bit frame numbers, 15-bit physical addresses); frame 0 belongs to the kernel. A fully associative TLB of 4 entries with LRU replacement sits in front of the page table. The 12 accesses touch code, an array that crosses a page boundary, the stack and a heap page that is not in memory yet. On a page fault the OS is modelled in one step: it takes the lowest free frame, loads the page into it, marks the entry valid and the access retries; disk time, dirty bits and permission bits are left out. <code>build.mjs --check</code> recomputes every physical address straight from the page table without the TLB, replays the TLB on an independent LRU list and compares every hit, miss and the TLB contents after each access, and checks that every TLB entry agrees with the page table.</p>
+    
+  </div>
+  <div class="sw-tab sw-doc" id="sw-tab-checks" role="tabpanel" aria-labelledby="sw-tabbtn-checks" hidden>
+    <p>Before this page was built, <code>build.mjs --check</code> tested the model that drives it. The build refuses to write the page if any of these fail.</p>
+    <ul class="sw-checks"><li>physical addresses: all 12 equal a direct page-table translation without the TLB (division, not bit masks)</li><li>TLB: hits and misses MMHMHHMMMHMH and the contents after every access equal an independent LRU list (move to back, evict the front)</li><li>TLB entries: every valid entry agrees with the page table after every access</li><li>counts: 5 hits, 7 misses, 1 page fault (one per page touched that was not in memory)</li><li>determinism: two runs identical</li></ul>
+    <p class="sw-muted">Reproduce with <code>node build.mjs --check</code> next to this page's source.</p>
+  </div>
+</figure>
+</main>
+<script>
+(() => {
+  const tabs = [...document.querySelectorAll('.sw-tabs [role="tab"]')];
+  const anim = document.getElementById("sw-tab-animation");
+  const show = (name, focus) => {
+    if (!anim.hidden && anim.offsetHeight) {
+      for (const p of document.querySelectorAll(".sw-doc")) p.style.minHeight = anim.offsetHeight + "px";
+    }
+    for (const t of tabs) {
+      const on = t.dataset.tab === name;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById("sw-tab-" + t.dataset.tab).hidden = !on;
+      if (on && focus) t.focus();
+    }
+  };
+  tabs.forEach((t, k) => {
+    t.addEventListener("click", () => show(t.dataset.tab));
+    t.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      show(tabs[(k + d + tabs.length) % tabs.length].dataset.tab, true);
+    });
+  });
+  const want = new URLSearchParams(location.hash.slice(1)).get("tab");
+  if (want && tabs.some((t) => t.dataset.tab === want)) show(want);
+})();
+(() => {
+const VM = { vaBits: 16, pageBytes: 4096, frames: 8, tlbEntries: 4 };
+
+const PHASES = 4;
+
+const log2 = (v) => Math.round(Math.log2(v));
+const OFFSET_BITS = log2(VM.pageBytes);
+const VPN_BITS = VM.vaBits - OFFSET_BITS;
+const PFN_BITS = log2(VM.frames);
+const PAGES = 1 << VPN_BITS;
+
+const PAGE_TABLE = [
+  { vpn: 0x1, pfn: 3, use: "code" },
+  { vpn: 0x2, pfn: 1, use: "globals" },
+  { vpn: 0x4, pfn: 6, use: "array a" },
+  { vpn: 0x5, pfn: 2, use: "array a" },
+  { vpn: 0x7, pfn: null, use: "heap" },
+  { vpn: 0xf, pfn: 4, use: "stack" },
+];
+
+const RESERVED = [0];
+
+const ACCESSES = [
+  { va: 0x1a40, note: "code" },
+  { va: 0x4008, note: "a[2]" },
+  { va: 0x400c, note: "a[3]" },
+  { va: 0xf7f0, note: "stack" },
+  { va: 0x1a44, note: "code" },
+  { va: 0x4ffc, note: "a[1023]" },
+  { va: 0x5000, note: "a[1024]" },
+  { va: 0x7010, note: "heap" },
+  { va: 0xf7ec, note: "stack" },
+  { va: 0x5008, note: "a[1026]" },
+  { va: 0x1a48, note: "code" },
+  { va: 0x7014, note: "heap" },
+];
+
+function split(va) {
+  return { vpn: va >> OFFSET_BITS, offset: va & (VM.pageBytes - 1) };
+}
+
+function initialTable() {
+  const pt = Array.from({ length: PAGES }, (_, vpn) => ({ vpn, valid: false, pfn: null, use: "" }));
+  for (const p of PAGE_TABLE) pt[p.vpn] = { vpn: p.vpn, valid: p.pfn !== null, pfn: p.pfn, use: p.use };
+  return pt;
+}
+
+function initialFree() {
+  const used = new Set([...RESERVED, ...PAGE_TABLE.filter((p) => p.pfn !== null).map((p) => p.pfn)]);
+  return Array.from({ length: VM.frames }, (_, f) => f).filter((f) => !used.has(f));
+}
+
+const copyTlb = (t) => t.map((e) => ({ ...e }));
+const copyPt = (p) => p.map((e) => ({ ...e }));
+
+function run() {
+  const pt = initialTable();
+  let free = initialFree();
+  const tlb = Array.from({ length: VM.tlbEntries }, () => ({ valid: false, vpn: 0, pfn: 0, last: 0 }));
+  let hits = 0;
+  let misses = 0;
+  let faults = 0;
+  const accesses = ACCESSES.map((acc, k) => {
+    const { vpn, offset } = split(acc.va);
+    const tlbBefore = copyTlb(tlb);
+    const ptBefore = copyPt(pt);
+    const freeBefore = free.slice();
+    let entry = tlb.findIndex((e) => e.valid && e.vpn === vpn);
+    const hit = entry >= 0;
+    let fault = false;
+    let evicted = null;
+    let frame = null;
+    if (hit) hits++;
+    else {
+      misses++;
+      if (!pt[vpn].valid) {
+        fault = true;
+        faults++;
+        frame = free[0];
+        free = free.slice(1);
+        pt[vpn] = { ...pt[vpn], valid: true, pfn: frame };
+      }
+      const empty = tlb.findIndex((e) => !e.valid);
+      entry = empty >= 0 ? empty : tlb.reduce((m, e, i) => (e.last < tlb[m].last ? i : m), 0);
+      if (tlb[entry].valid) evicted = { vpn: tlb[entry].vpn, pfn: tlb[entry].pfn, last: tlb[entry].last };
+      tlb[entry] = { valid: true, vpn, pfn: pt[vpn].pfn, last: 0 };
+    }
+    tlb[entry].last = k + 1;
+    const pfn = tlb[entry].pfn;
+    return {
+      ...acc,
+      k,
+      vpn,
+      offset,
+      hit,
+      entry,
+      fault,
+      frame,
+      evicted,
+      pte: ptBefore[vpn],
+      pfn,
+      pa: (pfn << OFFSET_BITS) | offset,
+      tlbBefore,
+      tlbAfter: copyTlb(tlb),
+      ptBefore,
+      ptAfter: copyPt(pt),
+      freeBefore,
+      freeAfter: free.slice(),
+      hits,
+      misses,
+      faults,
+    };
+  });
+  return { accesses, hits, misses, faults, tlb: copyTlb(tlb), pt: copyPt(pt) };
+}
+
+const NS = "http://www.w3.org/2000/svg";
+
+function el(tag, attrs = {}, parent) {
+  const node = document.createElementNS(NS, tag);
+  set(node, attrs);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+
+function set(node, attrs) {
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "text") node.textContent = v;
+    else if (k === "style") Object.assign(node.style, v);
+    else node.setAttribute(k, v);
+  }
+  return node;
+}
+
+function hexToRgb(hex) {
+  const h = hex.replace("#", "");
+  const n = parseInt(h.length === 3 ? h.replace(/./g, "$&$&") : h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function readTokens(names) {
+  const cs = getComputedStyle(document.documentElement);
+  const out = {};
+  for (const n of names) out[n] = hexToRgb(cs.getPropertyValue("--" + n).trim());
+  return out;
+}
+
+function mixRgb(a, b, t) {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+
+function css(rgb) {
+  return `rgb(${Math.round(rgb[0])} ${Math.round(rgb[1])} ${Math.round(rgb[2])})`;
+}
+
+function diverging(v, scale, T) {
+  const t = Math.min(1, Math.abs(v) / scale) ** 0.75;
+  return mixRgb(T.mid, v >= 0 ? T.pos : T.neg, t);
+}
+
+function fmt(v, d = 2) {
+  const s = Math.abs(v).toFixed(d);
+  return (v < 0 && Number(s) !== 0 ? "−" : "+") + s;
+}
+
+const ease = (t) => 1 - (1 - t) ** 3;
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+function contour(values, n, level) {
+  const segs = [];
+  const at = (i, j) => values[j * n + i];
+  const cross = (a, b) => (level - a) / (b - a);
+  for (let j = 0; j < n - 1; j++) {
+    for (let i = 0; i < n - 1; i++) {
+      const v = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
+      const pts = [];
+      const corners = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+      for (let e = 0; e < 4; e++) {
+        const a = v[e];
+        const b = v[(e + 1) % 4];
+        if ((a < level) !== (b < level)) {
+          const t = cross(a, b);
+          const [x0, y0] = corners[e];
+          const [x1, y1] = corners[(e + 1) % 4];
+          pts.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t]);
+        }
+      }
+      if (pts.length === 2) segs.push(pts);
+      if (pts.length === 4) segs.push([pts[0], pts[1]], [pts[2], pts[3]]);
+    }
+  }
+  return segs;
+}
+
+function clipLine(a, b, c, lo, hi) {
+  const pts = [];
+  const add = (x, y) => {
+    if (x >= lo - 1e-9 && x <= hi + 1e-9 && y >= lo - 1e-9 && y <= hi + 1e-9) pts.push([x, y]);
+  };
+  if (Math.abs(b) > 1e-9) {
+    add(lo, -(a * lo + c) / b);
+    add(hi, -(a * hi + c) / b);
+  }
+  if (Math.abs(a) > 1e-9) {
+    add(-(b * lo + c) / a, lo);
+    add(-(b * hi + c) / a, hi);
+  }
+  if (pts.length < 2) return null;
+  let best = [pts[0], pts[1]];
+  let bestD = -1;
+  for (const p of pts) for (const q of pts) {
+    const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
+    if (d > bestD) { bestD = d; best = [p, q]; }
+  }
+  return best;
+}
+
+function luminance(rgb) {
+  const f = (v) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+}
+
+function inkOn(fill) {
+  const l = luminance(fill);
+  const dark = (l + 0.05) / (luminance([29, 28, 25]) + 0.05);
+  const light = (luminance([250, 249, 245]) + 0.05) / (l + 0.05);
+  return dark >= light ? "ink-dark" : "ink-light";
+}
+
+function terms(node, text, glossary = {}) {
+  node.textContent = "";
+  for (const part of text.split(/(\[\[[^\]]+\]\])/)) {
+    const m = /^\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/.exec(part);
+    if (!m) {
+      node.appendChild(document.createTextNode(part));
+      continue;
+    }
+    const word = m[1];
+    const key = (m[2] || word).toLowerCase();
+    const def = glossary[key];
+    if (!def) {
+      node.appendChild(document.createTextNode(word));
+      continue;
+    }
+    const t = document.createElement("span");
+    t.className = "sw-term";
+    t.tabIndex = 0;
+    t.dataset.def = def;
+    t.textContent = word;
+    node.appendChild(t);
+  }
+}
+
+function narrate(node, { what, why }, glossary) {
+  let w = node.querySelector(".sw-what");
+  let y = node.querySelector(".sw-why");
+  if (!w) {
+    w = document.createElement("span");
+    w.className = "sw-what";
+    y = document.createElement("span");
+    y.className = "sw-why";
+    node.append(w, y);
+  }
+  terms(w, what || "", glossary);
+  terms(y, why || "", glossary);
+}
+
+function readout(node, parts) {
+  const key = parts.map((p) => (typeof p === "string" ? p : p.text)).join("|");
+  if (node.dataset.key === key) return;
+  node.dataset.key = key;
+  node.textContent = "";
+  parts.forEach((p, k) => {
+    if (k) node.appendChild(document.createTextNode(" · "));
+    const s = document.createElement("span");
+    s.dataset.nowrap = "";
+    s.textContent = typeof p === "string" ? p : p.text;
+    if (p.changed) s.className = "sw-changed";
+    node.appendChild(s);
+  });
+}
+
+function createCallout(svg, layer, id) {
+  const g = el("g", { class: "sw-callout", "data-on": id, visibility: "hidden" }, layer);
+  const plate = el("rect", { rx: 5, class: "sw-callout-plate" }, g);
+  const text = el("text", { class: "sw-callout-text" }, g);
+  const pad = { x: 7, y: 4 };
+
+  function obstacles() {
+    const out = { boxes: [], circles: [], segs: [] };
+    for (const t of svg.querySelectorAll("text")) {
+      if (g.contains(t) || !t.textContent.trim() || getComputedStyle(t).visibility === "hidden") continue;
+      const b = t.getBBox();
+      if (b.width) out.boxes.push(b);
+    }
+    for (const c of svg.querySelectorAll("circle")) {
+      if (getComputedStyle(c).fill === "none" && Number(c.getAttribute("opacity") ?? 1) === 0) continue;
+      out.circles.push([c.cx.baseVal.value, c.cy.baseVal.value, c.r.baseVal.value]);
+    }
+    for (const l of svg.querySelectorAll("line")) {
+      const cs = getComputedStyle(l);
+      if (Number(cs.opacity) < 0.2 || cs.visibility === "hidden") continue;
+      out.segs.push([l.x1.baseVal.value, l.y1.baseVal.value, l.x2.baseVal.value, l.y2.baseVal.value]);
+    }
+    return out;
+  }
+
+  function cost(b, obs, view) {
+    let c = 0;
+    if (b.x < view.x || b.y < view.y || b.x + b.width > view.x + view.width || b.y + b.height > view.y + view.height) c += 1e6;
+    for (const o of obs.boxes) {
+      const w = Math.min(b.x + b.width, o.x + o.width) - Math.max(b.x, o.x);
+      const h = Math.min(b.y + b.height, o.y + o.height) - Math.max(b.y, o.y);
+      if (w > 0 && h > 0) c += 5000 + w * h;
+    }
+    for (const [cx, cy, r] of obs.circles) {
+      const nx = Math.max(b.x, Math.min(cx, b.x + b.width));
+      const ny = Math.max(b.y, Math.min(cy, b.y + b.height));
+      if (Math.hypot(nx - cx, ny - cy) < r + 2) c += 3000;
+    }
+    for (const [x1, y1, x2, y2] of obs.segs) {
+      const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 4);
+      for (let k = 0; k <= n; k++) {
+        const x = x1 + ((x2 - x1) * k) / n;
+        const y = y1 + ((y2 - y1) * k) / n;
+        if (x > b.x && x < b.x + b.width && y > b.y && y < b.y + b.height) {
+          c += 6;
+          break;
+        }
+      }
+    }
+    return c;
+  }
+
+  return {
+    show([ax, ay], label, { gap = 10, short } = {}) {
+      const vb = svg.viewBox.baseVal;
+      const view = { x: vb.x + 2, y: vb.y + 2, width: vb.width - 4, height: vb.height - 4 };
+      g.setAttribute("visibility", "hidden");
+      const obs = obstacles();
+      const place = (words) => {
+        text.textContent = words;
+        set(text, { x: 0, y: 0 });
+        const tb = text.getBBox();
+        const w = tb.width + 2 * pad.x;
+        const h = tb.height + 2 * pad.y;
+        let best = null;
+        for (const d of [gap, gap + 14, gap + 30, gap + 50, gap + 75, gap + 105]) {
+          for (let a = 0; a < 24; a++) {
+            const ang = (a / 24) * 2 * Math.PI;
+            const x = Math.max(view.x, Math.min(view.x + view.width - w, ax + Math.cos(ang) * (d + w / 2) - w / 2));
+            const y = Math.max(view.y, Math.min(view.y + view.height - h, ay + Math.sin(ang) * (d + h / 2) - h / 2));
+            const b = { x, y, width: w, height: h };
+            const c = cost(b, obs, view) + d * 0.5 + Math.hypot(x + w / 2 - ax, y + h / 2 - ay) * 0.2;
+            if (!best || c < best.c) best = { c, b, w, h, tb, words };
+          }
+          if (best.c < 100) break;
+        }
+        return best;
+      };
+      let best = place(label);
+      if (best.c >= 1000 && short) {
+        const alt = place(short);
+        if (alt.c < best.c) best = alt;
+      }
+      text.textContent = best.words;
+      set(plate, { x: best.b.x, y: best.b.y, width: best.w, height: best.h });
+      set(text, { x: best.b.x + pad.x, y: best.b.y + pad.y - best.tb.y });
+      g.setAttribute("visibility", "visible");
+    },
+    hide() {
+      g.setAttribute("visibility", "hidden");
+    },
+  };
+}
+
+function legible(fill, toward, min = 4.6) {
+  const dark = luminance([29, 28, 25]);
+  const light = luminance([250, 249, 245]);
+  let f = fill;
+  for (let k = 0; k < 14; k++) {
+    const l = luminance(f);
+    if (Math.max((l + 0.05) / (dark + 0.05), (light + 0.05) / (l + 0.05)) >= min) return f;
+    f = mixRgb(f, toward, 0.1);
+  }
+  return f;
+}
+
+function createPlayer({ root, steps, phases, speeds, render, tour }) {
+  let total = steps * phases;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const q = (s) => root.querySelector(s);
+  const playBtn = q('[data-act="play"]');
+  const scrub = q('[data-act="scrub"]');
+  const speedBtns = [...root.querySelectorAll("[data-speed]")];
+  const themeBtn = q('[data-act="theme"]');
+  const isDark = () => getComputedStyle(document.documentElement).colorScheme.includes("dark");
+  const syncTheme = () => themeBtn?.setAttribute("aria-checked", String(isDark()));
+  scrub.max = String(steps - 1);
+
+  let pos = 0;
+  let speed = 0;
+  let playing = false;
+  let touched = false;
+  let visible = true;
+  let raf = 0;
+  let last = 0;
+  let enteredAt = -Infinity;
+  let shownKey = -1;
+  let holdUntil = 0;
+  let restart = false;
+
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (hash.get("theme")) document.documentElement.dataset.theme = hash.get("theme");
+  if (hash.has("speed")) speed = Math.min(speeds.length - 1, Number(hash.get("speed")) || 0);
+  if (hash.has("step")) {
+    touched = true;
+    const step = Math.min(steps - 1, Number(hash.get("step")) || 0);
+    pos = step * phases + Math.min(phases - 1, Number(hash.get("phase")) || 0);
+  }
+
+  function state(now) {
+    const k = Math.min(total - 1, Math.floor(pos));
+    const detail = speeds[speed].detail;
+    if (k !== shownKey) {
+      shownKey = k;
+      enteredAt = detail && !reduce ? now : -Infinity;
+    }
+    const frac = Math.min(1, (now - enteredAt) / Math.min(650, 700 / speeds[speed].rate));
+    return { step: Math.floor(k / phases), phase: detail ? k % phases : phases - 1, frac: detail ? frac : 1, detail };
+  }
+
+  function paint(now = performance.now()) {
+    const s = state(now);
+    render(s);
+    scrub.value = String(s.step);
+    playBtn.dataset.playing = String(playing);
+    playBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
+    speedBtns.forEach((b, k) => b.setAttribute("aria-pressed", String(k === speed)));
+    root.classList.toggle("sw-fast", !s.detail);
+    return s;
+  }
+
+  function advance(now, dt) {
+    if (now < holdUntil) return;
+    if (restart) {
+      restart = false;
+      pos = 0;
+      speed = 0;
+    }
+    pos += dt * speeds[speed].rate;
+    const touring = tour && !touched;
+    if (touring && speed === 0 && pos >= tour.explainSteps * phases) speed = tour.fastSpeed;
+    if (pos >= total - 1) {
+      pos = total - 1;
+      if (touring) {
+        holdUntil = now + tour.hold;
+        restart = true;
+      } else playing = false;
+    }
+  }
+
+  function tick(now) {
+    raf = 0;
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+    last = now;
+    if (playing) advance(now, dt);
+    const s = paint(now);
+    if (visible && (playing || s.frac < 1)) raf = requestAnimationFrame(tick);
+    else last = 0;
+  }
+
+  function wake() {
+    if (!raf && visible) raf = requestAnimationFrame(tick);
+  }
+
+  function take() {
+    touched = true;
+    root.classList.add("sw-touched");
+    holdUntil = 0;
+    restart = false;
+  }
+
+  function moveTo(k, animate) {
+    pos = Math.max(0, Math.min(total - 1, k));
+    shownKey = Math.floor(pos);
+    enteredAt = animate && !reduce ? performance.now() : -Infinity;
+    paint();
+    wake();
+  }
+
+  function stepBy(d) {
+    take();
+    playing = false;
+    if (!speeds[speed].detail) speed = 0;
+    moveTo(Math.floor(pos) + d, true);
+  }
+
+  function toggle() {
+    take();
+    if (!playing && pos >= total - 1) pos = 0;
+    playing = !playing;
+    paint();
+    wake();
+  }
+
+  root.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.act === "play") toggle();
+    else if (b.dataset.act === "prev") stepBy(-1);
+    else if (b.dataset.act === "next") stepBy(1);
+    else if (b.dataset.act === "theme") {
+      document.documentElement.dataset.theme = isDark() ? "light" : "dark";
+      syncTheme();
+      render.retheme?.();
+      paint();
+    } else if (b.dataset.speed) {
+      take();
+      speed = Number(b.dataset.speed);
+      shownKey = -1;
+      paint();
+      wake();
+    }
+  });
+
+  scrub.addEventListener("input", () => {
+    take();
+    playing = false;
+    moveTo(Number(scrub.value) * phases + phases - 1, false);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest?.('[role="tablist"]') || (e.key === " " && e.target.closest?.("button, a"))) return;
+    if (root.querySelector("#sw-tab-animation")?.hidden) return;
+    if (e.key === " ") toggle();
+    else if (e.key === "ArrowRight") stepBy(e.shiftKey ? phases : 1);
+    else if (e.key === "ArrowLeft") stepBy(e.shiftKey ? -phases : -1);
+    else if (e.key === "Home" || e.key === "End") {
+      take();
+      playing = false;
+      moveTo(e.key === "Home" ? 0 : total - 1, false);
+    } else return;
+    e.preventDefault();
+  });
+
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible) wake();
+  }).observe(root);
+
+  render.retheme?.();
+  syncTheme();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+    if (document.documentElement.dataset.theme) return;
+    syncTheme();
+    render.retheme?.();
+    paint();
+  });
+  if (touched) root.classList.add("sw-touched");
+  if (!touched && !reduce && tour) playing = true;
+  addEventListener("resize", () => {
+    shownKey = -1;
+    paint();
+  });
+  paint();
+  wake();
+  document.body.dataset.ready = "1";
+  window.__sw = {
+    info: () => ({ steps, phases, speeds: speeds.length }),
+    seek: (step, phase = 0) => moveTo(step * phases + phase, false),
+    speed: (k) => {
+      take();
+      playing = false;
+      speed = Math.max(0, Math.min(speeds.length - 1, k));
+      shownKey = -1;
+      paint();
+    },
+    state: () => state(performance.now()),
+    check: () =>
+      (render.facts?.(state(performance.now())) || [])
+        .filter((f) => !f.node.textContent.includes(f.text))
+        .map((f) => `${f.what}: page shows "${f.node.textContent.trim().slice(0, 60)}", model says "${f.text}"`),
+  };
+  return {
+    reload(n) {
+      steps = n;
+      total = steps * phases;
+      scrub.max = String(steps - 1);
+      take();
+      playing = false;
+      moveTo(0, false);
+    },
+  };
+}
+
+
+
+
+const GLOSSARY = {
+  "virtual address": "The address a program uses. Every process has its own; the hardware translates it to a physical address on each access.",
+  vpn: "Virtual page number: the high bits of a virtual address, saying which 4 KiB page it is in.",
+  offset: "The low 12 bits: which byte inside the 4 KiB page. Translation never changes them.",
+  frame: "A 4 KiB slot of physical memory that can hold one page.",
+  pfn: "Physical frame number: which frame of physical memory holds the page.",
+  tlb: "Translation lookaside buffer: a tiny cache of recent vpn → pfn translations, checked on every access.",
+  "page table": "The table in memory, one entry per virtual page, that says which frame holds each page, if any.",
+  "page walk": "Reading the page table in memory to find a translation the TLB did not have. It costs an extra memory access.",
+  "page fault": "The page table entry is not valid: the page is not in memory. The CPU traps to the operating system to bring it in.",
+  lru: "Least recently used: when the TLB is full, replace the entry that was used longest ago.",
+  "temporal locality": "A program tends to reuse the addresses, and so the pages, it used recently.",
+};
+
+const hex = (v, d) => "0x" + v.toString(16).toUpperCase().padStart(d, "0");
+const bits = (v, n) => v.toString(2).padStart(n, "0");
+const vh = (v) => hex(v, 1);
+
+function main() {
+  const root = document.querySelector(".sw-card");
+  const result = run();
+  const A = result.accesses;
+
+  const access = document.getElementById("access");
+  const field = (id) => [...document.querySelectorAll(`#${id} .field`)].map((f) => ({ f, bits: f.querySelector(".bits"), val: f.querySelector(".val") }));
+  const [vVpn, vOff] = field("va");
+  const [pPfn, pOff] = field("pa");
+
+  const tlbBody = document.querySelector("#tlb tbody");
+  const tlbRows = Array.from({ length: VM.tlbEntries }, (_, k) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<th>${k}</th><td class="ok"></td><td class="vpn"></td><td class="pfn"></td><td class="lru"></td>`;
+    tlbBody.appendChild(tr);
+    return { tr, ok: tr.querySelector(".ok"), vpn: tr.querySelector(".vpn"), pfn: tr.querySelector(".pfn"), lru: tr.querySelector(".lru") };
+  });
+
+  const ptBody = document.querySelector("#pt tbody");
+  const ptRows = Array.from({ length: PAGES }, (_, v) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<th>${vh(v)}</th><td class="ok"></td><td class="pfn"></td><td class="use"></td>`;
+    ptBody.appendChild(tr);
+    return { tr, ok: tr.querySelector(".ok"), pfn: tr.querySelector(".pfn"), use: tr.querySelector(".use") };
+  });
+  const free = document.getElementById("free");
+
+  const list = document.getElementById("list");
+  const items = A.map((a) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="ad"></span><span class="nm"></span><span class="hm"></span>`;
+    li.querySelector(".ad").textContent = hex(a.va, 4);
+    li.querySelector(".nm").textContent = a.note;
+    list.appendChild(li);
+    return { li, hm: li.querySelector(".hm") };
+  });
+
+  const code = [...document.querySelectorAll("#code .row")];
+  const vals = code.map((r) => r.querySelector(".v"));
+  const say = document.getElementById("say");
+  const out = document.getElementById("readout");
+
+  function story(a, ph) {
+    const v = vh(a.vpn);
+    const o = hex(a.offset, 3);
+    if (ph === 0) {
+      return {
+        what: `[[Virtual address]] ${hex(a.va, 4)} (${a.note}): the top ${VPN_BITS} bits are the [[vpn]] ${v}, the low ${OFFSET_BITS} bits the [[offset]] ${o}.`,
+        why: `A page is ${VM.pageBytes} = 2^${OFFSET_BITS} bytes, so ${OFFSET_BITS} bits pick the byte inside it. Only the page number gets translated.`,
+      };
+    }
+    if (ph === 1) {
+      if (a.hit) {
+        const was = a.tlbBefore[a.entry].last;
+        return {
+          what: `TLB entry ${a.entry} holds vpn ${v} → pfn ${a.pfn}: a hit.`,
+          why: `Access ${was} used page ${v}, and this one reuses it: [[temporal locality]]. The [[TLB]] answers without touching memory.`,
+        };
+      }
+      const before = A.slice(0, a.k).some((b) => b.vpn === a.vpn);
+      return {
+        what: `None of the ${VM.tlbEntries} valid entries holds vpn ${v}: a TLB miss.`,
+        why: before
+          ? `Page ${v} was translated before, but its entry was evicted: ${VM.tlbEntries} entries are too few for every page in use.`
+          : `This is the first access to page ${v}, so no translation for it can be cached yet.`,
+      };
+    }
+    if (ph === 2) {
+      if (a.hit) {
+        return {
+          what: `Hit: no [[page walk]]. Entry ${a.entry} is now the most recently used.`,
+          why: "Recording the time of each use is what lets [[LRU]] pick a victim later.",
+        };
+      }
+      const ev = a.evicted;
+      const fill = ev ? `It replaces entry ${a.entry} (vpn ${vh(ev.vpn)}, unused since access ${ev.last}, the [[LRU]] one).` : `It goes into empty entry ${a.entry}.`;
+      if (a.fault) {
+        return {
+          what: `Page table entry ${v} is not valid: a [[page fault]]. The OS loads page ${v} into free [[frame]] ${a.frame} and marks it valid. ${fill}`,
+          why: "The page was never loaded into memory. After the OS fills the entry, the access retries and translates normally.",
+        };
+      }
+      return {
+        what: `[[Page walk]]: entry ${v} in the [[page table]] is valid, [[pfn]] ${a.pfn}. ${fill}`,
+        why: "The walk is an extra memory access. Caching its answer means the next access to this page hits.",
+      };
+    }
+    return {
+      what: `Physical address = pfn ${a.pfn} followed by offset ${o} = ${hex(a.pa, 4)}.`,
+      why: "The offset is copied unchanged: a page and a frame have the same size, so byte n of the page is byte n of the frame.",
+    };
+  }
+
+  function render(s) {
+    const a = A[s.step];
+    const ph = s.phase;
+    const tlb = ph < 2 ? a.tlbBefore : a.tlbAfter;
+    const pt = ph < 2 ? a.ptBefore : a.ptAfter;
+    const fr = ph < 2 ? a.freeBefore : a.freeAfter;
+
+    access.textContent = `access ${a.k + 1} · ${a.note} · ${hex(a.va, 4)}`;
+    vVpn.bits.textContent = bits(a.vpn, VPN_BITS);
+    vVpn.val.textContent = vh(a.vpn);
+    vOff.bits.textContent = bits(a.offset, OFFSET_BITS);
+    vOff.val.textContent = hex(a.offset, 3);
+    const formed = ph === 3;
+    pPfn.bits.textContent = ph >= 2 ? bits(a.pfn, PFN_BITS) : "?";
+    pPfn.val.textContent = ph >= 2 ? String(a.pfn) : "";
+    pOff.bits.textContent = formed ? bits(a.offset, OFFSET_BITS) : "";
+    pOff.val.textContent = formed ? `${hex(a.offset, 3)} → ${hex(a.pa, 4)}` : "";
+    pPfn.f.className = "field f-pfn" + (ph < 2 ? " wait" : "") + (ph === 2 || formed ? " on" : "");
+    pOff.f.className = "field f-off" + (formed ? " on" : "");
+    vVpn.f.className = "field f-vpn" + (ph === 0 || ph === 1 ? " on" : "");
+    vOff.f.className = "field f-off" + (ph === 0 ? " on" : "");
+
+    tlbRows.forEach((row, k) => {
+      const e = tlb[k];
+      const lru = tlb.every((x) => x.valid) && tlb.reduce((m, x, i) => (x.last < tlb[m].last ? i : m), 0) === k;
+      const filled = ph >= 2 && !a.hit && k === a.entry;
+      row.ok.textContent = e.valid ? "1" : "0";
+      row.vpn.textContent = filled && a.evicted ? `${vh(a.evicted.vpn)} → ${vh(e.vpn)}` : e.valid ? vh(e.vpn) : "–";
+      row.pfn.textContent = filled && a.evicted ? `${a.evicted.pfn} → ${e.pfn}` : e.valid ? String(e.pfn) : "–";
+      row.lru.textContent = e.valid ? `#${e.last}${lru ? " · LRU" : ""}` : "";
+      let cls = "";
+      if (ph >= 1 && k === a.entry && a.hit) cls = "match";
+      else if (ph === 1 && e.valid) cls = "nomatch";
+      if (filled) cls = "fill";
+      row.tr.className = cls;
+    });
+
+    ptRows.forEach((row, v) => {
+      const p = pt[v];
+      row.ok.textContent = p.valid ? "1" : "0";
+      const faulting = ph === 2 && a.fault && v === a.vpn;
+      row.pfn.textContent = faulting ? `– → ${p.pfn}` : p.valid ? String(p.pfn) : "–";
+      row.use.textContent = p.use ? (p.valid ? p.use : `${p.use}, on disk`) : "";
+      let cls = p.use ? "" : "none";
+      if (ph === 2 && !a.hit && v === a.vpn) cls = a.fault ? "fault" : "walk";
+      row.tr.className = cls;
+    });
+    free.innerHTML = `free frames: <b>${fr.length ? fr.join(", ") : "none"}</b>${ph === 2 && a.fault ? ` · frame ${a.frame} → page ${vh(a.vpn)}` : ""}`;
+
+    items.forEach((it, k) => {
+      const done = k < s.step || (k === s.step && ph >= 1);
+      const ak = A[k];
+      const tag = ak.hit ? "hit" : ak.fault && (k < s.step || ph >= 2) ? "fault" : "miss";
+      it.hm.textContent = done ? tag : "";
+      it.li.className = (k === s.step ? "now " : "") + (done ? tag : "");
+    });
+
+    const text = [
+      `${hex(a.va, 4)} → vpn ${vh(a.vpn)}, offset ${hex(a.offset, 3)}`,
+      a.hit ? `hit: entry ${a.entry}` : "miss",
+      a.hit ? "no walk" : a.fault ? `fault: page ${vh(a.vpn)} → frame ${a.frame}; entry ${a.entry}` : `pte ${vh(a.vpn)} → pfn ${a.pfn}; entry ${a.entry}`,
+      `pa = ${hex(a.pa, 4)}`,
+    ];
+    code.forEach((row, k) => {
+      row.classList.toggle("on", k === ph);
+      vals[k].textContent = k <= ph ? text[k] : "";
+    });
+
+    narrate(say, story(a, ph), GLOSSARY);
+
+    const counted = s.step + (ph >= 1 ? 1 : 0);
+    const prev = counted ? A[counted - 1] : null;
+    const hits = prev ? prev.hits : 0;
+    const faults = ph >= 2 ? a.faults : s.step ? A[s.step - 1].faults : 0;
+    readout(out, [
+      `access ${s.step + 1}/${A.length}`,
+      `${hits} TLB hits`,
+      `${counted - hits} misses`,
+      `hit rate ${counted ? Math.round((100 * hits) / counted) : 0}%`,
+      `${faults} page fault${faults === 1 ? "" : "s"}`,
+    ]);
+  }
+
+  render.facts = (s) => {
+    const a = A[s.step];
+    const facts = [
+      { node: vVpn.val, text: vh(Math.floor(a.va / VM.pageBytes)), what: "vpn of the address" },
+      { node: out, text: `${A.slice(0, s.step + (s.phase >= 1 ? 1 : 0)).filter((x) => x.hit).length} TLB hits`, what: "TLB hit count" },
+    ];
+    if (s.phase === 3) facts.push({ node: pOff.val, text: hex(a.pfn * VM.pageBytes + (a.va % VM.pageBytes), 4), what: "physical address" });
+    if (s.phase >= 2) facts.push({ node: tlbRows[a.entry].vpn, text: vh(a.vpn), what: "vpn in the TLB entry used" });
+    return facts;
+  };
+
+  createPlayer({
+    root,
+    steps: A.length,
+    phases: PHASES,
+    speeds: [
+      { label: "explain", rate: 0.5, detail: true },
+      { label: "fast", rate: 4, detail: true },
+    ],
+    render,
+    tour: { explainSteps: 3, fastSpeed: 1, hold: 3000 },
+  });
+}
+
+main();
+})();
+</script>
+</body>
+</html>
