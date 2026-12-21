@@ -35,7 +35,7 @@ body {
 .sw-head, .sw-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
 .sw-head { margin-bottom: 14px; align-items: center; }
 .sw-tabs { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; margin-right: auto; margin-left: 10px; }
-.sw-tabs [role="tab"] { font: 600 12.5px/1 ui-sans-serif, system-ui, -apple-system, sans-serif; color: var(--muted); background: transparent; border: 0; border-radius: 6px; height: 28px; padding: 0 12px; cursor: pointer; }
+.sw-tabs [role="tab"] { display: inline-flex; align-items: center; gap: 6px; font: 600 12.5px/1 ui-sans-serif, system-ui, -apple-system, sans-serif; color: var(--muted); background: transparent; border: 0; border-radius: 6px; height: 28px; padding: 0 11px 0 9px; cursor: pointer; }
 .sw-tabs [role="tab"][aria-selected="true"] { background: var(--ink); color: var(--card); }
 .sw-tabs [role="tab"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .sw-doc { max-width: 74ch; padding: 6px 4px 10px; font-size: 15px; line-height: 1.6; }
@@ -63,7 +63,24 @@ body {
 .sw-controls button[aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
 .sw-controls input[type=range] { flex: 1; min-width: 60px; accent-color: var(--accent); }
 .sw-speeds { display: inline-flex; gap: 4px; }
-.sw-theme { margin-left: 2px; }
+.sw-icon { display: inline-grid; place-items: center; padding: 0 !important; width: 34px; }
+.sw-icon svg, .sw-tabs svg { width: 16px; height: 16px; display: block; }
+.sw-icon .i-pause, .sw-icon[data-playing="true"] .i-play { display: none; }
+.sw-icon[data-playing="true"] .i-pause { display: block; }
+.sw-tools { display: inline-flex; align-items: center; gap: 14px; margin-left: auto; }
+.sw-switch {
+  position: relative; width: 52px; height: 28px; flex: none; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--code); cursor: pointer; padding: 0;
+}
+.sw-switch:focus-visible, .sw-icon:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sw-knob {
+  position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: var(--card);
+  border: 1px solid var(--line); display: grid; place-items: center; color: var(--ink); transition: transform .25s ease;
+}
+.sw-knob svg { width: 14px; height: 14px; display: block; }
+.sw-switch[aria-checked="true"] .sw-knob { transform: translateX(24px); }
+.sw-switch .i-moon, .sw-switch[aria-checked="true"] .i-sun { display: none; }
+.sw-switch[aria-checked="true"] .i-moon { display: block; }
 .sw-controls input[type=range] { height: 28px; }
 .sw-panel { border: 1px solid var(--line); border-radius: 10px; position: relative; min-width: 0; }
 .sw-plabel { position: absolute; top: 9px; left: 12px; font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); z-index: 1; }
@@ -99,6 +116,11 @@ body {
   .sw-title, .sw-readout { text-align: left; }
   .sw-head { align-items: flex-start; }
   .sw-tabs { margin-left: 0; order: 3; }
+  .sw-head { position: relative; }
+  .sw-tools { margin-left: 0; }
+  .sw-switch { position: absolute; top: -2px; right: 0; }
+  .sw-title { padding-right: 60px; }
+  .sw-icon { width: 36px; }
   .sw-controls { flex-wrap: wrap; gap: 6px; }
   .sw-controls button { padding: 0 7px; height: 32px; min-width: 32px; }
   .sw-controls input[type=range] { order: 9; flex-basis: 100%; }
@@ -113,18 +135,31 @@ export function inline(files) {
     .join("\n");
 }
 
+export const ICONS = {
+  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg>',
+  prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5.5" width="2.6" height="13" rx="1" fill="currentColor"/><path d="M19 6.6v10.8a.9.9 0 0 1-1.38.76L9.9 13.3a.9.9 0 0 1 0-1.52l7.72-4.94A.9.9 0 0 1 19 6.6z" fill="currentColor"/></svg>',
+  next: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.4" y="5.5" width="2.6" height="13" rx="1" fill="currentColor"/><path d="M5 6.6v10.8a.9.9 0 0 0 1.38.76l7.72-4.86a.9.9 0 0 0 0-1.52L6.38 6.84A.9.9 0 0 0 5 6.6z" fill="currentColor"/></svg>',
+  animation: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.8v6.4a.6.6 0 0 0 .9.5l5-3.2a.6.6 0 0 0 0-1l-5-3.2a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>',
+  about: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.3" fill="currentColor"/></svg>',
+  checks: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.2 12.3l2.6 2.6 5-5.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z" fill="currentColor"/></svg>',
+};
+
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export function controls(speeds) {
   return `<div class="sw-controls">
-  <button data-act="play" aria-label="Play">▶</button>
-  <button data-act="prev" aria-label="Previous phase">◀</button>
-  <button data-act="next" aria-label="Next phase">▶︎|</button>
-  <input data-act="scrub" type="range" min="0" max="0" value="0" aria-label="Training step">
+  <button class="sw-icon" data-act="play" aria-label="Play"><span class="i-play">${ICONS.play}</span><span class="i-pause">${ICONS.pause}</span></button>
+  <button class="sw-icon" data-act="prev" aria-label="Previous phase">${ICONS.prev}</button>
+  <button class="sw-icon" data-act="next" aria-label="Next phase">${ICONS.next}</button>
+  <input data-act="scrub" type="range" min="0" max="0" value="0" aria-label="Step">
   <span class="sw-speeds">${speeds.map((s, k) => `<button data-speed="${k}" aria-pressed="false">${esc(s.label)}</button>`).join("")}</span>
-  <button class="sw-theme" data-act="theme" aria-label="Toggle theme">◐</button>
 </div>`;
 }
+
+const themeSwitch = () => `<button class="sw-switch" data-act="theme" role="switch" aria-checked="false" aria-label="Dark mode"><span class="sw-knob"><span class="i-sun">${ICONS.sun}</span><span class="i-moon">${ICONS.moon}</span></span></button>`;
 
 export function checked(check) {
   const lines = [];
@@ -173,7 +208,7 @@ const TAB_SCRIPT = `(() => {
   if (want && tabs.some((t) => t.dataset.tab === want)) show(want);
 })();`;
 
-export function page({ title, fig, heading, hint, hintTouch = "tap ▶ to play, ◀ ▶︎| to step, drag to scrub", intro, legend = [], caption = "", about = "", checks = [], body, css = "", script, speeds }) {
+export function page({ title, fig, heading, hint, hintTouch = "tap play to start, the arrows to step, drag to scrub", intro, legend = [], caption = "", about = "", checks = [], body, css = "", script, speeds }) {
   const tabs = [["animation", "Animation"], ["about", "About"], ...(checks.length ? [["checks", "Checks"]] : [])];
   return `<!doctype html>
 <html lang="en">
@@ -188,8 +223,8 @@ export function page({ title, fig, heading, hint, hintTouch = "tap ▶ to play, 
 <figure class="sw-card" style="margin:0">
   <div class="sw-head">
     <span class="sw-fig">${esc(fig)}</span>
-    <span class="sw-tabs" role="tablist" aria-label="Views">${tabs.map(([k, label], i) => `<button role="tab" id="sw-tabbtn-${k}" data-tab="${k}" aria-controls="sw-tab-${k}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${label}</button>`).join("")}</span>
-    <span class="sw-title">${esc(heading)}</span>
+    <span class="sw-tabs" role="tablist" aria-label="Views">${tabs.map(([k, label], i) => `<button role="tab" id="sw-tabbtn-${k}" data-tab="${k}" aria-controls="sw-tab-${k}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${ICONS[k]}${label}</button>`).join("")}</span>
+    <span class="sw-tools"><span class="sw-title">${esc(heading)}</span>${themeSwitch()}</span>
   </div>
   <div class="sw-tab" id="sw-tab-animation" role="tabpanel" aria-labelledby="sw-tabbtn-animation">
     ${intro ? `<div class="sw-intro" role="note"><b>${esc(intro.title)}</b>${esc(intro.text)}</div>` : ""}

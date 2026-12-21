@@ -5,6 +5,9 @@ export function createPlayer({ root, steps, phases, speeds, render, tour }) {
   const playBtn = q('[data-act="play"]');
   const scrub = q('[data-act="scrub"]');
   const speedBtns = [...root.querySelectorAll("[data-speed]")];
+  const themeBtn = q('[data-act="theme"]');
+  const isDark = () => getComputedStyle(document.documentElement).colorScheme.includes("dark");
+  const syncTheme = () => themeBtn?.setAttribute("aria-checked", String(isDark()));
   scrub.max = String(steps - 1);
 
   let pos = 0;
@@ -43,7 +46,7 @@ export function createPlayer({ root, steps, phases, speeds, render, tour }) {
     const s = state(now);
     render(s);
     scrub.value = String(s.step);
-    playBtn.textContent = playing ? "❚❚" : "▶";
+    playBtn.dataset.playing = String(playing);
     playBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
     speedBtns.forEach((b, k) => b.setAttribute("aria-pressed", String(k === speed)));
     root.classList.toggle("sw-fast", !s.detail);
@@ -120,8 +123,8 @@ export function createPlayer({ root, steps, phases, speeds, render, tour }) {
     else if (b.dataset.act === "prev") stepBy(-1);
     else if (b.dataset.act === "next") stepBy(1);
     else if (b.dataset.act === "theme") {
-      const dark = getComputedStyle(document.documentElement).colorScheme.includes("dark");
-      document.documentElement.dataset.theme = dark ? "light" : "dark";
+      document.documentElement.dataset.theme = isDark() ? "light" : "dark";
+      syncTheme();
       render.retheme?.();
       paint();
     } else if (b.dataset.speed) {
@@ -160,6 +163,13 @@ export function createPlayer({ root, steps, phases, speeds, render, tour }) {
   }).observe(root);
 
   render.retheme?.();
+  syncTheme();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+    if (document.documentElement.dataset.theme) return;
+    syncTheme();
+    render.retheme?.();
+    paint();
+  });
   if (touched) root.classList.add("sw-touched");
   if (!touched && !reduce && tour) playing = true;
   addEventListener("resize", () => {
