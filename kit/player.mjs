@@ -1,5 +1,5 @@
 export function createPlayer({ root, steps, phases, speeds, render, tour }) {
-  const total = steps * phases;
+  let total = steps * phases;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const q = (s) => root.querySelector(s);
   const playBtn = q('[data-act="play"]');
@@ -182,5 +182,15 @@ export function createPlayer({ root, steps, phases, speeds, render, tour }) {
       (render.facts?.(state(performance.now())) || [])
         .filter((f) => !f.node.textContent.includes(f.text))
         .map((f) => `${f.what}: page shows "${f.node.textContent.trim().slice(0, 60)}", model says "${f.text}"`),
+  };
+  return {
+    reload(n) {
+      steps = n;
+      total = steps * phases;
+      scrub.max = String(steps - 1);
+      take();
+      playing = false;
+      moveTo(0, false);
+    },
   };
 }
