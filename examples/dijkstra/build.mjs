@@ -176,7 +176,7 @@ const html = page({
   heading: "Dijkstra's algorithm, one edge at a time",
   intro: { title: "Shortest paths from A to every node.", text: "Blue nodes have a tentative distance, orange ones a final one. Watch a distance drop when a shorter route turns up. Click any node to start from there." },
   hint: "<kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole event · click a node to start from it",
-  hintTouch: "tap ▶ to play, ◀ ▶︎| to step, tap a node to start from it",
+  hintTouch: "tap play to start, the arrows to step, a node to start from it",
   legend: [
     { color: "var(--pos)", label: "settled: distance final" },
     { color: "var(--neg)", label: "frontier: distance tentative" },

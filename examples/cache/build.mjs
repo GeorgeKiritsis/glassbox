@@ -163,7 +163,7 @@ const html = page({
   heading: "A 2-way set-associative cache, one access at a time",
   intro: { title: "A small cache running c[i] = a[i] + b[i].", text: "Each access splits its address into tag, index and offset, then hits or misses. Watch three arrays share the cache, then switch c to 0x180 and watch every access miss." },
   hint: "<kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole access · switch where c lives at the top right",
-  hintTouch: "tap ▶ to play, ◀ ▶︎| to step, switch where c lives above the cache",
+  hintTouch: "tap play to start, the arrows to step, switch where c lives above the cache",
   legend: [
     { color: "var(--pos)", label: "tag bits · a miss" },
     { color: "var(--accent)", label: "index bits · the set and way in use · a hit" },
