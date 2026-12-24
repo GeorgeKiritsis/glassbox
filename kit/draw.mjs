@@ -151,6 +151,42 @@ export function narrate(node, { what, why }, glossary) {
   }
   terms(w, what || "", glossary);
   terms(y, why || "", glossary);
+  const tallest = (node.tallest ??= {});
+  const width = node.clientWidth;
+  node.style.minHeight = tallest[width] ? tallest[width] + "px" : "";
+  if (node.offsetHeight > (tallest[width] || 0)) {
+    tallest[width] = node.offsetHeight;
+    node.style.minHeight = tallest[width] + "px";
+  }
+}
+
+export function createCurve(svg, { series, yTicks, xTicks, scale, left = 36, inset = 0 }) {
+  const { width: W, height: H } = svg.viewBox.baseVal;
+  const pad = { l: left, r: 12, t: 14, b: 26 };
+  const n = series[0].values.length;
+  const x = (k) => pad.l + ((k + inset) / (n - 1 + 2 * inset)) * (W - pad.l - pad.r);
+  const y = (v) => pad.t + (1 - clamp(scale(v), 0, 1)) * (H - pad.t - pad.b);
+  svg.classList.add("sw-curve");
+  for (const [v, text] of yTicks) {
+    el("line", { x1: pad.l, x2: W - pad.r, y1: y(v), y2: y(v), class: "axis" }, svg);
+    el("text", { x: pad.l - 7, y: y(v) + 4, class: "tick end", text }, svg);
+  }
+  for (const [k, text] of xTicks) el("text", { x: x(k), y: H - 7, class: "tick mid", text }, svg);
+  for (const { values, tone = "" } of series) {
+    el("path", { d: values.map((v, k) => `${k ? "L" : "M"}${x(k).toFixed(1)},${y(v).toFixed(1)}`).join(""), class: `curve ${tone}` }, svg);
+  }
+  const marks = el("g", {}, svg);
+  const cursor = el("line", { y1: pad.t, y2: H - pad.b, class: "cursor" }, svg);
+  const dots = series.map(({ tone = "" }) => el("circle", { r: 3.8, class: `dot ${tone}` }, svg));
+  return {
+    x,
+    y,
+    marks,
+    move(k, at = []) {
+      set(cursor, { x1: x(k), x2: x(k) });
+      dots.forEach((d, i) => set(d, { cx: x(k), cy: y(at[i] ?? series[i].values[k]) }));
+    },
+  };
 }
 
 export function createCode(panel = document.getElementById("code")) {

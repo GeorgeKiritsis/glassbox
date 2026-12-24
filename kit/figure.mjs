@@ -122,6 +122,14 @@ body {
   .sw-code .row code { white-space: pre-wrap; }
   .sw-code .row .v { white-space: normal; }
 }
+.sw-curve .axis { stroke: var(--ink); stroke-opacity: .12; stroke-width: 1; }
+.sw-curve .tick { font: 11.5px ui-monospace, Menlo, monospace; fill: var(--muted); }
+.sw-curve .tick.end { text-anchor: end; } .sw-curve .tick.mid { text-anchor: middle; }
+.sw-curve .curve { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.sw-curve .curve.pos { stroke: var(--pos); } .sw-curve .curve.neg { stroke: var(--neg); }
+.sw-curve .cursor { stroke: var(--accent); stroke-width: 1.2; }
+.sw-curve .dot { fill: var(--accent); } .sw-curve .dot.pos { fill: var(--pos); } .sw-curve .dot.neg { fill: var(--neg); }
+@media (max-width: 820px) { .sw-curve .tick { font-size: 12.5px; } }
 .sw-say { margin: 0; padding: 10px 14px 12px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; min-height: 5.2em; }
 .sw-what { color: var(--ink); }
 .sw-why { display: block; margin-top: 3px; color: var(--muted); }

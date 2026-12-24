@@ -9,7 +9,7 @@ export function createPlayer({ root, steps, phases, speeds, render, tour }) {
   const themeBtn = q('[data-act="theme"]');
   const isDark = () => getComputedStyle(document.documentElement).colorScheme.includes("dark");
   const syncTheme = () => themeBtn?.setAttribute("aria-checked", String(isDark()));
-  scrub.max = String(steps - 1);
+  scrub.max = String(total - 1);
 
   let pos = 0;
   let speed = 0;
@@ -46,7 +46,7 @@ export function createPlayer({ root, steps, phases, speeds, render, tour }) {
   function paint(now = performance.now()) {
     const s = state(now);
     render(s);
-    scrub.value = String(s.step);
+    scrub.value = String(Math.floor(pos));
     playBtn.dataset.playing = String(playing);
     playBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
     speedBtns.forEach((b, k) => b.setAttribute("aria-pressed", String(k === speed)));
@@ -140,7 +140,7 @@ export function createPlayer({ root, steps, phases, speeds, render, tour }) {
   scrub.addEventListener("input", () => {
     take();
     playing = false;
-    moveTo(Number(scrub.value) * phases + phases - 1, false);
+    moveTo(Number(scrub.value), false);
   });
 
   document.addEventListener("keydown", (e) => {
@@ -201,7 +201,7 @@ export function createPlayer({ root, steps, phases, speeds, render, tour }) {
     reload(n) {
       steps = n;
       total = steps * phases;
-      scrub.max = String(steps - 1);
+      scrub.max = String(total - 1);
       take();
       playing = false;
       moveTo(0, false);
