@@ -42,6 +42,8 @@ Work in this order. Most of the quality is decided in steps 2 and 3.
    - **Lesson**: several linked figures, or one figure with modes (e.g. compare three replacement policies). Say it will take a few hours, then build it unless the user asked for something quick.
    - Have a page that opens in the browser early, and deepen it from there.
 
+   - **Where it goes:** a folder named after the topic in the user's project (`min-heap/`), never inside the skill's own folder. Copy the skill's `kit/` into it, so `build.mjs` imports `./kit/...` and the figure can be rebuilt, moved or committed without the skill. Write screenshots to a `shots/` folder and delete it when you are done.
+
 2. **Truth first: write `model.mjs`.** A pure ES module with no DOM: the data, the algorithm, and a `run()` that returns the whole trace. Rules:
    - Deterministic. Seed every random choice with `kit/rng.mjs` (`mulberry32`, `gaussian`, `shuffled`).
    - Real sizes and real numbers. Small enough to see (8–40 items, a 2-4-1 network, a 4-set cache), but the actual algorithm, not a simplification that behaves differently.
@@ -70,6 +72,8 @@ Work in this order. Most of the quality is decided in steps 2 and 3.
      - `createCallout(svg, layer, id)` → `.show([x, y], text, { gap, short, avoid })` places a label on a plate near an anchor where it covers no text, node, filled rect, line or path (and none of the `avoid` boxes, in SVG units), and falls back to `short` when the full text doesn't fit (phones). `.hide()`.
      - `readout(node, parts)` writes the readout as unbreakable segments; `{ text, changed: true }` flashes a segment that just changed.
      - `inkOn(fill)` picks the dark or light text class for a filled shape, and `legible(fill, toward)` lightens or darkens a fill until text on it reaches 4.5:1.
+   - Pseudocode: `codePanel(label, lines, { stacked })` in `build.mjs` (each line a string or `[code, indent]`; `stacked` puts values under the code in a narrow column) and `createCode()` in the view → `.show(activeLine, values)`, where a falsy value hides that line's value. `activeLine` can be an array, or -1 for none. `.vals` are the value nodes, for `facts`.
+   - A curve over the run (loss, hits, misses): `createCurve(svg, { series: [{ values, tone }], scale, yTicks, xTicks, left, inset })`, where `scale` maps a value to 0–1 and ticks are `[value, label]` pairs → `.move(k)`. `tone` is `"pos"`, `"neg"` or omitted.
    - Your `view.mjs` defines `main()`: build the DOM once, then `render(state)` only sets attributes. No re-creating nodes per frame. Set `render.retheme` to re-read colours.
    - Set `render.facts(state)` to a list of `{ node, text, what }`: numbers the page must show, recomputed from the model (not copied from what `render` wrote). `check-ui` fails when the page disagrees.
    - `narrow` is true under 820 px: use it when the SVG needs a different arrangement or shorter numbers on phones, instead of calling `matchMedia` yourself.

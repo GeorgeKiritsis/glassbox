@@ -68,3 +68,8 @@ Every rule here comes from a figure that was correct, passed `check-ui`, and sti
 - **Narrate what is on the screen now.** Something that happens on the next tick is "next cycle", and the picture hints at it.
 - **When two panels show one quantity at different moments, say so** (`0`, `5 arriving in WB`).
 - **Mark the worked example.** If the callout computes one cell of five, outline that cell and its inputs, not all five.
+- **Every sentence is literally true at every step.** Narration is a template filled with numbers, so try it on the awkward ones: "the largest product is −18" is false when the others are −9 and 2 (say "largest in size"), and "which way it has mostly gone" is false on the first visit. Write a separate sentence for the first step, the last step and the case where nothing happens.
+- **Never let an index pass for a value.** `c = 4: 4 < 9` reads as one 4; write `a[4] = 4 < a[1] = 9`, or pick data where they differ.
+- **One name, one thing, everywhere.** The pseudocode, the picture and the narration use the same symbol for a quantity, and no symbol means two things on one page (`i` for the loop and `i` for the table entry).
+- **One colour, one meaning.** If the legend says blue is "parent > child", every such edge is blue in every phase, including the one being compared. Say what a colour means in each panel that uses it.
+- **Show why it stops.** The step where a loop ends is where readers get lost: print the test that failed (`first child 2·4+1 = 9, not < n = 9`).
