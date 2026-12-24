@@ -25,6 +25,14 @@ export function text(ins) {
   return `${ins.op} x${ins.rd}, x${ins.rs1}, x${ins.rs2}`;
 }
 
+const SIGN = { add: "+", sub: "−", or: "|", and: "&" };
+
+export function meaning(ins) {
+  if (ins.op === "lw") return `x${ins.rd} = mem[x${ins.rs1}+${ins.imm}]`;
+  if (ins.op === "sw") return `mem[x${ins.rs1}+${ins.imm}] = x${ins.rs2}`;
+  return `x${ins.rd} = x${ins.rs1} ${SIGN[ins.op]} x${ins.rs2}`;
+}
+
 export const sources = (ins) => (ins.op === "lw" ? [ins.rs1] : [ins.rs1, ins.rs2]);
 export const dest = (ins) => (ins.op === "sw" ? 0 : ins.rd);
 

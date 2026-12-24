@@ -102,7 +102,7 @@ function check() {
 const body = `<div class="pp">
   <div class="sw-panel dp-panel">
     <div class="modes" role="group" aria-label="Forwarding">${Object.entries(MODES).map(([k, m]) => `<button data-mode="${k}" data-scenario="${k}" aria-pressed="false">${m.label}</button>`).join("")}</div>
-    <svg id="dp" viewBox="0 0 820 250" role="img" aria-label="A five-stage pipeline datapath"></svg>
+    <svg id="dp" viewBox="0 0 820 262" role="img" aria-label="A five-stage pipeline datapath"></svg>
     <p class="sw-say" id="say" aria-live="polite"></p>
   </div>
   <div class="sw-panel diag-panel"><span class="sw-plabel">pipeline diagram · instructions × cycles</span><div class="diag-wrap"><table id="diag"><thead></thead><tbody></tbody></table></div></div>
@@ -117,7 +117,9 @@ svg { display: block; width: 100%; height: auto; }
 #dp text { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 #dp .phase { font-size: 13px; font-weight: 600; fill: var(--ink); }
 #dp .sname { font-size: 14px; font-weight: 700; fill: var(--ink); }
+#dp .role { font-size: 11.5px; fill: var(--muted); }
 #dp .lname { font-size: 11.5px; fill: var(--muted); }
+#dp .lname.strong { fill: var(--ink); font-weight: 700; }
 #dp .ins { font-size: 13.5px; font-weight: 700; fill: var(--ink); }
 #dp .d { font-size: 12.5px; fill: var(--ink); }
 #dp .d.soft { fill: var(--muted); }
@@ -129,6 +131,7 @@ svg { display: block; width: 100%; height: auto; }
 .ring.on { opacity: 1; }
 .latch { fill: var(--faint); transition: fill .25s; }
 .latch.src { fill: var(--accent); }
+.latch.bubble { fill: var(--mid); stroke: var(--ink); stroke-dasharray: 5 4; }
 .wire { stroke: var(--faint); stroke-width: 1.6; }
 .fwd { fill: none; stroke: var(--accent); stroke-width: 2.6; stroke-linejoin: round; opacity: 0; transition: opacity .25s; }
 .fwd.on { opacity: 1; }
@@ -141,6 +144,7 @@ svg { display: block; width: 100%; height: auto; }
 #diag { border-collapse: separate; border-spacing: 2px; font: 11.5px/1 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
 #diag th { font-weight: 600; color: var(--muted); padding: 4px 3px; text-align: center; white-space: nowrap; }
 #diag tbody th { text-align: left; color: var(--ink); padding-right: 10px; }
+#diag tbody th small { display: block; margin-top: 3px; font-size: 11px; font-weight: 400; color: var(--muted); }
 #diag thead th.now { color: var(--ink); background: var(--hl); border-radius: 5px; }
 #diag td { width: 2.4em; min-width: 2.4em; height: 24px; text-align: center; border-radius: 5px; color: var(--ink); }
 #diag td.on { background: color-mix(in srgb, var(--ink) 8%, var(--card)); }
@@ -179,8 +183,8 @@ const html = page({
   fig: "Fig 10",
   heading: "A five-stage pipeline, one clock cycle at a time",
   intro: { title: "Seven instructions through IF, ID, EX, MEM and WB.", text: "Each cycle the hazard unit decides whether to stall, the forwarding unit picks the ALU inputs, then everything moves one stage. Switch forwarding off and count the extra stalls." },
-  hint: "<kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole cycle · switch forwarding at the top right",
-  hintTouch: "tap ▶ to play, ◀ ▶︎| to step, switch forwarding above the datapath",
+  hint: "<kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole cycle · switch forwarding above the datapath",
+  hintTouch: "tap play to start, the arrows to step, switch forwarding above the datapath",
   legend: [
     { color: "var(--accent)", label: "the stage and value in use · a forwarding path" },
     { color: "var(--pos)", label: "stalled: held in place for a cycle" },
