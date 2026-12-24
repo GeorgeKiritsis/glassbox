@@ -102,18 +102,32 @@ function check() {
 const body = `<div class="pp">
   <div class="sw-panel dp-panel">
     <div class="modes" role="group" aria-label="Forwarding">${Object.entries(MODES).map(([k, m]) => `<button data-mode="${k}" data-scenario="${k}" aria-pressed="false">${m.label}</button>`).join("")}</div>
-    <svg id="dp" viewBox="0 0 820 262" role="img" aria-label="A five-stage pipeline datapath"></svg>
+    <div class="phase-line" id="phase"></div>
+    <svg id="scene" viewBox="0 0 1000 490" role="img" aria-label="Five pipeline stages in a row, with the register file and data memory behind them"></svg>
+    <svg id="dp" viewBox="0 0 360 586" role="img" aria-label="A five-stage pipeline datapath"></svg>
     <p class="sw-say" id="say" aria-live="polite"></p>
   </div>
   <div class="sw-panel diag-panel"><span class="sw-plabel">pipeline diagram · instructions × cycles</span><div class="diag-wrap"><table id="diag"><thead></thead><tbody></tbody></table></div></div>
   <div class="sw-panel regs-panel"><span class="sw-plabel">register file · memory</span><table id="regs"><tbody></tbody></table></div>
-  ${codePanel("one clock cycle", ["", "", ""])}
+  ${codePanel("one clock cycle", ["", "", ""], { stacked: true })}
 </div>`;
 
 const css = `
-.pp { display: grid; grid-template-columns: minmax(0, 2.5fr) minmax(0, 1fr); grid-template-areas: "dp dp" "diag regs" "code code"; gap: 14px; }
-.dp-panel { grid-area: dp; } .diag-panel { grid-area: diag; padding: 34px 12px 12px; } .regs-panel { grid-area: regs; padding: 34px 12px 12px; } .code-panel { grid-area: code; }
+.pp { display: grid; grid-template-columns: minmax(0, 2.25fr) minmax(0, 1fr); grid-template-areas: "dp dp" "diag code"; gap: 14px; }
+.dp-panel { grid-area: dp; } .diag-panel { grid-area: diag; padding: 34px 12px 12px; } .regs-panel { display: none; grid-area: regs; padding: 34px 12px 12px; } .code-panel { grid-area: code; }
 svg { display: block; width: 100%; height: auto; }
+.phase-line { padding: 14px 16px 0; font: 600 14px ui-monospace, "SF Mono", Menlo, monospace; }
+#dp { display: none; }
+#scene text { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+#scene .stitle { font-size: 13px; font-weight: 700; fill: var(--ink); }
+#scene .ftext { font-size: 14.2px; fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
+#scene .ftext.strong { fill: var(--ink); font-weight: 700; }
+#scene .ftext.value { fill: var(--ink); }
+#scene .iso-text { font-size: 15px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+.tray { fill: color-mix(in srgb, var(--ink) 5%, var(--card)); stroke: var(--line); }
+.iso-face { stroke: var(--card); stroke-width: .8; stroke-linejoin: round; }
+.iso-box.on .iso-face { stroke: var(--accent); stroke-width: 2.2; }
+.trail { fill: none; stroke: var(--accent); stroke-width: 2.8; stroke-linejoin: round; }
 #dp text { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 #dp .phase { font-size: 13px; font-weight: 600; fill: var(--ink); }
 #dp .sname { font-size: 14px; font-weight: 700; fill: var(--ink); }
@@ -159,6 +173,9 @@ svg { display: block; width: 100%; height: auto; }
 #regs tr.changed td.v { font-weight: 700; }
 @media (max-width: 820px) {
   .pp { grid-template-columns: minmax(0, 1fr); grid-template-areas: "dp" "diag" "regs" "code"; }
+  .regs-panel { display: block; }
+  .phase-line, #scene { display: none; }
+  #dp { display: block; }
   .modes { position: static; margin: 10px 10px 0; }
   #dp .phase { font-size: 13.5px; }
   #dp .lname { font-size: 12px; }
@@ -168,7 +185,7 @@ svg { display: block; width: 100%; height: auto; }
 `;
 
 const checks = checked(check);
-const script = inline([join(here, "model.mjs"), join(kit, "draw.mjs"), join(kit, "player.mjs"), join(here, "view.mjs")]) + "\nmain();";
+const script = inline([join(here, "model.mjs"), join(kit, "draw.mjs"), join(kit, "iso.mjs"), join(kit, "player.mjs"), join(here, "scene.mjs"), join(here, "view.mjs")]) + "\nmain();";
 const html = page({
   title: "Five-stage pipeline",
   fig: "Fig 10",
@@ -178,6 +195,7 @@ const html = page({
   hintTouch: "tap play to start, the arrows to step, switch forwarding above the datapath",
   legend: [
     { color: "var(--accent)", label: "the stage and value in use · a forwarding path" },
+    { color: "var(--neg)", label: "a value in a register, in memory or on a wire" },
     { color: "var(--pos)", label: "stalled: held in place for a cycle" },
     { color: "var(--faint)", label: "pipeline registers between stages" },
   ],

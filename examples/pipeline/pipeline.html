@@ -178,9 +178,21 @@ body {
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
-.pp { display: grid; grid-template-columns: minmax(0, 2.5fr) minmax(0, 1fr); grid-template-areas: "dp dp" "diag regs" "code code"; gap: 14px; }
-.dp-panel { grid-area: dp; } .diag-panel { grid-area: diag; padding: 34px 12px 12px; } .regs-panel { grid-area: regs; padding: 34px 12px 12px; } .code-panel { grid-area: code; }
+.pp { display: grid; grid-template-columns: minmax(0, 2.25fr) minmax(0, 1fr); grid-template-areas: "dp dp" "diag code"; gap: 14px; }
+.dp-panel { grid-area: dp; } .diag-panel { grid-area: diag; padding: 34px 12px 12px; } .regs-panel { display: none; grid-area: regs; padding: 34px 12px 12px; } .code-panel { grid-area: code; }
 svg { display: block; width: 100%; height: auto; }
+.phase-line { padding: 14px 16px 0; font: 600 14px ui-monospace, "SF Mono", Menlo, monospace; }
+#dp { display: none; }
+#scene text { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+#scene .stitle { font-size: 13px; font-weight: 700; fill: var(--ink); }
+#scene .ftext { font-size: 14.2px; fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
+#scene .ftext.strong { fill: var(--ink); font-weight: 700; }
+#scene .ftext.value { fill: var(--ink); }
+#scene .iso-text { font-size: 15px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+.tray { fill: color-mix(in srgb, var(--ink) 5%, var(--card)); stroke: var(--line); }
+.iso-face { stroke: var(--card); stroke-width: .8; stroke-linejoin: round; }
+.iso-box.on .iso-face { stroke: var(--accent); stroke-width: 2.2; }
+.trail { fill: none; stroke: var(--accent); stroke-width: 2.8; stroke-linejoin: round; }
 #dp text { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 #dp .phase { font-size: 13px; font-weight: 600; fill: var(--ink); }
 #dp .sname { font-size: 14px; font-weight: 700; fill: var(--ink); }
@@ -226,6 +238,9 @@ svg { display: block; width: 100%; height: auto; }
 #regs tr.changed td.v { font-weight: 700; }
 @media (max-width: 820px) {
   .pp { grid-template-columns: minmax(0, 1fr); grid-template-areas: "dp" "diag" "regs" "code"; }
+  .regs-panel { display: block; }
+  .phase-line, #scene { display: none; }
+  #dp { display: block; }
   .modes { position: static; margin: 10px 10px 0; }
   #dp .phase { font-size: 13.5px; }
   #dp .lname { font-size: 12px; }
@@ -254,21 +269,23 @@ svg { display: block; width: 100%; height: auto; }
     <div class="pp">
   <div class="sw-panel dp-panel">
     <div class="modes" role="group" aria-label="Forwarding"><button data-mode="on" data-scenario="on" aria-pressed="false">forwarding on</button><button data-mode="off" data-scenario="off" aria-pressed="false">forwarding off</button></div>
-    <svg id="dp" viewBox="0 0 820 262" role="img" aria-label="A five-stage pipeline datapath"></svg>
+    <div class="phase-line" id="phase"></div>
+    <svg id="scene" viewBox="0 0 1000 490" role="img" aria-label="Five pipeline stages in a row, with the register file and data memory behind them"></svg>
+    <svg id="dp" viewBox="0 0 360 586" role="img" aria-label="A five-stage pipeline datapath"></svg>
     <p class="sw-say" id="say" aria-live="polite"></p>
   </div>
   <div class="sw-panel diag-panel"><span class="sw-plabel">pipeline diagram · instructions × cycles</span><div class="diag-wrap"><table id="diag"><thead></thead><tbody></tbody></table></div></div>
   <div class="sw-panel regs-panel"><span class="sw-plabel">register file · memory</span><table id="regs"><tbody></tbody></table></div>
-  <div class="sw-panel code-panel"><span class="sw-plabel">one clock cycle</span><div id="code" class="sw-code"><div class="row"><code></code><span class="v"></span></div><div class="row"><code></code><span class="v"></span></div><div class="row"><code></code><span class="v"></span></div></div></div>
+  <div class="sw-panel code-panel"><span class="sw-plabel">one clock cycle</span><div id="code" class="sw-code stacked"><div class="row"><code></code><span class="v"></span></div><div class="row"><code></code><span class="v"></span></div><div class="row"><code></code><span class="v"></span></div></div></div>
 </div>
     <div class="sw-foot"><span class="sw-hint"><span class="sw-hint-keys"><kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole cycle · switch forwarding above the datapath</span><span class="sw-hint-touch">tap play to start, the arrows to step, switch forwarding above the datapath</span></span><span class="sw-readout" id="readout"></span></div>
-    <div class="sw-legend"><span><i style="background:var(--accent)"></i>the stage and value in use · a forwarding path</span><span><i style="background:var(--pos)"></i>stalled: held in place for a cycle</span><span><i style="background:var(--faint)"></i>pipeline registers between stages</span></div>
+    <div class="sw-legend"><span><i style="background:var(--accent)"></i>the stage and value in use · a forwarding path</span><span><i style="background:var(--neg)"></i>a value in a register, in memory or on a wire</span><span><i style="background:var(--pos)"></i>stalled: held in place for a cycle</span><span><i style="background:var(--faint)"></i>pipeline registers between stages</span></div>
   </div>
   <div class="sw-tab sw-doc" id="sw-tab-about" role="tabpanel" aria-labelledby="sw-tabbtn-about" hidden>
     <div class="sw-about"><p class="sw-lead">A classic five-stage in-order pipeline runs 7 RISC-V instructions, one clock cycle at a time. The program has one load-use hazard and four instructions that need a value forwarded; switch forwarding off to see the stalls it saves.</p>
     <h3>At a glance</h3><dl class="sw-facts"><div><dt>pipeline</dt><dd>5 stages, in order</dd></div><div><dt>program</dt><dd>7 RISC-V instructions</dd></div><div><dt>inputs</dt><dd>x10 = 0x100, x11 = 3, [0x100] = 5</dd></div><div><dt>forwarding on</dt><dd>12 cycles · 1 stall</dd></div><div><dt>forwarding off</dt><dd>19 cycles · 8 stalls</dd></div><div><dt>ideal</dt><dd>5 + 7 − 1 = 11 cycles</dd></div></dl>
     <h3>One step, phase by phase</h3><ol class="sw-phases"><li><b>Hazard unit</b><span>Looks at the instruction in ID. If a value it needs will not be ready in time, it holds IF and ID for a cycle and sends a bubble into EX.</span></li><li><b>Forwarding unit</b><span>Picks each ALU input for the instruction in EX: the newest value from EX/MEM, then MEM/WB, otherwise what ID read from the register file.</span></li><li><b>Every stage works, clock edge</b><span>WB writes a register, MEM reads or writes memory, EX computes, ID reads registers, IF fetches. Then each pipeline register captures its stage's output.</span></li></ol>
-    <h3>How to read the picture</h3><ul class="sw-key"><li><i style="background:var(--accent)"></i>the stage and value in use · a forwarding path</li><li><i style="background:var(--pos)"></i>stalled: held in place for a cycle</li><li><i style="background:var(--faint)"></i>pipeline registers between stages</li><li class="sw-read">Each box is a stage with the instruction it holds this cycle; grey bars between them are the pipeline registers.</li><li class="sw-read">The diagram below fills one column per cycle: a row is an instruction, an orange cell a cycle it spent held in place.</li></ul>
+    <h3>How to read the picture</h3><ul class="sw-key"><li><i style="background:var(--accent)"></i>the stage and value in use · a forwarding path</li><li><i style="background:var(--neg)"></i>a value in a register, in memory or on a wire</li><li><i style="background:var(--pos)"></i>stalled: held in place for a cycle</li><li><i style="background:var(--faint)"></i>pipeline registers between stages</li><li class="sw-read">Each box is a stage with the instruction it holds this cycle; grey bars between them are the pipeline registers.</li><li class="sw-read">The diagram below fills one column per cycle: a row is an instruction, an orange cell a cycle it spent held in place.</li></ul>
     <h3>The program</h3><pre> 1  lw x1, 0(x10)
  2  add x2, x1, x1
  3  sub x3, x2, x11
@@ -749,6 +766,9 @@ function createCallout(svg, layer, id) {
       const [x1, y1] = at(bb.x + bb.width, bb.y + bb.height);
       out.plates.push({ x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0) });
     }
+    for (const f of svg.querySelectorAll("polygon.iso-top")) {
+      if (seen(f, "fill") && getComputedStyle(f.parentNode).visibility !== "hidden") out.plates.push(f.getBBox());
+    }
     for (const c of svg.querySelectorAll("circle")) {
       if (g.contains(c) || (getComputedStyle(c).fill === "none" && Number(c.getAttribute("opacity") ?? 1) === 0)) continue;
       const [cx, cy] = local(c)(c.cx.baseVal.value, c.cy.baseVal.value);
@@ -861,6 +881,76 @@ function legible(fill, toward, min = 4.6) {
     f = mixRgb(f, toward, 0.1);
   }
   return f;
+}
+
+
+function createIso(svg, { azimuth = 22, elevation = 38, scale = 30, origin = [0, 0] } = {}) {
+  const a = (azimuth * Math.PI) / 180;
+  const e = (elevation * Math.PI) / 180;
+  const X = [Math.cos(a), Math.sin(a) * Math.sin(e)];
+  const Y = [-Math.sin(a), Math.cos(a) * Math.sin(e)];
+  const Z = -Math.cos(e);
+  const base = el("g", {}, svg);
+  const solids = el("g", {}, svg);
+  const boxes = [];
+  let ids = 0;
+
+  const point = (x, y, z = 0) => [origin[0] + scale * (x * X[0] + y * Y[0]), origin[1] + scale * (x * X[1] + y * Y[1] + z * Z)];
+  const pts = (list) => list.map((p) => point(...p).map((v) => v.toFixed(1)).join(",")).join(" ");
+  const onPlane = (x, y, z) => `matrix(${[...X, ...Y, ...point(x, y, z)].map((v) => v.toFixed(4)).join(" ")})`;
+  const depth = (b) => (b.x + b.w / 2) * Math.sin(a) * Math.cos(e) + (b.y + b.d / 2) * Math.cos(a) * Math.cos(e) + (b.z + b.h / 2) * Math.sin(e);
+  const dark = [0, 0, 0];
+
+  const rect = (x, y, w, d, z = 0) => pts([[x, y, z], [x + w, y, z], [x + w, y + d, z], [x, y + d, z]]);
+
+  function floor(x, y, w, d, cls, z = 0) {
+    return el("polygon", { points: rect(x, y, w, d, z), class: cls }, base);
+  }
+
+  const line = (list) => "M" + list.map(([x, y, z]) => point(x, y, z).map((v) => v.toFixed(1)).join(",")).join("L");
+
+  function floorText(x, y, text, cls, z = 0) {
+    return el("text", { transform: onPlane(x, y, z), class: cls, text }, base);
+  }
+
+  function box({ x = 0, y = 0, z = 0, w = 1, d = 1, h = 0.45, cls = "" } = {}) {
+    const id = `iso${ids++}`;
+    const g = el("g", { class: `iso-box ${cls}`, "data-on": id }, solids);
+    const side = el("polygon", { class: "iso-face" }, g);
+    const front = el("polygon", { class: "iso-face" }, g);
+    const top = el("polygon", { class: "iso-face iso-top" }, g);
+    const label = el("text", { class: "iso-text" }, g);
+    const b = { g, x, y, z, w, d, h, label, top };
+    b.move = (at) => {
+      Object.assign(b, at);
+      const { x: x0, y: y0, z: z0 } = b;
+      const [x1, y1, z1] = [x0 + b.w, y0 + b.d, z0 + b.h];
+      set(top, { points: pts([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]) });
+      set(front, { points: pts([[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]]) });
+      set(side, { points: pts([[x1, y0, z1], [x1, y1, z1], [x1, y1, z0], [x1, y0, z0]]) });
+      set(label, { transform: onPlane((x0 + x1) / 2, (y0 + y1) / 2, z1) });
+      return b;
+    };
+    b.paint = (rgb, { text: words = label.textContent, toward = rgb, on = false, show = true, alpha = 1 } = {}) => {
+      const fill = words ? legible(rgb, toward) : rgb;
+      set(g, { visibility: show ? "visible" : "hidden", opacity: alpha, class: `iso-box ${cls}${on ? " on" : ""}` });
+      set(top, { fill: css(fill) });
+      set(front, { fill: css(mixRgb(fill, dark, 0.14)) });
+      set(side, { fill: css(mixRgb(fill, dark, 0.26)) });
+      label.textContent = show ? words : "";
+      label.setAttribute("class", "iso-text " + inkOn(fill));
+      return b;
+    };
+    boxes.push(b);
+    return b.move({});
+  }
+
+  function sort() {
+    const order = [...boxes].sort((p, q) => depth(p) - depth(q));
+    if (order.some((b, k) => solids.children[k] !== b.g)) solids.append(...order.map((b) => b.g));
+  }
+
+  return { point, line, rect, floor, floorText, box, sort };
 }
 
 function createPlayer({ root, steps, phases, speeds, render, tour }) {
@@ -1077,6 +1167,142 @@ function createPlayer({ root, steps, phases, speeds, render, tour }) {
 
 
 
+const PITCH = 6.3;
+const LONG = 5.4;
+const DEEP = 4.45;
+const CELL = 1.8;
+const REGX = 4.4;
+const MEMX = 20;
+const REGY = -3.4;
+const DUTIES = ["fetch", "read regs", "compute", "memory", "write back"];
+
+function createScene(svg, addrs, fmtv) {
+  const iso = createIso(svg, { scale: 30, origin: [84, 128] });
+  const at = (k) => k * PITCH;
+  STAGES.forEach((s, k) => {
+    iso.floor(at(k), -0.15, LONG, DEEP, "tray");
+    iso.floorText(at(k) + LONG / 2, 0.32, `${s} · ${DUTIES[k]}`, "ftext strong");
+  });
+  const details = STAGES.map((_, k) => [3.1, 3.8].map((y) => iso.floorText(at(k) + LONG / 2, y, "", "ftext value")));
+  LATCHES.forEach((l, j) => iso.floorText(at(j) + LONG + 0.45, -0.95, l, "ftext"));
+  iso.floor(REGX - 0.3, REGY - 1.4, SHOWN.length * CELL + 0.48, 3, "tray");
+  iso.floor(MEMX - 0.3, REGY - 1.4, addrs.length * 2.6 + 0.4, 3, "tray");
+  SHOWN.forEach((r, k) => iso.floorText(REGX + k * CELL + 0.8, REGY - 0.9, `x${r}`, "ftext"));
+  addrs.forEach((a, k) => iso.floorText(MEMX + k * 2.6 + 1.2, REGY - 0.9, `[${fmtv(a)}]`, "ftext"));
+  const title = (x, text) => {
+    const [px, py] = iso.point(x, REGY - 1.85);
+    el("text", { x: px, y: py, class: "stitle", text }, svg);
+  };
+  title(REGX - 0.3, "register file");
+  title(MEMX - 0.3, "data memory");
+
+  const gWires = el("g", {}, svg);
+  svg.insertBefore(gWires, svg.children[1]);
+  const defs = el("defs", {}, svg);
+  el("path", { d: "M0,0 L10,5 L0,10 z", class: "arrow" }, el("marker", { id: "pipe-head", viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 4.5, markerHeight: 4.5, orient: "auto" }, defs));
+  const wire = () => el("path", { class: "trail", "marker-end": "url(#pipe-head)", visibility: "hidden" }, gWires);
+  const fwdWires = [wire(), wire()];
+  const writeWire = wire();
+  const memWire = wire();
+
+  const cells = Object.fromEntries(SHOWN.map((r, k) => [r, iso.box({ x: REGX + k * CELL, y: REGY, w: 1.64, d: 1.2, h: 0.3 })]));
+  const store = Object.fromEntries(addrs.map((a, k) => [a, iso.box({ x: MEMX + k * 2.6, y: REGY, w: 2.4, d: 1.2, h: 0.3 })]));
+  const walls = LATCHES.map((_, j) => iso.box({ x: at(j) + LONG + 0.27, y: -0.15, w: 0.36, d: DEEP, h: 0.34 }));
+  const blocks = STAGES.map(() => iso.box({ w: LONG - 0.3, d: 1.2, h: 0.5 }));
+  const parcels = [0, 1, 2].map(() => iso.box({ w: 1, d: 0.8, h: 0.4 }));
+  const note = createCallout(svg, el("g", {}, svg), "scene-note");
+
+  const along = (pts, t) => {
+    const len = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]));
+    let d = t * len.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < len.length; i++) {
+      if (d <= len[i] || i === len.length - 1) return [0, 1].map((c) => lerp(pts[i][c], pts[i + 1][c], len[i] ? clamp(d / len[i], 0, 1) : 1));
+      d -= len[i];
+    }
+  };
+  const draw = (path, pts) => set(path, pts ? { d: iso.line(pts), visibility: "visible" } : { visibility: "hidden" });
+  const hide = (b, T) => b.move({ x: 0, y: 0 }).paint(T.card, { text: "", show: false });
+
+  function render(cards, cy, before, ph, frac, T, call) {
+    const e = ease(frac);
+    const plain = mixRgb(T.card, T.ink, 0.13);
+    const value = mixRgb(T.card, T.neg, 0.5);
+    const enter = ph === 0 ? e : 1;
+
+    cards.forEach((c, k) => {
+      const b = blocks[k];
+      const id = c.i === undefined ? null : c.i;
+      const was = before && id !== null ? STAGES.findIndex((s) => before.occ[s] && before.occ[s].i === id) : before && c.kind === "bubble" ? k - 1 : k;
+      const from = was < 0 ? k - 0.35 : was;
+      b.move({ x: lerp(at(from), at(k), enter) + 0.15, y: 1.42 });
+      if (c.kind === "empty") b.paint(T.card, { text: "", show: false });
+      else b.paint(c.kind === "bubble" ? T.mid : c.kind === "held" ? mixRgb(T.card, T.pos, 0.42) : plain, { text: c.ins, toward: T.card, on: c.on, alpha: was < 0 ? 0.2 + 0.8 * enter : 1 });
+      details[k][0].textContent = c.d1;
+      details[k][1].textContent = c.d2;
+      details[k][0].setAttribute("class", c.soft ? "ftext" : "ftext value");
+    });
+
+    const reading = ph === 0 && cy.occ.ID && !cy.occ.ID.bubble ? sources(PROGRAM[cy.occ.ID.i]) : [];
+    const landed = ph === 2 && frac >= 1;
+    for (const r of SHOWN) {
+      const written = ph === 2 && cy.write && cy.write.reg === r;
+      const v = written && !landed ? cy.write.old : ph === 2 ? cy.regsAfter[r] : cy.regsBefore[r];
+      cells[r].paint(v ? value : plain, { text: fmtv(v), toward: T.card, on: reading.includes(r) || Boolean(written && landed) });
+    }
+    for (const a of addrs) {
+      const hit = ph === 2 && cy.access && cy.access.addr === a;
+      const v = ph === 2 && !(hit && !landed) ? cy.memAfter[a] : cy.memBefore[a];
+      store[a].paint(v ? value : plain, { text: fmtv(v), toward: T.card, on: Boolean(hit) });
+    }
+
+    parcels.forEach((p) => hide(p, T));
+    const used = (cy.ops || []).map((o, k) => ({ ...o, k })).filter((o) => o.from !== "ID/EX");
+    walls.forEach((w, j) => {
+      const bubble = cy.stall && ph === 2 && j === 1;
+      const src = ph === 1 && used.some((o) => o.from === LATCHES[j]);
+      w.paint(src ? T.accent : bubble ? T.mid : mixRgb(T.card, T.ink, 0.34), { on: bubble });
+    });
+    fwdWires.forEach((w, k) => {
+      const o = ph === 1 && used.find((u) => u.k === k);
+      if (!o) return draw(w, null);
+      const x0 = at(LATCHES.indexOf(o.from)) + LONG + 0.45;
+      const x1 = at(2) + (k ? 3.9 : 1.5);
+      const y = o.from === "EX/MEM" ? 6.5 : 7.3;
+      const pts = [[x0, DEEP - 0.1], [x0, y], [x1, y], [x1, DEEP - 0.1]];
+      draw(w, pts);
+      const p = along([...pts.slice(0, 3), [x1, 5.75]], e);
+      parcels[k].move({ x: p[0] - 0.5, y: p[1] - 0.4 }).paint(value, { text: fmtv(o.value), toward: T.card });
+    });
+
+    if (ph === 2 && cy.write) {
+      const x0 = at(4) + LONG / 2;
+      const x1 = REGX + SHOWN.indexOf(cy.write.reg) * CELL + 0.82;
+      const pts = [[x0, -0.2], [x0, -1.5], [x1, -1.5], [x1, REGY + 1.35]];
+      draw(writeWire, pts);
+      if (!landed) {
+        const p = along(pts, e);
+        parcels[2].move({ x: p[0] - 0.5, y: p[1] - 0.4 }).paint(value, { text: fmtv(cy.write.value), toward: T.card });
+      }
+    } else draw(writeWire, null);
+
+    if (ph === 2 && cy.access) {
+      const x = MEMX + addrs.indexOf(cy.access.addr) * 2.6 + 1.2;
+      const pts = [[x, REGY + 1.35], [x, -0.2]];
+      draw(memWire, cy.access.kind === "load" ? pts : pts.reverse());
+    } else draw(memWire, null);
+    iso.sort();
+
+    if (!call || frac < 0.5) return note.hide();
+    note.show(iso.point(at(call.stage) + (call.dx ?? LONG / 2), call.y ?? 1.4, 0.6), call.text, { gap: 12 });
+  }
+
+  return { render, insText: (k) => blocks[k].label, regText: (r) => cells[r].label };
+}
+
+
+
+
+
 const GLOSSARY = {
   "pipeline register": "A latch between two stages. At each clock edge it captures what the stage before it produced, for the stage after it.",
   "hazard unit": "The logic in ID that stops an instruction from going on when a value it needs will not be ready in time.",
@@ -1092,7 +1318,7 @@ const fmtv = (v) => (v >= 256 ? "0x" + v.toString(16).toUpperCase() : String(v))
 const name = (i) => text(PROGRAM[i]);
 const sym = { add: "+", sub: "−", or: "|", and: "&" };
 const TITLES = ["hazard unit: stall or go?", "forwarding unit: ALU inputs", "stages work, clock ticks"];
-const ROLES = [["fetch", "fetch"], ["read registers", "decode"], ["compute", "compute"], ["access memory", "memory"], ["write register", "write"]];
+const ROLES = ["fetch", "decode", "compute", "memory", "write"];
 
 function main() {
   const root = document.querySelector(".sw-card");
@@ -1125,71 +1351,33 @@ function main() {
   });
   const latches = LATCHES.map((l) => ({ rect: el("rect", { rx: 3, class: "latch" }, gBlocks), label: el("text", { class: "lname", text: l }, gBlocks) }));
 
-  let vertical = null;
-  let entry = [];
-  function place(v) {
-    if (v === vertical) return;
-    vertical = v;
-    if (!v) {
-      svg.setAttribute("viewBox", "0 0 820 262");
-      set(phaseText, { x: 16, y: 26 });
-      const bw = 142;
-      const unit = 164;
-      stages.forEach((s, i) => {
-        const x = 16 + i * unit;
-        set(s.rect, { x, y: 76, width: bw, height: 100 });
-        set(s.ring, { x: x - 4, y: 72, width: bw + 8, height: 108 });
-        set(s.name, { x: x + bw / 2, y: 48, "text-anchor": "middle" });
-        set(s.role, { x: x + bw / 2, y: 64, "text-anchor": "middle", text: ROLES[i][0] });
-        set(s.ins, { x: x + 10, y: 104 });
-        set(s.d1, { x: x + 10, y: 132 });
-        set(s.d2, { x: x + 10, y: 155 });
-      });
-      latches.forEach((l, j) => {
-        const x = 16 + j * unit + bw + 5;
-        set(l.rect, { x, y: 68, width: 14, height: 116 });
-        set(l.label, { x: x + 7, y: 60, "text-anchor": "middle" });
-        set(wires[2 * j], { x1: x - 5, y1: 126, x2: x, y2: 126 });
-        set(wires[2 * j + 1], { x1: x + 14, y1: 126, x2: x + 19, y2: 126 });
-      });
-      const ex = 16 + 2 * unit;
-      entry = [ex + 30, ex + 66];
-      const src = { "EX/MEM": [16 + 2 * unit + bw + 12, 216], "MEM/WB": [16 + 3 * unit + bw + 12, 246] };
-      for (const [k, paths] of Object.entries(fwd)) {
-        const [sx, y] = src[k];
-        paths.forEach((p, o) => p.setAttribute("d", `M${sx},184 V${y} H${entry[o]} V182`));
-      }
-    } else {
-      svg.setAttribute("viewBox", "0 0 360 586");
-      set(phaseText, { x: 6, y: 20 });
-      const bw = 226;
-      const unit = 112;
-      const x = 64;
-      stages.forEach((s, i) => {
-        const y = 36 + i * unit;
-        set(s.rect, { x, y, width: bw, height: 84 });
-        set(s.ring, { x: x - 4, y: y - 4, width: bw + 8, height: 92 });
-        set(s.name, { x: 6, y: y + 24, "text-anchor": "start" });
-        set(s.role, { x: 6, y: y + 42, "text-anchor": "start", text: ROLES[i][1] });
-        set(s.ins, { x: x + 10, y: y + 25 });
-        set(s.d1, { x: x + 10, y: y + 50 });
-        set(s.d2, { x: x + 10, y: y + 71 });
-      });
-      latches.forEach((l, j) => {
-        const y = 36 + j * unit + 84 + 9;
-        set(l.rect, { x, y, width: bw, height: 10 });
-        set(l.label, { x: 6, y: y + 9, "text-anchor": "start" });
-        set(wires[2 * j], { x1: x + bw / 2, y1: y - 9, x2: x + bw / 2, y2: y });
-        set(wires[2 * j + 1], { x1: x + bw / 2, y1: y + 10, x2: x + bw / 2, y2: y + 19 });
-      });
-      const ey = 36 + 2 * unit;
-      entry = [ey + 26, ey + 56];
-      const src = { "EX/MEM": [36 + 2 * unit + 98, 314], "MEM/WB": [36 + 3 * unit + 98, 342] };
-      for (const [k, paths] of Object.entries(fwd)) {
-        const [sy, xx] = src[k];
-        paths.forEach((p, o) => p.setAttribute("d", `M${x + bw},${sy} H${xx} V${entry[o]} H${x + bw + 6}`));
-      }
-    }
+  set(phaseText, { x: 6, y: 20 });
+  const bw = 226;
+  const unit = 112;
+  const x = 64;
+  stages.forEach((s, i) => {
+    const y = 36 + i * unit;
+    set(s.rect, { x, y, width: bw, height: 84 });
+    set(s.ring, { x: x - 4, y: y - 4, width: bw + 8, height: 92 });
+    set(s.name, { x: 6, y: y + 24, "text-anchor": "start" });
+    set(s.role, { x: 6, y: y + 42, "text-anchor": "start", text: ROLES[i] });
+    set(s.ins, { x: x + 10, y: y + 25 });
+    set(s.d1, { x: x + 10, y: y + 50 });
+    set(s.d2, { x: x + 10, y: y + 71 });
+  });
+  latches.forEach((l, j) => {
+    const y = 36 + j * unit + 84 + 9;
+    set(l.rect, { x, y, width: bw, height: 10 });
+    set(l.label, { x: 6, y: y + 9, "text-anchor": "start" });
+    set(wires[2 * j], { x1: x + bw / 2, y1: y - 9, x2: x + bw / 2, y2: y });
+    set(wires[2 * j + 1], { x1: x + bw / 2, y1: y + 10, x2: x + bw / 2, y2: y + 19 });
+  });
+  const ey = 36 + 2 * unit;
+  const entry = [ey + 26, ey + 56];
+  const src = { "EX/MEM": [36 + 2 * unit + 98, 314], "MEM/WB": [36 + 3 * unit + 98, 342] };
+  for (const [k, paths] of Object.entries(fwd)) {
+    const [sy, xx] = src[k];
+    paths.forEach((p, o) => p.setAttribute("d", `M${x + bw},${sy} H${xx} V${entry[o]} H${x + bw + 6}`));
   }
 
   const thead = document.querySelector("#diag thead");
@@ -1226,6 +1414,11 @@ function main() {
     regRows["m" + a] = { tr, v: tr.querySelector(".v"), n: tr.querySelector(".n") };
   }
 
+  const tokens = ["card", "ink", "pos", "neg", "mid", "accent"];
+  let T = readTokens(tokens);
+  const scene = createScene(document.getElementById("scene"), addrs, fmtv);
+  const title = document.getElementById("phase");
+
   const modeBtns = [...document.querySelectorAll("[data-mode]")];
   const code = createCode();
   const say = document.getElementById("say");
@@ -1251,6 +1444,63 @@ function main() {
     if (!m || m.bubble) return "";
     if (!cy.access) return "";
     return cy.access.kind === "load" ? `load ${cy.access.value} from ${fmtv(cy.access.addr)}` : `store ${cy.access.value} to ${fmtv(cy.access.addr)}`;
+  }
+
+  function ringOn(cy, st, ph) {
+    if (ph === 0) return st === "ID" ? Boolean(cy.occ.ID) : cy.waits.some((w) => w.stage === st);
+    if (ph === 1) return st === "EX" && Boolean(cy.occ.EX);
+    return Boolean((st === "EX" && cy.occ.EX && !cy.occ.EX.bubble) || (st === "WB" && cy.write) || (st === "MEM" && cy.access));
+  }
+
+  function cardOf(cy, st, ph) {
+    const o = cy.occ[st];
+    if (!o) return { kind: "empty", ins: "", d1: "empty", d2: "", soft: true };
+    if (o.bubble) return { kind: "bubble", ins: "bubble", d1: "no work", d2: "", soft: true };
+    const ins = PROGRAM[o.i];
+    const held = cy.stall && (st === "IF" || st === "ID");
+    const card = { kind: held ? "held" : "", i: o.i, ins: text(ins), d1: "", d2: "", soft: false };
+    const once = (list) => list.filter((q, k) => list.findIndex((p) => p.reg === q.reg) === k);
+    if (st === "IF") {
+      card.d1 = `pc = ${4 * o.i}`;
+      card.d2 = held ? "held: stall" : "";
+    } else if (st === "ID") {
+      const src = sources(ins).filter((r) => r);
+      if (held) {
+        card.d1 = `needs ${regs(cy.waits.map((w) => w.reg))}`;
+        card.d2 = "stall: not ready";
+      } else if (ph < 2) card.d1 = `reads ${regs(src)}`;
+      else {
+        card.d1 = once(cy.read).map((r) => `x${r.reg}=${fmtv(r.value)}`).join(" ");
+        const stale = src.filter((r) => writer(cy, "EX", r) >= 0 || writer(cy, "MEM", r) >= 0);
+        card.d2 = stale.length ? `stale: ${regs(stale)}` : "";
+      }
+    } else if (st === "EX") {
+      const tags = once(cy.ops).map((q) => `x${q.reg}=${fmtv(q.value)} ← ${q.from === "ID/EX" ? "ID" : q.from}`);
+      if (ph === 0) card.d1 = `operands ${regs(sources(ins))}`;
+      else if (ph === 1) [card.d1, card.d2 = ""] = tags;
+      else {
+        card.d1 = compute(cy);
+        card.d2 = ins.op === "sw" ? `store data ${fmtv(cy.store)}` : ins.op === "lw" ? "address" : "";
+      }
+    } else if (st === "MEM") {
+      const m = cy.access;
+      card.d1 = m ? `${m.kind} [${fmtv(m.addr)}]` : "no memory access";
+      card.d2 = !m ? `carries ${fmtv(cy.memValue)}` : ph < 2 ? "" : `${m.kind === "load" ? "→" : "←"} ${m.value}`;
+    } else {
+      card.d1 = dest(ins) ? `writes x${ins.rd}` : "writes nothing";
+      card.d2 = ph === 2 && cy.write ? `x${cy.write.reg} ← ${fmtv(cy.write.value)}` : "";
+    }
+    return card;
+  }
+
+  function callOf(cy, ph) {
+    if (ph === 0 && cy.stall) return { stage: 1, text: `x${cy.waits[0].reg} is not ready → wait` };
+    if (ph === 1) {
+      const f = cy.ops && cy.ops.find((o) => o.from !== "ID/EX");
+      return f ? { stage: 2, y: 7.6, dx: 3.4, text: `x${f.reg} = ${fmtv(f.value)} straight from ${f.from}` } : null;
+    }
+    if (ph === 2 && cy.write) return { stage: 3, y: -1.6, dx: 5.6, text: `x${cy.write.reg} ← ${fmtv(cy.write.value)}, the long way round` };
+    return ph === 2 && cy.stall ? { stage: 1, y: 4.6, dx: 5.9, text: "next cycle a bubble enters here" } : null;
   }
 
   function story(cy, ph) {
@@ -1338,82 +1588,24 @@ function main() {
   };
 
   function render(s) {
-    place(s.narrow);
     const C = result.cycles;
     const cy = C[s.step];
     const ph = s.phase;
     phaseText.textContent = `cycle ${cy.c} · ${TITLES[ph]}`;
-
-    STAGES.forEach((st, k) => {
-      const o = cy.occ[st];
+    const cards = STAGES.map((st) => ({ ...cardOf(cy, st, ph), on: ringOn(cy, st, ph) }));
+    cards.forEach((c, k) => {
       const S = stages[k];
-      const held = cy.stall && (st === "IF" || st === "ID");
-      S.rect.setAttribute("class", "stage" + (!o ? " empty" : o.bubble ? " bubble" : held ? " held" : ""));
-      S.d1.setAttribute("class", "d");
-      S.d2.setAttribute("class", "d");
-      if (!o) {
-        S.ins.textContent = "";
-        S.d1.textContent = "empty";
-        S.d1.setAttribute("class", "d soft");
-        S.d2.textContent = "";
-        return;
-      }
-      if (o.bubble) {
-        S.ins.textContent = "bubble";
-        S.d1.textContent = "no work";
-        S.d1.setAttribute("class", "d soft");
-        S.d2.textContent = "";
-        return;
-      }
-      const ins = PROGRAM[o.i];
-      S.ins.textContent = text(ins);
-      let d1 = "";
-      let d2 = "";
-      if (st === "IF") {
-        d1 = `pc = ${4 * o.i}`;
-        d2 = held ? "held: stall" : "";
-      } else if (st === "ID") {
-        const src = sources(ins).filter((r) => r);
-        if (held) {
-          d1 = `needs ${regs(cy.waits.map((w) => w.reg))}`;
-          d2 = "stall: not ready";
-        } else if (ph < 2) d1 = `reads ${regs(src)}`;
-        else {
-          d1 = cy.read.filter((r, k2) => cy.read.findIndex((q) => q.reg === r.reg) === k2).map((r) => `x${r.reg}=${fmtv(r.value)}`).join(" ");
-          const stale = src.filter((r) => writer(cy, "EX", r) >= 0 || writer(cy, "MEM", r) >= 0);
-          d2 = stale.length ? `stale: ${regs(stale)}` : "";
-          if (stale.length) S.d2.setAttribute("class", "d soft");
-        }
-      } else if (st === "EX") {
-        if (ph === 0) d1 = `operands ${regs(sources(ins))}`;
-        else {
-          const shown = cy.ops.filter((q, k2) => cy.ops.findIndex((p) => p.reg === q.reg) === k2);
-          const tag = (q) => `x${q.reg}=${fmtv(q.value)} ← ${q.from === "ID/EX" ? "ID" : q.from}`;
-          if (ph === 1) {
-            d1 = tag(shown[0]);
-            d2 = shown[1] ? tag(shown[1]) : "";
-          } else {
-            d1 = compute(cy);
-            d2 = ins.op === "sw" ? `store data ${fmtv(cy.store)}` : ins.op === "lw" ? "address" : "";
-          }
-        }
-      } else if (st === "MEM") {
-        d1 = ins.op === "lw" ? `load [${fmtv(cy.access.addr)}]` : ins.op === "sw" ? `store [${fmtv(cy.access.addr)}]` : "no memory access";
-        d2 = ins.op === "lw" || ins.op === "sw" ? (ph < 2 ? "" : ins.op === "lw" ? `→ ${cy.access.value}` : `← ${cy.access.value}`) : `carries ${fmtv(cy.memValue)}`;
-      } else {
-        d1 = dest(ins) ? `writes x${ins.rd}` : "no register to write";
-        d2 = ph === 2 && cy.write ? `x${cy.write.reg} ← ${fmtv(cy.write.value)}` : "";
-      }
-      S.d1.textContent = d1;
-      S.d2.textContent = d2;
+      S.rect.setAttribute("class", `stage ${c.kind}`);
+      S.ring.setAttribute("class", "ring" + (c.on ? " on" : ""));
+      S.ins.textContent = c.ins;
+      S.d1.textContent = c.d1;
+      S.d2.textContent = c.d2;
+      S.d1.setAttribute("class", c.soft ? "d soft" : "d");
     });
-
-    const ringOn = (st) => {
-      if (ph === 0) return st === "ID" ? Boolean(cy.occ.ID) : cy.waits.some((w) => w.stage === st);
-      if (ph === 1) return st === "EX" && Boolean(cy.occ.EX);
-      return (st === "EX" && cy.occ.EX && !cy.occ.EX.bubble) || (st === "WB" && Boolean(cy.write));
-    };
-    STAGES.forEach((st, k) => stages[k].ring.setAttribute("class", "ring" + (ringOn(st) ? " on" : "")));
+    if (!s.narrow) {
+      title.textContent = phaseText.textContent;
+      scene.render(cards, cy, s.step ? C[s.step - 1] : null, ph, s.frac, T, callOf(cy, ph));
+    }
 
     const used = new Set();
     if (cy.ops && ph >= 1) cy.ops.forEach((o, k) => o.from !== "ID/EX" && used.add(`${o.from}:${k}`));
@@ -1485,9 +1677,14 @@ function main() {
     for (const k of SHOWN) facts.push({ node: regRows["x" + k].v, text: String(R[k] >= 256 ? "0x" + R[k].toString(16).toUpperCase() : R[k]), what: `x${k} in the register file` });
     STAGES.forEach((st, k) => {
       const o = cy.occ[st];
-      if (o && !o.bubble) facts.push({ node: stages[k].ins, text: text(PROGRAM[o.i]), what: `instruction in ${st}` });
+      if (o && !o.bubble) facts.push({ node: s.narrow ? stages[k].ins : scene.insText(k), text: text(PROGRAM[o.i]), what: `instruction in ${st}` });
     });
+    if (!s.narrow) for (const k of SHOWN) facts.push({ node: scene.regText(k), text: fmtv(R[k]), what: `x${k} drawn in the register file` });
     return facts;
+  };
+
+  render.retheme = () => {
+    T = readTokens(tokens);
   };
 
   document.querySelector(".modes").addEventListener("click", (e) => {

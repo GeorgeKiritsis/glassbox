@@ -1,5 +1,6 @@
-import { el, set, narrate, createCode, readout } from "../../kit/draw.mjs";
+import { el, set, readTokens, narrate, createCode, readout } from "../../kit/draw.mjs";
 import { createPlayer } from "../../kit/player.mjs";
+import { createScene } from "./scene.mjs";
 import { run, PROGRAM, MODES, SHOWN, STAGES, LATCHES, PHASES, text, meaning, sources, dest } from "./model.mjs";
 
 const GLOSSARY = {
@@ -17,7 +18,7 @@ const fmtv = (v) => (v >= 256 ? "0x" + v.toString(16).toUpperCase() : String(v))
 const name = (i) => text(PROGRAM[i]);
 const sym = { add: "+", sub: "−", or: "|", and: "&" };
 const TITLES = ["hazard unit: stall or go?", "forwarding unit: ALU inputs", "stages work, clock ticks"];
-const ROLES = [["fetch", "fetch"], ["read registers", "decode"], ["compute", "compute"], ["access memory", "memory"], ["write register", "write"]];
+const ROLES = ["fetch", "decode", "compute", "memory", "write"];
 
 function main() {
   const root = document.querySelector(".sw-card");
@@ -50,71 +51,33 @@ function main() {
   });
   const latches = LATCHES.map((l) => ({ rect: el("rect", { rx: 3, class: "latch" }, gBlocks), label: el("text", { class: "lname", text: l }, gBlocks) }));
 
-  let vertical = null;
-  let entry = [];
-  function place(v) {
-    if (v === vertical) return;
-    vertical = v;
-    if (!v) {
-      svg.setAttribute("viewBox", "0 0 820 262");
-      set(phaseText, { x: 16, y: 26 });
-      const bw = 142;
-      const unit = 164;
-      stages.forEach((s, i) => {
-        const x = 16 + i * unit;
-        set(s.rect, { x, y: 76, width: bw, height: 100 });
-        set(s.ring, { x: x - 4, y: 72, width: bw + 8, height: 108 });
-        set(s.name, { x: x + bw / 2, y: 48, "text-anchor": "middle" });
-        set(s.role, { x: x + bw / 2, y: 64, "text-anchor": "middle", text: ROLES[i][0] });
-        set(s.ins, { x: x + 10, y: 104 });
-        set(s.d1, { x: x + 10, y: 132 });
-        set(s.d2, { x: x + 10, y: 155 });
-      });
-      latches.forEach((l, j) => {
-        const x = 16 + j * unit + bw + 5;
-        set(l.rect, { x, y: 68, width: 14, height: 116 });
-        set(l.label, { x: x + 7, y: 60, "text-anchor": "middle" });
-        set(wires[2 * j], { x1: x - 5, y1: 126, x2: x, y2: 126 });
-        set(wires[2 * j + 1], { x1: x + 14, y1: 126, x2: x + 19, y2: 126 });
-      });
-      const ex = 16 + 2 * unit;
-      entry = [ex + 30, ex + 66];
-      const src = { "EX/MEM": [16 + 2 * unit + bw + 12, 216], "MEM/WB": [16 + 3 * unit + bw + 12, 246] };
-      for (const [k, paths] of Object.entries(fwd)) {
-        const [sx, y] = src[k];
-        paths.forEach((p, o) => p.setAttribute("d", `M${sx},184 V${y} H${entry[o]} V182`));
-      }
-    } else {
-      svg.setAttribute("viewBox", "0 0 360 586");
-      set(phaseText, { x: 6, y: 20 });
-      const bw = 226;
-      const unit = 112;
-      const x = 64;
-      stages.forEach((s, i) => {
-        const y = 36 + i * unit;
-        set(s.rect, { x, y, width: bw, height: 84 });
-        set(s.ring, { x: x - 4, y: y - 4, width: bw + 8, height: 92 });
-        set(s.name, { x: 6, y: y + 24, "text-anchor": "start" });
-        set(s.role, { x: 6, y: y + 42, "text-anchor": "start", text: ROLES[i][1] });
-        set(s.ins, { x: x + 10, y: y + 25 });
-        set(s.d1, { x: x + 10, y: y + 50 });
-        set(s.d2, { x: x + 10, y: y + 71 });
-      });
-      latches.forEach((l, j) => {
-        const y = 36 + j * unit + 84 + 9;
-        set(l.rect, { x, y, width: bw, height: 10 });
-        set(l.label, { x: 6, y: y + 9, "text-anchor": "start" });
-        set(wires[2 * j], { x1: x + bw / 2, y1: y - 9, x2: x + bw / 2, y2: y });
-        set(wires[2 * j + 1], { x1: x + bw / 2, y1: y + 10, x2: x + bw / 2, y2: y + 19 });
-      });
-      const ey = 36 + 2 * unit;
-      entry = [ey + 26, ey + 56];
-      const src = { "EX/MEM": [36 + 2 * unit + 98, 314], "MEM/WB": [36 + 3 * unit + 98, 342] };
-      for (const [k, paths] of Object.entries(fwd)) {
-        const [sy, xx] = src[k];
-        paths.forEach((p, o) => p.setAttribute("d", `M${x + bw},${sy} H${xx} V${entry[o]} H${x + bw + 6}`));
-      }
-    }
+  set(phaseText, { x: 6, y: 20 });
+  const bw = 226;
+  const unit = 112;
+  const x = 64;
+  stages.forEach((s, i) => {
+    const y = 36 + i * unit;
+    set(s.rect, { x, y, width: bw, height: 84 });
+    set(s.ring, { x: x - 4, y: y - 4, width: bw + 8, height: 92 });
+    set(s.name, { x: 6, y: y + 24, "text-anchor": "start" });
+    set(s.role, { x: 6, y: y + 42, "text-anchor": "start", text: ROLES[i] });
+    set(s.ins, { x: x + 10, y: y + 25 });
+    set(s.d1, { x: x + 10, y: y + 50 });
+    set(s.d2, { x: x + 10, y: y + 71 });
+  });
+  latches.forEach((l, j) => {
+    const y = 36 + j * unit + 84 + 9;
+    set(l.rect, { x, y, width: bw, height: 10 });
+    set(l.label, { x: 6, y: y + 9, "text-anchor": "start" });
+    set(wires[2 * j], { x1: x + bw / 2, y1: y - 9, x2: x + bw / 2, y2: y });
+    set(wires[2 * j + 1], { x1: x + bw / 2, y1: y + 10, x2: x + bw / 2, y2: y + 19 });
+  });
+  const ey = 36 + 2 * unit;
+  const entry = [ey + 26, ey + 56];
+  const src = { "EX/MEM": [36 + 2 * unit + 98, 314], "MEM/WB": [36 + 3 * unit + 98, 342] };
+  for (const [k, paths] of Object.entries(fwd)) {
+    const [sy, xx] = src[k];
+    paths.forEach((p, o) => p.setAttribute("d", `M${x + bw},${sy} H${xx} V${entry[o]} H${x + bw + 6}`));
   }
 
   const thead = document.querySelector("#diag thead");
@@ -151,6 +114,11 @@ function main() {
     regRows["m" + a] = { tr, v: tr.querySelector(".v"), n: tr.querySelector(".n") };
   }
 
+  const tokens = ["card", "ink", "pos", "neg", "mid", "accent"];
+  let T = readTokens(tokens);
+  const scene = createScene(document.getElementById("scene"), addrs, fmtv);
+  const title = document.getElementById("phase");
+
   const modeBtns = [...document.querySelectorAll("[data-mode]")];
   const code = createCode();
   const say = document.getElementById("say");
@@ -176,6 +144,63 @@ function main() {
     if (!m || m.bubble) return "";
     if (!cy.access) return "";
     return cy.access.kind === "load" ? `load ${cy.access.value} from ${fmtv(cy.access.addr)}` : `store ${cy.access.value} to ${fmtv(cy.access.addr)}`;
+  }
+
+  function ringOn(cy, st, ph) {
+    if (ph === 0) return st === "ID" ? Boolean(cy.occ.ID) : cy.waits.some((w) => w.stage === st);
+    if (ph === 1) return st === "EX" && Boolean(cy.occ.EX);
+    return Boolean((st === "EX" && cy.occ.EX && !cy.occ.EX.bubble) || (st === "WB" && cy.write) || (st === "MEM" && cy.access));
+  }
+
+  function cardOf(cy, st, ph) {
+    const o = cy.occ[st];
+    if (!o) return { kind: "empty", ins: "", d1: "empty", d2: "", soft: true };
+    if (o.bubble) return { kind: "bubble", ins: "bubble", d1: "no work", d2: "", soft: true };
+    const ins = PROGRAM[o.i];
+    const held = cy.stall && (st === "IF" || st === "ID");
+    const card = { kind: held ? "held" : "", i: o.i, ins: text(ins), d1: "", d2: "", soft: false };
+    const once = (list) => list.filter((q, k) => list.findIndex((p) => p.reg === q.reg) === k);
+    if (st === "IF") {
+      card.d1 = `pc = ${4 * o.i}`;
+      card.d2 = held ? "held: stall" : "";
+    } else if (st === "ID") {
+      const src = sources(ins).filter((r) => r);
+      if (held) {
+        card.d1 = `needs ${regs(cy.waits.map((w) => w.reg))}`;
+        card.d2 = "stall: not ready";
+      } else if (ph < 2) card.d1 = `reads ${regs(src)}`;
+      else {
+        card.d1 = once(cy.read).map((r) => `x${r.reg}=${fmtv(r.value)}`).join(" ");
+        const stale = src.filter((r) => writer(cy, "EX", r) >= 0 || writer(cy, "MEM", r) >= 0);
+        card.d2 = stale.length ? `stale: ${regs(stale)}` : "";
+      }
+    } else if (st === "EX") {
+      const tags = once(cy.ops).map((q) => `x${q.reg}=${fmtv(q.value)} ← ${q.from === "ID/EX" ? "ID" : q.from}`);
+      if (ph === 0) card.d1 = `operands ${regs(sources(ins))}`;
+      else if (ph === 1) [card.d1, card.d2 = ""] = tags;
+      else {
+        card.d1 = compute(cy);
+        card.d2 = ins.op === "sw" ? `store data ${fmtv(cy.store)}` : ins.op === "lw" ? "address" : "";
+      }
+    } else if (st === "MEM") {
+      const m = cy.access;
+      card.d1 = m ? `${m.kind} [${fmtv(m.addr)}]` : "no memory access";
+      card.d2 = !m ? `carries ${fmtv(cy.memValue)}` : ph < 2 ? "" : `${m.kind === "load" ? "→" : "←"} ${m.value}`;
+    } else {
+      card.d1 = dest(ins) ? `writes x${ins.rd}` : "writes nothing";
+      card.d2 = ph === 2 && cy.write ? `x${cy.write.reg} ← ${fmtv(cy.write.value)}` : "";
+    }
+    return card;
+  }
+
+  function callOf(cy, ph) {
+    if (ph === 0 && cy.stall) return { stage: 1, text: `x${cy.waits[0].reg} is not ready → wait` };
+    if (ph === 1) {
+      const f = cy.ops && cy.ops.find((o) => o.from !== "ID/EX");
+      return f ? { stage: 2, y: 7.6, dx: 3.4, text: `x${f.reg} = ${fmtv(f.value)} straight from ${f.from}` } : null;
+    }
+    if (ph === 2 && cy.write) return { stage: 3, y: -1.6, dx: 5.6, text: `x${cy.write.reg} ← ${fmtv(cy.write.value)}, the long way round` };
+    return ph === 2 && cy.stall ? { stage: 1, y: 4.6, dx: 5.9, text: "next cycle a bubble enters here" } : null;
   }
 
   function story(cy, ph) {
@@ -263,82 +288,24 @@ function main() {
   };
 
   function render(s) {
-    place(s.narrow);
     const C = result.cycles;
     const cy = C[s.step];
     const ph = s.phase;
     phaseText.textContent = `cycle ${cy.c} · ${TITLES[ph]}`;
-
-    STAGES.forEach((st, k) => {
-      const o = cy.occ[st];
+    const cards = STAGES.map((st) => ({ ...cardOf(cy, st, ph), on: ringOn(cy, st, ph) }));
+    cards.forEach((c, k) => {
       const S = stages[k];
-      const held = cy.stall && (st === "IF" || st === "ID");
-      S.rect.setAttribute("class", "stage" + (!o ? " empty" : o.bubble ? " bubble" : held ? " held" : ""));
-      S.d1.setAttribute("class", "d");
-      S.d2.setAttribute("class", "d");
-      if (!o) {
-        S.ins.textContent = "";
-        S.d1.textContent = "empty";
-        S.d1.setAttribute("class", "d soft");
-        S.d2.textContent = "";
-        return;
-      }
-      if (o.bubble) {
-        S.ins.textContent = "bubble";
-        S.d1.textContent = "no work";
-        S.d1.setAttribute("class", "d soft");
-        S.d2.textContent = "";
-        return;
-      }
-      const ins = PROGRAM[o.i];
-      S.ins.textContent = text(ins);
-      let d1 = "";
-      let d2 = "";
-      if (st === "IF") {
-        d1 = `pc = ${4 * o.i}`;
-        d2 = held ? "held: stall" : "";
-      } else if (st === "ID") {
-        const src = sources(ins).filter((r) => r);
-        if (held) {
-          d1 = `needs ${regs(cy.waits.map((w) => w.reg))}`;
-          d2 = "stall: not ready";
-        } else if (ph < 2) d1 = `reads ${regs(src)}`;
-        else {
-          d1 = cy.read.filter((r, k2) => cy.read.findIndex((q) => q.reg === r.reg) === k2).map((r) => `x${r.reg}=${fmtv(r.value)}`).join(" ");
-          const stale = src.filter((r) => writer(cy, "EX", r) >= 0 || writer(cy, "MEM", r) >= 0);
-          d2 = stale.length ? `stale: ${regs(stale)}` : "";
-          if (stale.length) S.d2.setAttribute("class", "d soft");
-        }
-      } else if (st === "EX") {
-        if (ph === 0) d1 = `operands ${regs(sources(ins))}`;
-        else {
-          const shown = cy.ops.filter((q, k2) => cy.ops.findIndex((p) => p.reg === q.reg) === k2);
-          const tag = (q) => `x${q.reg}=${fmtv(q.value)} ← ${q.from === "ID/EX" ? "ID" : q.from}`;
-          if (ph === 1) {
-            d1 = tag(shown[0]);
-            d2 = shown[1] ? tag(shown[1]) : "";
-          } else {
-            d1 = compute(cy);
-            d2 = ins.op === "sw" ? `store data ${fmtv(cy.store)}` : ins.op === "lw" ? "address" : "";
-          }
-        }
-      } else if (st === "MEM") {
-        d1 = ins.op === "lw" ? `load [${fmtv(cy.access.addr)}]` : ins.op === "sw" ? `store [${fmtv(cy.access.addr)}]` : "no memory access";
-        d2 = ins.op === "lw" || ins.op === "sw" ? (ph < 2 ? "" : ins.op === "lw" ? `→ ${cy.access.value}` : `← ${cy.access.value}`) : `carries ${fmtv(cy.memValue)}`;
-      } else {
-        d1 = dest(ins) ? `writes x${ins.rd}` : "no register to write";
-        d2 = ph === 2 && cy.write ? `x${cy.write.reg} ← ${fmtv(cy.write.value)}` : "";
-      }
-      S.d1.textContent = d1;
-      S.d2.textContent = d2;
+      S.rect.setAttribute("class", `stage ${c.kind}`);
+      S.ring.setAttribute("class", "ring" + (c.on ? " on" : ""));
+      S.ins.textContent = c.ins;
+      S.d1.textContent = c.d1;
+      S.d2.textContent = c.d2;
+      S.d1.setAttribute("class", c.soft ? "d soft" : "d");
     });
-
-    const ringOn = (st) => {
-      if (ph === 0) return st === "ID" ? Boolean(cy.occ.ID) : cy.waits.some((w) => w.stage === st);
-      if (ph === 1) return st === "EX" && Boolean(cy.occ.EX);
-      return (st === "EX" && cy.occ.EX && !cy.occ.EX.bubble) || (st === "WB" && Boolean(cy.write));
-    };
-    STAGES.forEach((st, k) => stages[k].ring.setAttribute("class", "ring" + (ringOn(st) ? " on" : "")));
+    if (!s.narrow) {
+      title.textContent = phaseText.textContent;
+      scene.render(cards, cy, s.step ? C[s.step - 1] : null, ph, s.frac, T, callOf(cy, ph));
+    }
 
     const used = new Set();
     if (cy.ops && ph >= 1) cy.ops.forEach((o, k) => o.from !== "ID/EX" && used.add(`${o.from}:${k}`));
@@ -410,9 +377,14 @@ function main() {
     for (const k of SHOWN) facts.push({ node: regRows["x" + k].v, text: String(R[k] >= 256 ? "0x" + R[k].toString(16).toUpperCase() : R[k]), what: `x${k} in the register file` });
     STAGES.forEach((st, k) => {
       const o = cy.occ[st];
-      if (o && !o.bubble) facts.push({ node: stages[k].ins, text: text(PROGRAM[o.i]), what: `instruction in ${st}` });
+      if (o && !o.bubble) facts.push({ node: s.narrow ? stages[k].ins : scene.insText(k), text: text(PROGRAM[o.i]), what: `instruction in ${st}` });
     });
+    if (!s.narrow) for (const k of SHOWN) facts.push({ node: scene.regText(k), text: fmtv(R[k]), what: `x${k} drawn in the register file` });
     return facts;
+  };
+
+  render.retheme = () => {
+    T = readTokens(tokens);
   };
 
   document.querySelector(".modes").addEventListener("click", (e) => {
