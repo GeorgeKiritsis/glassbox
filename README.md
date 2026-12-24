@@ -20,7 +20,7 @@
 
 <p align="center"><img src=".github/assets/hero.gif" width="820" alt="A 2-4-1 neural network in the middle of a backward pass: gradients flow back from the output to the hidden units in green, the hidden units show their error terms, the input space shows the training points and the decision boundary, the pseudocode highlights the line computing the hidden errors with its live values, and a loss curve sits underneath."></p>
 
-<p align="center"><sub><code>examples/backprop-mlp</code> playing its idle tour. <a href="https://georgekiritsis.github.io/glassbox/">Open the gallery</a> to try all eleven figures.</sub></p>
+<p align="center"><sub><code>examples/backprop-mlp</code> playing its idle tour. <a href="https://georgekiritsis.github.io/glassbox/">Open the gallery</a> to try all fourteen figures.</sub></p>
 
 ---
 
@@ -66,17 +66,22 @@ The result is one standalone HTML file with three tabs (the animation, an About 
 | [`quicksort`](examples/quicksort) | Lomuto quicksort on 12 values, with the partition invariant live beside the bars and an explicit stack. Checked against `Array.prototype.sort` on 200 random arrays. |
 | [`hash-table`](examples/hash-table) | Linear probing in an 11-slot table: the hash arithmetic, collisions, probe chains, and a delete that has to leave a tombstone. Checked against an independent table on 200 random sequences. |
 | [`edit-distance`](examples/edit-distance) | The Levenshtein table for listen → silent, cell by cell, then the traceback and the alignment. Checked against a brute force on every pair of short words. |
+| [`min-heap`](examples/min-heap) | Inserts that sift up and extract-mins that sift down, shown in the tree and its array together. Checked against a separately written heap and a sorted list on 300 random sequences. |
 | **Machine learning** | |
 | [`backprop-mlp`](examples/backprop-mlp) | A 2-4-1 network learning XOR with SGD, one sample per step: forward pass, loss, the error flowing back, the update, the decision boundary. Gradient-checked. |
 | [`gradient-descent`](examples/gradient-descent) | Plain gradient descent against momentum on a curved valley, with every vector drawn to scale. Gradient-checked at 221 points. |
 | [`k-means`](examples/k-means) | Lloyd's algorithm from a bad start: centroids travel, the plane re-colours, inertia never rises. Checked against an independent loop. |
 | [`attention`](examples/attention) | Scaled dot-product self-attention over "we saw a red fox", one query at a time, with what the softmax would do without ÷√d. Checked against the matrix form. |
+| [`conv2d`](examples/conv2d) | A 3×3 filter over a 7×7 image: products, sum and bias, ReLU, one output cell at a time, with three filters to compare. |
 | **Computer architecture** | |
 | [`cache`](examples/cache) | `c[i] = a[i] + b[i]` through a 2-way set-associative cache. Move one array and watch 75% hits turn into a miss on every access. Checked against an independent simulator. |
 | [`pipeline`](examples/pipeline) | A five-stage pipeline with a load-use stall and forwarding paths, forwarding on or off. Checked against an ISA-level interpreter. |
 | [`tlb`](examples/tlb) | Address translation through a 4-entry TLB and a page table, including a page fault. Checked against direct translation. |
+| [`branch-predictor`](examples/branch-predictor) | A 2-bit predictor learning two nested loops, against a 1-bit one. |
 
 Each one builds with `node examples/<name>/build.mjs`, and `--check` runs its proofs.
+
+`min-heap`, `conv2d` and `branch-predictor` are clean-room tests: each was built by the installed skill in an empty project, from the one-line prompt shown in the gallery and nothing else. Only the import paths and figure numbers were changed to bring them here.
 
 Open [`examples/backprop-mlp/backprop-mlp.html`](examples/backprop-mlp/backprop-mlp.html) in a browser. <kbd>Space</kbd> plays, <kbd>←</kbd> <kbd>→</kbd> step one phase, <kbd>Shift</kbd> with an arrow steps a whole sample, and the slider scrubs through all 1,920 steps.
 
@@ -126,21 +131,23 @@ glassbox/
 
 ## Roadmap
 
-v0.1.0 ships the skill, the kit, the checks and eleven examples. Next, roughly in order:
+v0.1.0 shipped the skill, the kit, the checks and eleven examples. Next, roughly in order:
 
 **Drawing**
 - [ ] An isometric mode for computer architecture, so caches, pipelines and memory are drawn as hardware, with the same truth checks underneath.
-- [ ] Shared building blocks for common structures (arrays, trees, graphs, matrices, timelines), so new figures start further along.
+- [x] Shared building blocks: the pseudocode panel and the run curve.
+- [ ] More of them (trees, graphs, matrices, timelines) as figures need them.
 - [ ] Export: a figure as a lone SVG, as a React component, and as a short clip for slides or social posts.
 
 **Checks**
-- [ ] A comprehension check: a fresh agent sees only the screenshots of one step and explains it; any phase it gets wrong is flagged as unclear.
-- [ ] Every scenario switch checked automatically, plus keyboard and screen-reader passes.
+- [x] A comprehension check: a fresh agent sees only the screenshots of one step, explains it and redoes the arithmetic by hand.
+- [x] Every scenario switch checked automatically.
+- [ ] Keyboard and screen-reader passes.
 
 **More figures**
-- [ ] Algorithms: A*, union-find, a B-tree insert, the KMP failure function, a min-heap.
-- [ ] Machine learning: a convolution, a decision tree split, PCA, a transformer block, policy iteration.
-- [ ] Systems: branch prediction, cache coherence (MESI), a page-replacement comparison, TCP congestion control.
+- [ ] Algorithms: A*, union-find, a B-tree insert, the KMP failure function.
+- [ ] Machine learning: a decision tree split, PCA, a transformer block, policy iteration.
+- [ ] Systems: cache coherence (MESI), a page-replacement comparison, TCP congestion control.
 
 **Community**
 - [ ] A community gallery: publish a figure you made to the site with one pull request.

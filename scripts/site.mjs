@@ -17,6 +17,7 @@ const SECTIONS = [
       { name: "quicksort", title: "Quicksort", line: "Lomuto partition with the invariant live beside the bars, and an explicit stack.", proof: "Array.prototype.sort on 200 random arrays, with identical counts", shot: "step=9&phase=1&theme=light", prompt: "quicksort with Lomuto partition, show the invariant" },
       { name: "hash-table", title: "Hash table", line: "Linear probing: the hash arithmetic, collisions, probe chains and a tombstone.", proof: "an independent table on 200 random sequences of inserts, lookups and deletes", shot: "step=12&phase=1&theme=light", prompt: "a hash table with linear probing, including a delete" },
       { name: "edit-distance", title: "Edit distance", line: "The Levenshtein table filled cell by cell, then the traceback and the alignment.", proof: "a brute force on all 961 pairs of short words, and 300 random pairs", shot: "step=20&phase=1&theme=light", prompt: "edit distance between two words, fill the DP table and trace back" },
+      { name: "min-heap", title: "Binary min-heap", line: "Inserts sift up, extract-min sifts down, in the tree and its array at once.", proof: "a separately written recursive heap and a sorted list on 300 random sequences", shot: "step=8&phase=0&theme=light", prompt: "show how a binary min-heap works: inserts, then extract-min, step by step" },
     ],
   },
   {
@@ -26,6 +27,7 @@ const SECTIONS = [
       { name: "gradient-descent", title: "Gradient descent and momentum", line: "Two optimisers on one curved valley, with every vector drawn to scale.", proof: "a gradient check at 221 points, and convergence to the known minimum", shot: "step=6&phase=1&theme=light", prompt: "gradient descent vs momentum on the Rosenbrock function" },
       { name: "k-means", title: "k-means", line: "Lloyd's algorithm from a bad start: centroids travel and inertia never rises.", proof: "an independent loop, and inertia non-increasing across all 18 phases", shot: "step=3&phase=1&theme=light", prompt: "k-means clustering, show why inertia never goes up" },
       { name: "attention", title: "Self-attention", line: "Scaled dot-product attention, one query at a time, with and without ÷√d.", proof: "the matrix form softmax(QKᵀ/√d)·V to 1e-16", shot: "step=2&phase=2&theme=light", prompt: "scaled dot-product attention on a short sentence" },
+      { name: "conv2d", title: "2D convolution", line: "A 3×3 filter slides over an image: products, sum, bias, ReLU, one output cell at a time.", proof: "independent implementations of the same layer, value by value", shot: "step=7&phase=1&theme=light", prompt: "explain what a 2D convolution does in a CNN, step by step" },
     ],
   },
   {
@@ -34,6 +36,7 @@ const SECTIONS = [
       { name: "cache", title: "Set-associative cache", line: "Move one array and watch 75% hits turn into a miss on every access.", proof: "an independent simulator, hit by hit, for both memory layouts", shot: "step=4&phase=3&theme=light", prompt: "a 2-way set-associative cache running a loop over three arrays" },
       { name: "pipeline", title: "Five-stage pipeline", line: "A load-use stall and forwarding paths, with forwarding on or off.", proof: "an ISA-level interpreter, and the cycle counts the hazards predict", shot: "step=4&phase=1&theme=light", prompt: "a 5-stage RISC pipeline with a load-use hazard and forwarding" },
       { name: "tlb", title: "TLB and page table", line: "Virtual to physical addresses through a 4-entry TLB, including a page fault.", proof: "direct page-table translation of every access, and an independent LRU list", shot: "step=7&phase=2&theme=light", prompt: "virtual memory translation through a TLB with a page fault" },
+      { name: "branch-predictor", title: "2-bit branch predictor", line: "Two nested loops train a table of counters. Switch to 1-bit and count the extra misses.", proof: "a separate version of the loop and the predictor, branch by branch", shot: "step=9&phase=3&theme=light", prompt: "how does a 2-bit branch predictor work?" },
     ],
   },
 ];

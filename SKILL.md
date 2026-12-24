@@ -9,14 +9,14 @@ compatibility: Written for Claude Code. Needs Node.js 20.10+ for the builds and 
 
 A glassbox figure is the opposite of a black box: the reader watches the computation itself, one step at a time, and every number on the page is one the computation really produced.
 
-Eleven complete examples ship with the skill. Open the closest one before you start; each has `model.mjs`, `view.mjs`, `build.mjs` and the built page.
+Fourteen complete examples ship with the skill. Open the closest one before you start; each has `model.mjs`, `view.mjs`, `build.mjs` and the built page.
 
 - `examples/dijkstra/` runs Dijkstra on a 10-node graph. Steps are events of two kinds (pick and settle the closest node, or relax one edge), each with two phases; clicking a node restarts from it (`player.reload`). The reference for graphs, tables and callouts on edges.
 - `examples/cache/` runs `c[i] = a[i] + b[i]` through a 2-way set-associative cache, with a switch between two memory layouts (75% hits, or a conflict miss on every access). The reference for HTML-only figures and for comparing scenarios.
 - `examples/backprop-mlp/` is a 2-4-1 network learning XOR with SGD. Each training step is split into six phases (pick a sample, forward hidden, forward output, output error, hidden error, update), each with a narration, a callout at the computation that decides it, and its line of pseudocode with live values. The network, the input space with its decision boundary and the loss curve all render from the same state. `node build.mjs --check` gradient-checks the model, `node build.mjs` writes `backprop-mlp.html`, and `check-ui` passes with 0 problems. It is the reference for everything below.
-- Algorithms: `examples/quicksort/` (bars with the live partition invariant and an explicit stack), `examples/hash-table/` (linear probing, collisions, a tombstone, probe arrows), `examples/edit-distance/` (a DP table filled cell by cell, then the traceback and the alignment).
-- Machine learning: `examples/gradient-descent/` (two methods on one contour plot, with vectors drawn to scale), `examples/k-means/` (a plane shaded by nearest centroid, centroid trails, inertia that never rises), `examples/attention/` (Q, Kᵀ, Vᵀ and the weight matrix aligned in one grid).
-- Computer architecture: `examples/pipeline/` (a five-stage datapath with forwarding paths, the pipeline diagram, forwarding on and off), `examples/tlb/` (address bit fields, a TLB, a page table and a page fault).
+- Algorithms: `examples/quicksort/` (bars with the live partition invariant and an explicit stack), `examples/hash-table/` (linear probing, collisions, a tombstone, probe arrows), `examples/edit-distance/` (a DP table filled cell by cell, then the traceback and the alignment), `examples/min-heap/` (a tree and its array moving together).
+- Machine learning: `examples/gradient-descent/` (two methods on one contour plot, with vectors drawn to scale), `examples/k-means/` (a plane shaded by nearest centroid, centroid trails, inertia that never rises), `examples/attention/` (Q, the scores, the weights and V sharing columns), `examples/conv2d/` (a window over a grid, three scenarios).
+- Computer architecture: `examples/pipeline/` (a five-stage datapath with forwarding paths, the pipeline diagram, forwarding on and off), `examples/tlb/` (address bit fields, a TLB, a page table and a page fault), `examples/branch-predictor/` (a state machine, a history strip and two predictors on one curve).
 
 ## The one idea that matters
 
