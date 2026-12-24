@@ -176,10 +176,16 @@ body {
 `;
 
 export function inline(files) {
-  return files
+  const script = files
     .map((f) => readFileSync(f, "utf8"))
     .map((src) => src.replace(/^import[^;]+;\s*$/gm, "").replace(/^export (default )?/gm, ""))
     .join("\n");
+  try {
+    new Function(script);
+  } catch (e) {
+    throw new Error(`the inlined script does not parse: ${e.message}. The files share one scope, so top-level names must differ between them.`);
+  }
+  return script;
 }
 
 export const ICONS = {

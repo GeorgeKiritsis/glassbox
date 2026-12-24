@@ -23,6 +23,8 @@ export function createIso(svg, { azimuth = 22, elevation = 38, scale = 30, origi
     return el("polygon", { points: rect(x, y, w, d, z), class: cls }, base);
   }
 
+  const line = (list) => "M" + list.map(([x, y, z]) => point(x, y, z).map((v) => v.toFixed(1)).join(",")).join("L");
+
   function floorText(x, y, text, cls, z = 0) {
     return el("text", { transform: onPlane(x, y, z), class: cls, text }, base);
   }
@@ -64,5 +66,5 @@ export function createIso(svg, { azimuth = 22, elevation = 38, scale = 30, origi
     if (order.some((b, k) => solids.children[k] !== b.g)) solids.append(...order.map((b) => b.g));
   }
 
-  return { point, rect, floor, floorText, box, sort };
+  return { point, line, rect, floor, floorText, box, sort };
 }
