@@ -1,5 +1,6 @@
-import { narrate, createCode, readout } from "../../kit/draw.mjs";
+import { readTokens, narrate, createCode, readout } from "../../kit/draw.mjs";
 import { createPlayer } from "../../kit/player.mjs";
+import { createScene } from "./scene.mjs";
 import { run, CACHE, LAYOUTS, PHASES, OFFSET_BITS, INDEX_BITS, TAG_BITS } from "./model.mjs";
 
 const GLOSSARY = {
@@ -36,6 +37,10 @@ function main() {
   const addrEl = document.getElementById("addr");
   const parts = { tag: addrEl.querySelector(".tag"), index: addrEl.querySelector(".index"), offset: addrEl.querySelector(".offset") };
   const access = document.getElementById("access");
+
+  const tokens = ["card", "ink", "pos", "neg", "c3"];
+  let T = readTokens(tokens);
+  const scene = createScene(document.getElementById("scene"));
 
   const tbody = document.querySelector("#cache tbody");
   const cells = [];
@@ -156,7 +161,7 @@ function main() {
     items.forEach((it, k) => {
       const done = k < s.step || (k === s.step && ph >= 2);
       const ak = A[k];
-      it.hm.textContent = done ? (ak.hit ? "hit" : ak.kind === "compulsory" ? "miss" : "miss!") : "";
+      it.hm.textContent = done ? (ak.hit ? "hit" : "miss") : "";
       it.li.className = (k === s.step ? "now " : "") + (done ? (ak.hit ? "hit" : "miss") : "");
     });
     const li = items[s.step].li;
@@ -176,6 +181,7 @@ function main() {
     ];
     code.show(ph, text.map((t, n) => n <= ph && t));
 
+    if (!s.narrow) scene.render(layout, a, ph, s.frac, T);
     narrate(say, story(a, ph), GLOSSARY);
 
     const counted = s.step + (ph >= 2 ? 1 : 0);
@@ -199,7 +205,12 @@ function main() {
       { node: addrEl.querySelector(".tagv"), text: hex(a.addr >> (OFFSET_BITS + INDEX_BITS), 2), what: "tag of the address" },
     ];
     if (s.phase >= 3) facts.push({ node: cells[a.index].ways[a.way].tg, text: hex(a.tag, 2), what: "tag stored in the chosen way" });
+    if (s.phase >= 3 && !s.narrow) facts.push({ node: scene.tagText(a.index, a.way), text: a.tag.toString(16).toUpperCase().padStart(2, "0"), what: "tag drawn on the chosen way" });
     return facts;
+  };
+
+  render.retheme = () => {
+    T = readTokens(tokens);
   };
 
   document.querySelector(".layouts").addEventListener("click", (e) => {

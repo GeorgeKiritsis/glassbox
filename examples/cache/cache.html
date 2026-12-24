@@ -178,21 +178,35 @@ body {
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
-.ca { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); grid-template-areas: "addr list" "cache list" "code code"; gap: 14px; }
+.ca { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); grid-template-areas: "cache cache" "addr list" "code list"; grid-template-rows: auto auto 1fr; gap: 14px; }
 .addr-panel { grid-area: addr; padding: 34px 16px 16px; } .cache-panel { grid-area: cache; padding-top: 34px; } .list-panel { grid-area: list; padding-top: 34px; } .code-panel { grid-area: code; }
+#scene { display: block; width: 100%; height: auto; }
+#scene text { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+#scene .stitle { font-size: 13px; font-weight: 700; fill: var(--ink); }
+#scene .ftext { font-size: 15px; fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
+#scene .ftext.strong { fill: var(--ink); font-weight: 700; }
+#scene .iso-text { font-size: 16px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+.tray { fill: color-mix(in srgb, var(--ink) 5%, var(--card)); stroke: var(--line); }
+.slot { fill: var(--card); stroke: var(--faint); stroke-dasharray: 4 3; }
+.lane { fill: color-mix(in srgb, var(--accent) 16%, var(--card)); }
+.iso-face { stroke: var(--card); stroke-width: .8; stroke-linejoin: round; }
+.iso-box.on .iso-face { stroke: var(--accent); stroke-width: 2.4; }
+.trail { fill: none; stroke: var(--accent); stroke-width: 2.6; }
+.arrow { fill: var(--accent); }
+
 .access { font: 600 14px ui-monospace, "SF Mono", Menlo, monospace; margin-bottom: 12px; }
 .addr { display: flex; gap: 6px; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 .field { display: grid; justify-items: center; gap: 4px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); }
 .field .bits { font-size: 20px; font-weight: 700; letter-spacing: .12em; }
 .field .name { font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
 .field .val { font-size: 13px; }
-.f-tag { flex: 6; background: color-mix(in srgb, var(--pos) 13%, var(--card)); }
+.f-tag { flex: 6; background: color-mix(in srgb, var(--ink) 12%, var(--card)); }
 .f-index { flex: 2.6; background: color-mix(in srgb, var(--accent) 15%, var(--card)); }
-.f-offset { flex: 4; background: color-mix(in srgb, var(--neg) 12%, var(--card)); }
+.f-offset { flex: 4; background: color-mix(in srgb, var(--c4) 18%, var(--card)); }
 .layouts { position: absolute; top: 6px; right: 10px; display: flex; gap: 4px; }
 .layouts button { font: 600 12px ui-monospace, Menlo, monospace; height: 28px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
 .layouts button[aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
-#cache { width: calc(100% - 24px); margin: 6px 12px 12px; border-collapse: separate; border-spacing: 6px; font: 12.5px/1.35 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+#cache { display: none; width: calc(100% - 24px); margin: 6px 12px 12px; border-collapse: separate; border-spacing: 6px; font: 12.5px/1.35 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
 #cache thead th { color: var(--muted); font-weight: 600; text-align: left; padding: 0 8px; }
 #cache tbody th { color: var(--muted); font-weight: 600; text-align: left; white-space: nowrap; padding-right: 4px; }
 #cache td { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; display: table-cell; vertical-align: top; transition: background .25s, border-color .25s; }
@@ -206,14 +220,16 @@ body {
 #cache td.match { background: color-mix(in srgb, var(--accent) 18%, var(--card)); }
 #cache td.nomatch { background: color-mix(in srgb, var(--ink) 6%, var(--card)); }
 #cache td.fill { background: var(--hl); }
-#list { list-style: none; margin: 0; padding: 0 8px 10px; max-height: 560px; overflow-y: auto; position: relative; font: 12.5px/1.2 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+#list { list-style: none; margin: 0; padding: 0 8px 10px; max-height: 336px; overflow-y: auto; position: relative; font: 12.5px/1.2 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
 #list li { display: grid; grid-template-columns: 4.5ch 4.5ch 1fr 4.5ch; gap: 8px; padding: 5px 8px; border-radius: 6px; }
 #list .op, #list .ad { color: var(--muted); }
 #list li.now { background: var(--hl); }
 #list .hm { border-radius: 4px; text-align: center; font-weight: 700; }
 #list li.hit .hm { background: color-mix(in srgb, var(--accent) 22%, var(--card)); }
-#list li.miss .hm { background: color-mix(in srgb, var(--pos) 24%, var(--card)); }
+#list li.miss .hm { background: color-mix(in srgb, var(--ink) 14%, var(--card)); }
 @media (max-width: 820px) {
+  #scene { display: none; }
+  #cache { display: table; }
   .ca { grid-template-columns: minmax(0, 1fr); grid-template-areas: "addr" "cache" "list" "code"; }
   .layouts { position: static; margin: 0 12px 6px; }
   #list { max-height: 300px; }
@@ -251,20 +267,21 @@ body {
   </div>
   <div class="sw-panel cache-panel"><span class="sw-plabel">cache · 4 sets × 2 ways × 16 B</span>
     <div class="layouts" role="group" aria-label="Where c lives"><button data-layout="apart" data-scenario="apart" aria-pressed="false">c at 0x1A0</button><button data-layout="clash" data-scenario="clash" aria-pressed="false">c at 0x180</button></div>
+    <svg id="scene" viewBox="0 0 1000 432" role="img" aria-label="The cache and the memory lines that map to each of its sets"></svg>
     <table id="cache"><thead><tr><th></th><th>way 0</th><th>way 1</th></tr></thead><tbody></tbody></table>
     <p class="sw-say" id="say" aria-live="polite"></p>
   </div>
   <div class="sw-panel list-panel"><span class="sw-plabel">c[i] = a[i] + b[i]</span><ol id="list"></ol></div>
   <div class="sw-panel code-panel"><span class="sw-plabel">one access</span><div id="code" class="sw-code"><div class="row"><code>tag, index, offset ← split(addr)</code><span class="v"></span></div><div class="row"><code>set ← cache[index]</code><span class="v"></span></div><div class="row"><code>way ← the valid way in set whose tag = tag</code><span class="v"></span></div><div class="row"><code>if none: way ← LRU(set); write back if dirty; load the line</code><span class="v"></span></div><div class="row"><code>mark way as most recently used</code><span class="v"></span></div></div></div>
 </div>
-    <div class="sw-foot"><span class="sw-hint"><span class="sw-hint-keys"><kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole access · switch where c lives at the top right</span><span class="sw-hint-touch">tap play to start, the arrows to step, switch where c lives above the cache</span></span><span class="sw-readout" id="readout"></span></div>
-    <div class="sw-legend"><span><i style="background:var(--pos)"></i>tag bits · a miss</span><span><i style="background:var(--accent)"></i>index bits · the set and way in use · a hit</span><span><i style="background:var(--neg)"></i>offset bits</span></div>
+    <div class="sw-foot"><span class="sw-hint"><span class="sw-hint-keys"><kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole access · switch where c lives above the memory</span><span class="sw-hint-touch">tap play to start, the arrows to step, switch where c lives above the cache</span></span><span class="sw-readout" id="readout"></span></div>
+    <div class="sw-legend"><span><i style="background:var(--neg)"></i>array a</span><span><i style="background:var(--pos)"></i>array b</span><span><i style="background:var(--c3)"></i>array c</span><span><i style="background:var(--accent)"></i>the set, tag or word in use · a hit</span></div>
   </div>
   <div class="sw-tab sw-doc" id="sw-tab-about" role="tabpanel" aria-labelledby="sw-tabbtn-about" hidden>
     <div class="sw-about"><p class="sw-lead">A 128-byte, 2-way set-associative cache runs c[i] = a[i] + b[i] over 8 elements, 24 accesses in all. Where c sits in memory decides everything: at 0x1A0 the three arrays share the cache and 18 of 24 accesses hit; at 0x180 all three land in the same sets and every access misses.</p>
     <h3>At a glance</h3><dl class="sw-facts"><div><dt>cache</dt><dd>128 B · 4 sets × 2 ways × 16 B lines</dd></div><div><dt>address</dt><dd>12 bits · tag 6 · index 2 · offset 4</dd></div><div><dt>policy</dt><dd>LRU · write-back · write-allocate</dd></div><div><dt>program</dt><dd>24 accesses · a at 0x100, b at 0x140</dd></div><div><dt>c at 0x1A0</dt><dd>18 hits · 6 misses · 0 write-backs</dd></div><div><dt>c at 0x180</dt><dd>0 hits · 24 misses · 6 write-backs</dd></div></dl>
     <h3>One step, phase by phase</h3><ol class="sw-phases"><li><b>Split the address</b><span>The low 4 bits are the offset inside a 16-byte line, the next 2 the set index, the top 6 the tag.</span></li><li><b>Pick the set</b><span>The index selects one of the 4 sets. The line can only live in one of that set's 2 ways.</span></li><li><b>Compare the tags</b><span>Check every valid way in the set for the address's tag. A match is a hit; no match is a miss, either compulsory (first touch) or conflict (evicted since).</span></li><li><b>Read or write, or fill</b><span>On a hit, read or write the word in place; a store marks the line dirty. On a miss, evict the LRU way, writing it back first if it is dirty, and load the whole line.</span></li><li><b>Update LRU</b><span>Mark the way just used as most recent, so the other way in the set is the next to go. With 2 ways one bit per set is enough.</span></li></ol>
-    <h3>How to read the picture</h3><ul class="sw-key"><li><i style="background:var(--pos)"></i>tag bits · a miss</li><li><i style="background:var(--accent)"></i>index bits · the set and way in use · a hit</li><li><i style="background:var(--neg)"></i>offset bits</li><li class="sw-read">The address panel shows the bits of the current access, split into tag, index and offset.</li><li class="sw-read">The access list on the right marks each access hit or miss; switch where c lives at the top of the cache panel.</li></ul>
+    <h3>How to read the picture</h3><ul class="sw-key"><li><i style="background:var(--neg)"></i>array a</li><li><i style="background:var(--pos)"></i>array b</li><li><i style="background:var(--c3)"></i>array c</li><li><i style="background:var(--accent)"></i>the set, tag or word in use · a hit</li><li class="sw-read">The address panel shows the bits of the current access, split into tag, index and offset.</li><li class="sw-read">The access list on the right marks each access hit or miss; switch where c lives at the top of the cache panel.</li></ul>
     <h3>The two layouts</h3><pre>for i in 0..7:
   load a[i], load b[i]
   store c[i]</pre><p>Each array is 8 four-byte ints, 32 bytes or 2 lines. With c at 0x1A0: a in sets 0 and 1, b in sets 0 and 1, c in sets 2 and 3. With c at 0x180: a in sets 0 and 1, b in sets 0 and 1, c in sets 0 and 1.</p>
@@ -650,9 +667,9 @@ function createCallout(svg, layer, id) {
       const bb = t.getBBox();
       if (!bb.width) continue;
       const at = local(t);
-      const [x0, y0] = at(bb.x, bb.y);
-      const [x1, y1] = at(bb.x + bb.width, bb.y + bb.height);
-      out.boxes.push({ x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0) });
+      const c = [at(bb.x, bb.y), at(bb.x + bb.width, bb.y), at(bb.x, bb.y + bb.height), at(bb.x + bb.width, bb.y + bb.height)];
+      const [xs, ys] = [c.map((p) => p[0]), c.map((p) => p[1])];
+      out.boxes.push({ x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) });
     }
     const vb = svg.viewBox.baseVal;
     for (const r of svg.querySelectorAll("rect")) {
@@ -776,6 +793,74 @@ function legible(fill, toward, min = 4.6) {
     f = mixRgb(f, toward, 0.1);
   }
   return f;
+}
+
+
+function createIso(svg, { azimuth = 22, elevation = 38, scale = 30, origin = [0, 0] } = {}) {
+  const a = (azimuth * Math.PI) / 180;
+  const e = (elevation * Math.PI) / 180;
+  const X = [Math.cos(a), Math.sin(a) * Math.sin(e)];
+  const Y = [-Math.sin(a), Math.cos(a) * Math.sin(e)];
+  const Z = -Math.cos(e);
+  const base = el("g", {}, svg);
+  const solids = el("g", {}, svg);
+  const boxes = [];
+  let ids = 0;
+
+  const point = (x, y, z = 0) => [origin[0] + scale * (x * X[0] + y * Y[0]), origin[1] + scale * (x * X[1] + y * Y[1] + z * Z)];
+  const pts = (list) => list.map((p) => point(...p).map((v) => v.toFixed(1)).join(",")).join(" ");
+  const onPlane = (x, y, z) => `matrix(${[...X, ...Y, ...point(x, y, z)].map((v) => v.toFixed(4)).join(" ")})`;
+  const depth = (b) => (b.x + b.w / 2) * Math.sin(a) * Math.cos(e) + (b.y + b.d / 2) * Math.cos(a) * Math.cos(e) + (b.z + b.h / 2) * Math.sin(e);
+  const dark = [0, 0, 0];
+
+  const rect = (x, y, w, d, z = 0) => pts([[x, y, z], [x + w, y, z], [x + w, y + d, z], [x, y + d, z]]);
+
+  function floor(x, y, w, d, cls, z = 0) {
+    return el("polygon", { points: rect(x, y, w, d, z), class: cls }, base);
+  }
+
+  function floorText(x, y, text, cls, z = 0) {
+    return el("text", { transform: onPlane(x, y, z), class: cls, text }, base);
+  }
+
+  function box({ x = 0, y = 0, z = 0, w = 1, d = 1, h = 0.45, cls = "" } = {}) {
+    const id = `iso${ids++}`;
+    const g = el("g", { class: `iso-box ${cls}`, "data-on": id }, solids);
+    const side = el("polygon", { class: "iso-face" }, g);
+    const front = el("polygon", { class: "iso-face" }, g);
+    const top = el("polygon", { class: "iso-face iso-top" }, g);
+    const label = el("text", { class: "iso-text" }, g);
+    const b = { g, x, y, z, w, d, h, label, top };
+    b.move = (at) => {
+      Object.assign(b, at);
+      const { x: x0, y: y0, z: z0 } = b;
+      const [x1, y1, z1] = [x0 + b.w, y0 + b.d, z0 + b.h];
+      set(top, { points: pts([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]) });
+      set(front, { points: pts([[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]]) });
+      set(side, { points: pts([[x1, y0, z1], [x1, y1, z1], [x1, y1, z0], [x1, y0, z0]]) });
+      set(label, { transform: onPlane((x0 + x1) / 2, (y0 + y1) / 2, z1) });
+      return b;
+    };
+    b.paint = (rgb, { text: words = label.textContent, toward = rgb, on = false, show = true, alpha = 1 } = {}) => {
+      const fill = words ? legible(rgb, toward) : rgb;
+      set(g, { visibility: show ? "visible" : "hidden", opacity: alpha, class: `iso-box ${cls}${on ? " on" : ""}` });
+      set(top, { fill: css(fill) });
+      set(front, { fill: css(mixRgb(fill, dark, 0.14)) });
+      set(side, { fill: css(mixRgb(fill, dark, 0.26)) });
+      label.textContent = show ? words : "";
+      label.setAttribute("class", "iso-text " + inkOn(fill));
+      return b;
+    };
+    boxes.push(b);
+    return b.move({});
+  }
+
+  function sort() {
+    const order = [...boxes].sort((p, q) => depth(p) - depth(q));
+    if (order.some((b, k) => solids.children[k] !== b.g)) solids.append(...order.map((b) => b.g));
+  }
+
+  return { point, rect, floor, floorText, box, sort };
 }
 
 function createPlayer({ root, steps, phases, speeds, render, tour }) {
@@ -992,6 +1077,145 @@ function createPlayer({ root, steps, phases, speeds, render, tour }) {
 
 
 
+const TAGW = 1.9;
+const WAYW = 7.3;
+const ROW = 1.8;
+const MEMX = 17.4;
+const COL = 4.7;
+const WORDS = CACHE.lineBytes / CACHE.wordBytes;
+const ARRAYS = ["a", "b", "c"];
+
+function createScene(svg) {
+  const iso = createIso(svg, { scale: 28.2, origin: [150, 88] });
+  const depth = CACHE.sets * ROW - (ROW - 1);
+  const memW = ARRAYS.length * COL - (COL - WORDS);
+  iso.floor(-2.3, -1.95, CACHE.ways * WAYW + 2.5, depth + 2.4, "tray");
+  iso.floor(MEMX - 0.45, -1.95, memW + 0.9, depth + 2.4, "tray");
+  const lane = iso.floor(-1.9, 0, 1, 1, "lane");
+  const memLane = iso.floor(MEMX, 0, 1, 1, "lane");
+  for (let w = 0; w < CACHE.ways; w++) {
+    iso.floorText(w * WAYW + TAGW / 2, -1.35, "tag", "ftext");
+    iso.floorText(w * WAYW + TAGW + WORDS / 2, -1.35, `way ${w}`, "ftext strong");
+    for (let s = 0; s < CACHE.sets; s++) iso.floor(w * WAYW, s * ROW, TAGW + WORDS, 1, "slot");
+  }
+  const setNames = Array.from({ length: CACHE.sets }, (_, s) => iso.floorText(-1.3, s * ROW + 0.55, `set ${s}`, "ftext"));
+  ARRAYS.forEach((n, c) => iso.floorText(MEMX + c * COL + WORDS / 2, -1.35, `array ${n}`, "ftext strong"));
+  const lru = Array.from({ length: CACHE.sets }, (_, s) => Array.from({ length: CACHE.ways }, (_, w) => iso.floorText(w * WAYW + TAGW + WORDS + 0.62, s * ROW + 0.5, "", "ftext lru")));
+  const title = (x, y, text) => {
+    const [px, py] = iso.point(x, y);
+    el("text", { x: px, y: py, class: "stitle", text }, svg);
+  };
+  title(-2.3, -2.4, "cache");
+  title(MEMX - 0.45, -2.4, "memory, in line with the set it maps to");
+
+  const GAP = [CACHE.ways * WAYW + 0.45, MEMX - 0.7];
+  const defs = el("defs", {}, svg);
+  el("path", { d: "M0,0 L10,5 L0,10 z", class: "arrow" }, el("marker", { id: "scene-head", viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 5, markerHeight: 5, orient: "auto" }, defs));
+  const arrow = () => el("path", { class: "trail", "marker-end": "url(#scene-head)" }, svg);
+  const inArrow = arrow();
+  const outArrow = arrow();
+  const line = () => Array.from({ length: WORDS }, () => iso.box({ w: 1 }));
+  const slots = Array.from({ length: CACHE.sets }, (_, s) => Array.from({ length: CACHE.ways }, (_, w) => ({
+    tag: iso.box({ x: w * WAYW, y: s * ROW, w: TAGW - 0.12 }),
+    words: line().map((b, k) => b.move({ x: w * WAYW + TAGW + k, y: s * ROW })),
+  })));
+  const memory = Array.from({ length: ARRAYS.length * 2 }, line);
+  const incoming = line();
+  const outgoing = line();
+  const note = createCallout(svg, el("g", {}, svg), "scene-note");
+
+  const indexOf = (addr) => (addr >> OFFSET_BITS) & (CACHE.sets - 1);
+  const lineOf = (layout, addr) => {
+    for (const [c, n] of ARRAYS.entries()) {
+      const k = (addr - LAYOUTS[layout][n]) / CACHE.lineBytes;
+      if (k >= 0 && k < 2) return { n, c, k, addr, x: MEMX + c * COL, y: indexOf(addr) * ROW };
+    }
+    return null;
+  };
+  const lineAt = (layout, way, s) => lineOf(layout, (way.tag << (OFFSET_BITS + INDEX_BITS)) | (s << OFFSET_BITS));
+
+  function render(layout, a, ph, frac, T) {
+    const tone = { a: T.neg, b: T.pos, c: T.c3 };
+    const colour = (n, near) => mixRgb(T.card, tone[n], near ? 0.62 : 0.26);
+    const e = ph === 3 && !a.hit ? ease(frac) : 1;
+    const moving = e < 1;
+    const state = ph < 3 || moving ? a.before : a.after;
+    const word = a.offset / CACHE.wordBytes;
+    const src = lineOf(layout, a.line);
+
+    const lit = ph >= 1 ? "visible" : "hidden";
+    set(lane, { points: iso.rect(-2.3, a.index * ROW - 0.2, CACHE.ways * WAYW + 2.5, 1.4), visibility: lit });
+    set(memLane, { points: iso.rect(MEMX - 0.45, a.index * ROW - 0.2, memW + 0.9, 1.4), visibility: lit });
+    setNames.forEach((t, s) => t.setAttribute("class", ph >= 1 && s === a.index ? "ftext strong" : "ftext"));
+
+    memory.forEach((boxes, m) => {
+      const l = lineOf(layout, LAYOUTS[layout][ARRAYS[m >> 1]] + (m % 2) * CACHE.lineBytes);
+      const wanted = l.addr === a.line;
+      const near = wanted || (ph >= 1 && indexOf(l.addr) === a.index);
+      boxes.forEach((b, k) => {
+        const on = wanted && k === word && ph === 0;
+        b.move({ x: l.x + k, y: l.y, z: on ? 0.25 * ease(frac) : 0 });
+        b.paint(colour(l.n, near), { text: `${l.n}${l.k * WORDS + k}`, toward: T.card, on });
+      });
+    });
+
+    slots.forEach((ways, s) => ways.forEach((slot, w) => {
+      const st = state[s].ways[w];
+      const target = s === a.index && w === a.way;
+      const gone = moving && target;
+      const here = ph >= 1 && s === a.index;
+      const l = st.valid && !gone ? lineAt(layout, st, s) : null;
+      const compared = here && ph === 2 && Boolean(l);
+      slot.tag.move({ z: 0 }).paint(mixRgb(T.card, T.ink, here || ph === 0 ? 0.16 : 0.07), { text: l ? `${st.tag.toString(16).toUpperCase().padStart(2, "0")}${st.dirty ? " D" : ""}` : "", toward: T.card, on: compared, show: Boolean(l) });
+      slot.words.forEach((b, k) => {
+        const lift = l && target && k === word && ((ph === 3 && a.hit) || (ph === 3 && !moving));
+        b.move({ z: lift ? 0.25 * (a.hit ? ease(frac) : 1) : 0 });
+        b.paint(l ? colour(l.n, here || ph === 0) : T.card, { text: l ? `${l.n}${l.k * WORDS + k}` : "", toward: T.card, on: Boolean(lift), show: Boolean(l) });
+      });
+      const now = ph === 4 ? a.after[s] : a.before[s];
+      lru[s][w].textContent = now.lru === w && now.ways.every((x) => x.valid) && !(ph === 3 && s === a.index) ? "LRU" : "";
+    }));
+
+    const fly = (boxes, l, x, y, z, alpha) => boxes.forEach((b, k) => b.move({ x: x + k, y, z }).paint(colour(l.n, true), { text: `${l.n}${l.k * WORDS + k}`, toward: T.card, alpha }));
+    const hide = (boxes) => boxes.forEach((b) => b.move({ z: 0 }).paint(T.card, { text: "", show: false }));
+    const slotX = a.way * WAYW + TAGW;
+    const slotY = a.index * ROW;
+    if (moving) fly(incoming, src, lerp(src.x, slotX, e), slotY, 2.2 * Math.sin(Math.PI * e), 1);
+    else hide(incoming);
+    if (moving && a.evicted) {
+      const o = lineOf(layout, a.evicted.line);
+      if (a.evicted.dirty) fly(outgoing, o, lerp(slotX, o.x, e), slotY, 0.9 * Math.sin(Math.PI * e), 1);
+      else fly(outgoing, o, slotX, slotY + 0.9 * e, 0, 1 - e);
+    } else hide(outgoing);
+    iso.sort();
+
+    const filled = ph === 3 && !a.hit;
+    const wire = (path, x0, x1, y, on) => set(path, { d: `M${iso.point(x0, y).join(",")}L${iso.point(x1, y).join(",")}`, visibility: on ? "visible" : "hidden" });
+    const back = filled && a.evicted && a.evicted.dirty;
+    wire(inArrow, GAP[1], GAP[0], slotY + (back ? 0.2 : 0.5), filled);
+    wire(outArrow, GAP[0], GAP[1], slotY + 0.85, back);
+
+    if (frac < 0.5) return note.hide();
+    const hex = (v) => v.toString(16).toUpperCase().padStart(2, "0");
+    const tags = a.before[a.index].ways.filter((w) => w.valid).map((w) => hex(w.tag));
+    const over = (x, y) => iso.point(x, y, 0.9);
+    const calls = [
+      [over(src.x + word + 0.5, src.y + 0.5), `${a.name} at 0x${a.addr.toString(16).toUpperCase()}`],
+      [over(-1.3, slotY), `index ${a.index} → set ${a.index}`],
+      a.hit ? [over(a.way * WAYW + 1, slotY), `tag ${hex(a.tag)} = ${hex(a.tag)} → hit`] : [over(1, slotY), tags.length ? `tag ${hex(a.tag)} ≠ ${tags.join(", ")} → miss` : `set ${a.index} is empty → miss`],
+      a.hit ? [over(slotX + word + 0.5, slotY), `${a.op} ${a.name} from the cache`] : [over(slotX + 2, slotY), a.evicted ? `tag ${hex(a.evicted.tag)} out${a.evicted.dirty ? ", written back" : ""} · ${hex(a.tag)} in` : `all ${WORDS} words come in`],
+      [over((1 - a.way) * WAYW + TAGW + WORDS + 0.6, slotY), `way ${1 - a.way} is next to go`],
+    ];
+    note.show(calls[ph][0], calls[ph][1], { gap: 14 });
+  }
+
+  return { render, tagText: (s, w) => slots[s][w].tag.label };
+}
+
+
+
+
+
 const GLOSSARY = {
   tag: "The high bits of an address. Stored next to each line, they say which part of memory the line holds.",
   index: "The middle bits of an address. They pick the one set where the line may live.",
@@ -1026,6 +1250,10 @@ function main() {
   const addrEl = document.getElementById("addr");
   const parts = { tag: addrEl.querySelector(".tag"), index: addrEl.querySelector(".index"), offset: addrEl.querySelector(".offset") };
   const access = document.getElementById("access");
+
+  const tokens = ["card", "ink", "pos", "neg", "c3"];
+  let T = readTokens(tokens);
+  const scene = createScene(document.getElementById("scene"));
 
   const tbody = document.querySelector("#cache tbody");
   const cells = [];
@@ -1146,7 +1374,7 @@ function main() {
     items.forEach((it, k) => {
       const done = k < s.step || (k === s.step && ph >= 2);
       const ak = A[k];
-      it.hm.textContent = done ? (ak.hit ? "hit" : ak.kind === "compulsory" ? "miss" : "miss!") : "";
+      it.hm.textContent = done ? (ak.hit ? "hit" : "miss") : "";
       it.li.className = (k === s.step ? "now " : "") + (done ? (ak.hit ? "hit" : "miss") : "");
     });
     const li = items[s.step].li;
@@ -1166,6 +1394,7 @@ function main() {
     ];
     code.show(ph, text.map((t, n) => n <= ph && t));
 
+    if (!s.narrow) scene.render(layout, a, ph, s.frac, T);
     narrate(say, story(a, ph), GLOSSARY);
 
     const counted = s.step + (ph >= 2 ? 1 : 0);
@@ -1189,7 +1418,12 @@ function main() {
       { node: addrEl.querySelector(".tagv"), text: hex(a.addr >> (OFFSET_BITS + INDEX_BITS), 2), what: "tag of the address" },
     ];
     if (s.phase >= 3) facts.push({ node: cells[a.index].ways[a.way].tg, text: hex(a.tag, 2), what: "tag stored in the chosen way" });
+    if (s.phase >= 3 && !s.narrow) facts.push({ node: scene.tagText(a.index, a.way), text: a.tag.toString(16).toUpperCase().padStart(2, "0"), what: "tag drawn on the chosen way" });
     return facts;
+  };
+
+  render.retheme = () => {
+    T = readTokens(tokens);
   };
 
   document.querySelector(".layouts").addEventListener("click", (e) => {
