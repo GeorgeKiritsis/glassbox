@@ -1,4 +1,4 @@
-import { el, set, readTokens, mixRgb, css, inkOn, legible, narrate, readout, createCallout } from "../../kit/draw.mjs";
+import { el, set, readTokens, mixRgb, css, inkOn, legible, narrate, createCode, readout, createCallout } from "../../kit/draw.mjs";
 import { createPlayer } from "../../kit/player.mjs";
 import { run, NODES, EDGES, PHASES, pathTo } from "./model.mjs";
 
@@ -70,8 +70,7 @@ function main() {
     rows[n.id] = { tr, d: tr.querySelector(".d"), p: tr.querySelector(".p"), s: tr.querySelector(".s") };
   }
   const queue = document.getElementById("queue");
-  const code = [...document.querySelectorAll("#code .row")];
-  const vals = code.map((r) => r.querySelector(".v"));
+  const code = createCode();
   const say = document.getElementById("say");
   const out = document.getElementById("readout");
 
@@ -187,10 +186,7 @@ function main() {
       cmp,
       ev.kind === "relax" && ph === 1 ? (ev.shorter ? `dist[${ev.v}] ${show(ev.old)} → ${ev.cand}` : `keep dist[${ev.v}] = ${ev.old}`) : "",
     ];
-    code.forEach((row, n) => {
-      row.classList.toggle("on", n === line);
-      vals[n].textContent = n <= 3 || n === line || (n === 4 && line === 5) ? text[n] : "";
-    });
+    code.show(line, text.map((t, n) => (n <= 3 || n === line || (n === 4 && line === 5)) && t));
 
     const tale = story(ev, ph, last && ph === 1);
     narrate(say, tale, GLOSSARY);

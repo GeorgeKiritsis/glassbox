@@ -111,6 +111,21 @@ body {
 .sw-controls input[type=range] { height: 28px; }
 .sw-panel { border: 1px solid var(--line); border-radius: 10px; position: relative; min-width: 0; }
 .sw-plabel { position: absolute; top: 9px; left: 12px; font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); z-index: 1; }
+.sw-code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
+.sw-code .row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
+.sw-code .row.on { background: var(--hl); }
+.sw-code .row.on .v { color: var(--ink); }
+.sw-code .row code { font: inherit; white-space: pre; }
+.sw-code .row .v { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sw-code.stacked .row { flex-direction: column; gap: 0; }
+.sw-code.stacked .row code { white-space: pre-wrap; }
+.sw-code.stacked .row .v { white-space: normal; padding-left: 2ch; }
+.sw-code.stacked .row .v:empty { display: none; }
+@media (max-width: 820px) {
+  .sw-code .row { flex-direction: column; gap: 0; }
+  .sw-code .row code { white-space: pre-wrap; }
+  .sw-code .row .v { white-space: normal; }
+}
 .sw-say { margin: 0; padding: 10px 14px 12px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; min-height: 5.2em; }
 .sw-what { color: var(--ink); }
 .sw-why { display: block; margin-top: 3px; color: var(--muted); }
@@ -180,14 +195,8 @@ svg { display: block; width: 100%; height: auto; }
 #plot .lab { font-size: 12px; fill: var(--ink); }
 #plot .lab.mid { text-anchor: middle; }
 #plot .sw-callout-text { text-anchor: start; }
-.code-panel #code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
 .bh { display: flex; align-items: center; gap: 8px; margin: 6px 8px 2px; font: 600 12px ui-sans-serif, system-ui, sans-serif; color: var(--muted); }
 .bh i { width: 16px; height: 4px; border-radius: 2px; } .bh i.neg { background: var(--neg); } .bh i.pos { background: var(--pos); }
-.row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
-.row.on { background: var(--hl); }
-.row.on .v { color: var(--ink); }
-.row code { font: inherit; white-space: pre; }
-.row .v { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #loss { margin-top: 28px; padding: 0 6px 6px; }
 .axis { stroke: var(--ink); stroke-opacity: .12; stroke-width: 1; }
 .curve { fill: none; stroke-width: 1.6; stroke-linejoin: round; }
@@ -196,8 +205,6 @@ svg { display: block; width: 100%; height: auto; }
 .ldot.neg { fill: var(--neg); } .ldot.pos { fill: var(--pos); }
 @media (max-width: 820px) {
   .gd { grid-template-columns: minmax(0, 1fr); grid-template-areas: "plot" "code" "loss"; grid-template-rows: auto; }
-  .row { flex-direction: column; gap: 0; }
-  .row .v { white-space: normal; }
   #plot .phase, #plot .lab, #plot .sw-callout-text, #plot .tick { font-size: 15px; }
   #loss .tick { font-size: 12.5px; }
 }
@@ -222,10 +229,9 @@ svg { display: block; width: 100%; height: auto; }
     <div class="sw-intro" role="note"><b>Two ways down a narrow, curved valley.</b>Blue is plain gradient descent, orange adds momentum. Same start, same step size. Watch blue bounce between the walls and orange carry its speed along the floor.</div>
     <div class="gd">
   <div class="sw-panel plot-panel"><svg id="plot" viewBox="0 0 460 424" role="img" aria-label="Contours of the Rosenbrock function with the paths of plain gradient descent and gradient descent with momentum"></svg><p class="sw-say" id="say" aria-live="polite"></p></div>
-  <div class="sw-panel code-panel"><span class="sw-plabel">one step of each</span><div id="code">
+  <div class="sw-panel code-panel"><span class="sw-plabel">one step of each</span><div id="code" class="sw-code">
     <div class="bh"><i class="neg"></i>plain gradient descent</div><div class="row"><code style="padding-left:2ch">g ← ∇f(x)</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">x ← x − η·g</code><span class="v"></span></div>
-    <div class="bh"><i class="pos"></i>with momentum, v starts at 0</div><div class="row"><code style="padding-left:2ch">g ← ∇f(x)</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">v ← β·v − η·g</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">x ← x + v</code><span class="v"></span></div>
-  </div></div>
+    <div class="bh"><i class="pos"></i>with momentum, v starts at 0</div><div class="row"><code style="padding-left:2ch">g ← ∇f(x)</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">v ← β·v − η·g</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">x ← x + v</code><span class="v"></span></div></div></div>
   <div class="sw-panel loss-panel"><span class="sw-plabel">f at each step, log scale</span><svg id="loss" viewBox="0 0 340 160" role="img" aria-label="f against the step for both methods"></svg></div>
 </div>
     <div class="sw-foot"><span class="sw-hint"><span class="sw-hint-keys"><kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole step · drag to scrub</span><span class="sw-hint-touch">tap play to start, the arrows to step, drag to scrub</span></span><span class="sw-readout" id="readout"></span></div>
@@ -491,6 +497,23 @@ function narrate(node, { what, why }, glossary) {
   }
   terms(w, what || "", glossary);
   terms(y, why || "", glossary);
+}
+
+function createCode(panel = document.getElementById("code")) {
+  const rows = [...panel.querySelectorAll(".row")];
+  const code = rows.map((r) => r.querySelector("code"));
+  const vals = rows.map((r) => r.querySelector(".v"));
+  return {
+    vals,
+    show(active, values, lines) {
+      const on = Array.isArray(active) ? active : [active];
+      rows.forEach((row, k) => {
+        row.classList.toggle("on", on.includes(k));
+        vals[k].textContent = values[k] || "";
+        if (lines) code[k].textContent = lines[k];
+      });
+    },
+  };
 }
 
 function readout(node, parts) {
@@ -984,8 +1007,7 @@ function main() {
   const dotP = el("circle", { r: 3.6, class: "ldot neg" }, lossSvg);
   const dotQ = el("circle", { r: 3.6, class: "ldot pos" }, lossSvg);
 
-  const rows = [...document.querySelectorAll("#code .row")];
-  const vals = rows.map((r) => r.querySelector(".v"));
+  const code = createCode();
   const say = document.getElementById("say");
   const out = document.getElementById("readout");
 
@@ -1113,10 +1135,7 @@ function main() {
     const ranPh = live ? ph : P - 1;
     const text = [`g = ${vec(a.g)}`, `x = ${vec(a.next)}`, `g = ${vec(b.g)}`, `v = ${vec(b.vNext)}`, `x = ${vec(b.next)}`];
     const lineOf = [0, 2, 0, 1, 2];
-    rows.forEach((row, n) => {
-      row.classList.toggle("on", live && lineOf[n] === ph);
-      vals[n].textContent = lineOf[n] <= ranPh ? text[n] : "";
-    });
+    code.show(live ? lineOf.flatMap((l, n) => (l === ph ? [n] : [])) : -1, text.map((t, n) => lineOf[n] <= ranPh && t));
 
     for (const l of [labMin, labStart]) {
       const bb = l.t.getBBox();
@@ -1169,7 +1188,7 @@ function main() {
       { node: out, text: `plain f ${fmtF(f(p))}`, what: "plain f in the readout" },
       { node: out, text: `momentum f ${fmtF(f(q))}`, what: "momentum f in the readout" },
     ];
-    if (s.detail) facts.push({ node: vals[2], text: vec(grad(st.mom.x)), what: "momentum gradient in the code panel" });
+    if (s.detail) facts.push({ node: code.vals[2], text: vec(grad(st.mom.x)), what: "momentum gradient in the code panel" });
     return facts;
   };
 

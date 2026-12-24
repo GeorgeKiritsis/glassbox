@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { page, inline, checked } from "../../kit/figure.mjs";
+import { page, inline, checked, codePanel } from "../../kit/figure.mjs";
 import { mulberry32 } from "../../kit/rng.mjs";
 import { run, assign, means, inertia, KM } from "./model.mjs";
 
@@ -102,7 +102,7 @@ const R = run();
 
 const body = `<div class="km">
   <div class="sw-panel plot-panel"><span class="sw-plabel">${N} points · k = ${KM.k}</span><div class="phase" id="phase"></div><div class="plot-box"><canvas id="shade"></canvas><svg id="plot" viewBox="0 0 340 340" role="img" aria-label="${N} points in three blobs and three centroids"></svg></div><p class="sw-say" id="say" aria-live="polite"></p></div>
-  <div class="sw-panel code-panel"><span class="sw-plabel">lloyd's algorithm</span><div id="code">${CODE.map(([c, ind]) => `<div class="row"><code style="padding-left:${ind * 2}ch">${c}</code><span class="v"></span></div>`).join("")}</div></div>
+  ${codePanel("lloyd's algorithm", CODE)}
   <div class="sw-panel cent-panel"><span class="sw-plabel">centroids</span><table id="cents"><thead><tr><th></th><th>position (x, y)</th><th>points</th></tr></thead><tbody></tbody></table></div>
   <div class="sw-panel curve-panel"><span class="sw-plabel">inertia J by round · log scale</span><svg id="curve" viewBox="0 0 340 190" role="img" aria-label="Inertia after each phase"></svg></div>
 </div>`;
@@ -130,12 +130,6 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 .cent.on { stroke: var(--accent); stroke-width: 3.2; }
 #plot .clbl { font: 700 12.5px ui-monospace, "SF Mono", Menlo, monospace; text-anchor: middle; }
 #plot .sw-callout-text { text-anchor: start; }
-.code-panel #code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
-.row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
-.row.on { background: var(--hl); }
-.row.on .v { color: var(--ink); }
-.row code { font: inherit; white-space: pre; }
-.row .v { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cent-panel { padding: 30px 12px 10px; }
 #cents { width: 100%; border-collapse: collapse; font: 12.5px/1.2 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
 #cents th, #cents td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -155,9 +149,6 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 .sw-fast .pt { transition: none; }
 @media (max-width: 820px) {
   .km { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "plot" "code" "cent" "curve"; }
-  .row { flex-direction: column; gap: 0; }
-  .row code { white-space: pre-wrap; }
-  .row .v { white-space: normal; }
   #cents th, #cents td { padding: 6px 3px; font-size: 12px; }
   #curve .tick { font-size: 12.5px; }
 }

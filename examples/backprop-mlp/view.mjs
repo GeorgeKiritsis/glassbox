@@ -1,4 +1,4 @@
-import { el, set, readTokens, mixRgb, css, diverging, fmt, ease, lerp, contour, clipLine, inkOn, legible, narrate, readout, createCallout } from "../../kit/draw.mjs";
+import { el, set, readTokens, mixRgb, css, diverging, fmt, ease, lerp, contour, clipLine, inkOn, legible, narrate, createCode, readout, createCallout } from "../../kit/draw.mjs";
 import { createPlayer } from "../../kit/player.mjs";
 import { train, forward, evaluate, PHASES, MLP } from "./model.mjs";
 
@@ -106,8 +106,7 @@ function main() {
   const cursor = el("line", { y1: pad.t, y2: LH - pad.b, class: "cursor" }, lossSvg);
   const dot = el("circle", { r: 3.6, class: "dot" }, lossSvg);
 
-  const rows = [...document.querySelectorAll("#code .row")];
-  const vals = rows.map((r) => r.querySelector(".v"));
+  const code = createCode();
   const say = document.getElementById("say");
   const out = document.getElementById("readout");
 
@@ -276,10 +275,7 @@ function main() {
       `δ₁ = [${g.d1.map(r2).join(" ")}]`,
       `η = ${MLP.lr}`,
     ];
-    rows.forEach((row, n) => {
-      row.classList.toggle("on", live && n === ph);
-      vals[n].textContent = !live || n <= ph ? text[n] : "";
-    });
+    code.show(live ? ph : -1, text.map((t, n) => (!live || n <= ph) && t));
 
     if (live) {
       const tale = story(st, ph, prev);
@@ -311,10 +307,10 @@ function main() {
     const fresh = forward(st.before, st.x);
     const facts = [{ node: out, text: `step ${s.step + 1}/`, what: "readout step" }];
     if (s.detail) {
-      if (s.phase >= 1) facts.push({ node: vals[1], text: fmt(fresh.h[0], 2), what: "h₁ in the code panel" });
-      if (s.phase >= 2) facts.push({ node: vals[2], text: `ŷ = ${fresh.y.toFixed(3)}`, what: "ŷ in the code panel" });
+      if (s.phase >= 1) facts.push({ node: code.vals[1], text: fmt(fresh.h[0], 2), what: "h₁ in the code panel" });
+      if (s.phase >= 2) facts.push({ node: code.vals[2], text: `ŷ = ${fresh.y.toFixed(3)}`, what: "ŷ in the code panel" });
       if (s.phase === 2) facts.push({ node: nOut.val, text: fresh.y.toFixed(2), what: "ŷ on the output node" });
-      if (s.phase >= 3) facts.push({ node: vals[3], text: fmt(fresh.y - st.t, 2), what: "δ₂ in the code panel" });
+      if (s.phase >= 3) facts.push({ node: code.vals[3], text: fmt(fresh.y - st.t, 2), what: "δ₂ in the code panel" });
     }
     if (s.phase === P - 1) facts.push({ node: out, text: evaluate(st.after, data).loss.toFixed(4), what: "mean loss after the update" });
     return facts;

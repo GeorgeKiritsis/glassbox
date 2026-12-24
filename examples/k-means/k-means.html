@@ -111,6 +111,21 @@ body {
 .sw-controls input[type=range] { height: 28px; }
 .sw-panel { border: 1px solid var(--line); border-radius: 10px; position: relative; min-width: 0; }
 .sw-plabel { position: absolute; top: 9px; left: 12px; font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); z-index: 1; }
+.sw-code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
+.sw-code .row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
+.sw-code .row.on { background: var(--hl); }
+.sw-code .row.on .v { color: var(--ink); }
+.sw-code .row code { font: inherit; white-space: pre; }
+.sw-code .row .v { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sw-code.stacked .row { flex-direction: column; gap: 0; }
+.sw-code.stacked .row code { white-space: pre-wrap; }
+.sw-code.stacked .row .v { white-space: normal; padding-left: 2ch; }
+.sw-code.stacked .row .v:empty { display: none; }
+@media (max-width: 820px) {
+  .sw-code .row { flex-direction: column; gap: 0; }
+  .sw-code .row code { white-space: pre-wrap; }
+  .sw-code .row .v { white-space: normal; }
+}
 .sw-say { margin: 0; padding: 10px 14px 12px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; min-height: 5.2em; }
 .sw-what { color: var(--ink); }
 .sw-why { display: block; margin-top: 3px; color: var(--muted); }
@@ -177,12 +192,6 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 .cent.on { stroke: var(--accent); stroke-width: 3.2; }
 #plot .clbl { font: 700 12.5px ui-monospace, "SF Mono", Menlo, monospace; text-anchor: middle; }
 #plot .sw-callout-text { text-anchor: start; }
-.code-panel #code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
-.row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
-.row.on { background: var(--hl); }
-.row.on .v { color: var(--ink); }
-.row code { font: inherit; white-space: pre; }
-.row .v { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cent-panel { padding: 30px 12px 10px; }
 #cents { width: 100%; border-collapse: collapse; font: 12.5px/1.2 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
 #cents th, #cents td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -202,9 +211,6 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 .sw-fast .pt { transition: none; }
 @media (max-width: 820px) {
   .km { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "plot" "code" "cent" "curve"; }
-  .row { flex-direction: column; gap: 0; }
-  .row code { white-space: pre-wrap; }
-  .row .v { white-space: normal; }
   #cents th, #cents td { padding: 6px 3px; font-size: 12px; }
   #curve .tick { font-size: 12.5px; }
 }
@@ -229,7 +235,7 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
     <div class="sw-intro" role="note"><b>Lloyd's k-means on 45 points, k = 3.</b>No centroid starts in the top blob. Each round assigns every point to its nearest centroid, then moves each centroid to the mean of its points. Watch them travel.</div>
     <div class="km">
   <div class="sw-panel plot-panel"><span class="sw-plabel">45 points · k = 3</span><div class="phase" id="phase"></div><div class="plot-box"><canvas id="shade"></canvas><svg id="plot" viewBox="0 0 340 340" role="img" aria-label="45 points in three blobs and three centroids"></svg></div><p class="sw-say" id="say" aria-live="polite"></p></div>
-  <div class="sw-panel code-panel"><span class="sw-plabel">lloyd's algorithm</span><div id="code"><div class="row"><code style="padding-left:0ch">c₁, c₂, c₃ ← 3 random points</code><span class="v"></span></div><div class="row"><code style="padding-left:0ch">repeat:</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">a[i] ← argmin_j ‖x_i − c_j‖²</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">c_j ← mean of { x_i : a[i] = j }</code><span class="v"></span></div><div class="row"><code style="padding-left:0ch">until no a[i] changed</code><span class="v"></span></div></div></div>
+  <div class="sw-panel code-panel"><span class="sw-plabel">lloyd's algorithm</span><div id="code" class="sw-code"><div class="row"><code>c₁, c₂, c₃ ← 3 random points</code><span class="v"></span></div><div class="row"><code>repeat:</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">a[i] ← argmin_j ‖x_i − c_j‖²</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">c_j ← mean of { x_i : a[i] = j }</code><span class="v"></span></div><div class="row"><code>until no a[i] changed</code><span class="v"></span></div></div></div>
   <div class="sw-panel cent-panel"><span class="sw-plabel">centroids</span><table id="cents"><thead><tr><th></th><th>position (x, y)</th><th>points</th></tr></thead><tbody></tbody></table></div>
   <div class="sw-panel curve-panel"><span class="sw-plabel">inertia J by round · log scale</span><svg id="curve" viewBox="0 0 340 190" role="img" aria-label="Inertia after each phase"></svg></div>
 </div>
@@ -535,6 +541,23 @@ function narrate(node, { what, why }, glossary) {
   }
   terms(w, what || "", glossary);
   terms(y, why || "", glossary);
+}
+
+function createCode(panel = document.getElementById("code")) {
+  const rows = [...panel.querySelectorAll(".row")];
+  const code = rows.map((r) => r.querySelector("code"));
+  const vals = rows.map((r) => r.querySelector(".v"));
+  return {
+    vals,
+    show(active, values, lines) {
+      const on = Array.isArray(active) ? active : [active];
+      rows.forEach((row, k) => {
+        row.classList.toggle("on", on.includes(k));
+        vals[k].textContent = values[k] || "";
+        if (lines) code[k].textContent = lines[k];
+      });
+    },
+  };
 }
 
 function readout(node, parts) {
@@ -1000,8 +1023,7 @@ function main() {
   const cursor = el("line", { y1: pad.t, y2: LH - pad.b, class: "cursor" }, curveSvg);
   const dot = el("circle", { r: 4.2, class: "dot" }, curveSvg);
 
-  const rows = [...document.querySelectorAll("#code .row")];
-  const vals = rows.map((r) => r.querySelector(".v"));
+  const code = createCode();
   const say = document.getElementById("say");
   const phaseEl = document.getElementById("phase");
   const out = document.getElementById("readout");
@@ -1158,10 +1180,7 @@ function main() {
       `J ${j3(st.Jassign)} → ${j3(st.Jupdate)}`,
       st.done ? "0 changed: stop" : `${st.nChanged} changed: repeat`,
     ];
-    rows.forEach((row, n) => {
-      row.classList.toggle("on", live && n === ph + 2);
-      vals[n].textContent = !live || n < 2 || n <= ph + 2 ? text[n] : "";
-    });
+    code.show(live ? ph + 2 : -1, text.map((t, n) => (!live || n < 2 || n <= ph + 2) && t));
 
     if (live) {
       const tale = story(st, ph, probe);

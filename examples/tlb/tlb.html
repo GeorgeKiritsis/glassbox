@@ -111,6 +111,21 @@ body {
 .sw-controls input[type=range] { height: 28px; }
 .sw-panel { border: 1px solid var(--line); border-radius: 10px; position: relative; min-width: 0; }
 .sw-plabel { position: absolute; top: 9px; left: 12px; font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); z-index: 1; }
+.sw-code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
+.sw-code .row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
+.sw-code .row.on { background: var(--hl); }
+.sw-code .row.on .v { color: var(--ink); }
+.sw-code .row code { font: inherit; white-space: pre; }
+.sw-code .row .v { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sw-code.stacked .row { flex-direction: column; gap: 0; }
+.sw-code.stacked .row code { white-space: pre-wrap; }
+.sw-code.stacked .row .v { white-space: normal; padding-left: 2ch; }
+.sw-code.stacked .row .v:empty { display: none; }
+@media (max-width: 820px) {
+  .sw-code .row { flex-direction: column; gap: 0; }
+  .sw-code .row code { white-space: pre-wrap; }
+  .sw-code .row .v { white-space: normal; }
+}
 .sw-say { margin: 0; padding: 10px 14px 12px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; min-height: 5.2em; }
 .sw-what { color: var(--ink); }
 .sw-why { display: block; margin-top: 3px; color: var(--muted); }
@@ -196,21 +211,12 @@ body {
 #list li.hit .hm { background: color-mix(in srgb, var(--accent) 22%, var(--card)); }
 #list li.miss .hm { background: color-mix(in srgb, var(--pos) 24%, var(--card)); }
 #list li.fault .hm { background: color-mix(in srgb, var(--pos) 24%, var(--card)); box-shadow: inset 0 0 0 1.5px var(--pos); }
-.code-panel #code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
-.row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
-.row.on { background: var(--hl); }
-.row.on .v { color: var(--ink); }
-.row code { font: inherit; white-space: pre; }
-.row .v { color: var(--muted); font-size: 12px; white-space: nowrap; }
 @media (max-width: 820px) {
   .vm { grid-template-columns: minmax(0, 1fr); grid-template-areas: "addr" "tlb" "pt" "list" "code"; }
   .arow { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .field { padding: 6px; } .field .bits { font-size: 14px; letter-spacing: .04em; }
   #tlb { width: calc(100% - 12px); margin: 4px 6px 10px; }
   #tlb th, #tlb td { padding: 7px 5px; }
-  .row { flex-direction: column; gap: 0; }
-  .row code { white-space: pre-wrap; }
-  .row .v { white-space: normal; }
 }
 </style>
 </head>
@@ -252,7 +258,7 @@ body {
     <div class="free" id="free"></div>
   </div>
   <div class="sw-panel list-panel"><span class="sw-plabel">accesses</span><ol id="list"></ol></div>
-  <div class="sw-panel code-panel"><span class="sw-plabel">translate(va)</span><div id="code"><div class="row"><code>vpn, offset ← va >> 12, va & 0xFFF</code><span class="v"></span></div><div class="row"><code>entry ← the valid TLB entry whose vpn matches</code><span class="v"></span></div><div class="row"><code>if none: pte ← page_table[vpn] (fault if invalid); TLB[LRU] ← pte</code><span class="v"></span></div><div class="row"><code>pa ← pfn << 12 | offset</code><span class="v"></span></div></div></div>
+  <div class="sw-panel code-panel"><span class="sw-plabel">translate(va)</span><div id="code" class="sw-code"><div class="row"><code>vpn, offset ← va >> 12, va & 0xFFF</code><span class="v"></span></div><div class="row"><code>entry ← the valid TLB entry whose vpn matches</code><span class="v"></span></div><div class="row"><code>if none: pte ← page_table[vpn] (fault if invalid); TLB[LRU] ← pte</code><span class="v"></span></div><div class="row"><code>pa ← pfn << 12 | offset</code><span class="v"></span></div></div></div>
 </div>
     <div class="sw-foot"><span class="sw-hint"><span class="sw-hint-keys"><kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole access</span><span class="sw-hint-touch">tap ▶ to play, ◀ ▶︎| to step, drag to scrub</span></span><span class="sw-readout" id="readout"></span></div>
     <div class="sw-legend"><span><i style="background:var(--pos)"></i>page and frame numbers · a miss · a page fault</span><span><i style="background:var(--neg)"></i>offset bits, copied unchanged</span><span><i style="background:var(--accent)"></i>the entry in use · a hit</span></div>
@@ -584,6 +590,23 @@ function narrate(node, { what, why }, glossary) {
   }
   terms(w, what || "", glossary);
   terms(y, why || "", glossary);
+}
+
+function createCode(panel = document.getElementById("code")) {
+  const rows = [...panel.querySelectorAll(".row")];
+  const code = rows.map((r) => r.querySelector("code"));
+  const vals = rows.map((r) => r.querySelector(".v"));
+  return {
+    vals,
+    show(active, values, lines) {
+      const on = Array.isArray(active) ? active : [active];
+      rows.forEach((row, k) => {
+        row.classList.toggle("on", on.includes(k));
+        vals[k].textContent = values[k] || "";
+        if (lines) code[k].textContent = lines[k];
+      });
+    },
+  };
 }
 
 function readout(node, parts) {
@@ -1020,8 +1043,7 @@ function main() {
     return { li, hm: li.querySelector(".hm") };
   });
 
-  const code = [...document.querySelectorAll("#code .row")];
-  const vals = code.map((r) => r.querySelector(".v"));
+  const code = createCode();
   const say = document.getElementById("say");
   const out = document.getElementById("readout");
 
@@ -1139,10 +1161,7 @@ function main() {
       a.hit ? "no walk" : a.fault ? `fault: page ${vh(a.vpn)} → frame ${a.frame}; entry ${a.entry}` : `pte ${vh(a.vpn)} → pfn ${a.pfn}; entry ${a.entry}`,
       `pa = ${hex(a.pa, 4)}`,
     ];
-    code.forEach((row, k) => {
-      row.classList.toggle("on", k === ph);
-      vals[k].textContent = k <= ph ? text[k] : "";
-    });
+    code.show(ph, text.map((t, k) => k <= ph && t));
 
     narrate(say, story(a, ph), GLOSSARY);
 

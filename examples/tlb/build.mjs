@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { page, inline, checked } from "../../kit/figure.mjs";
+import { page, inline, checked, codePanel } from "../../kit/figure.mjs";
 import { run, split, initialTable, initialFree, ACCESSES, VM, PAGES, OFFSET_BITS, VPN_BITS, PFN_BITS } from "./model.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -118,7 +118,7 @@ const body = `<div class="vm">
     <div class="free" id="free"></div>
   </div>
   <div class="sw-panel list-panel"><span class="sw-plabel">accesses</span><ol id="list"></ol></div>
-  <div class="sw-panel code-panel"><span class="sw-plabel">translate(va)</span><div id="code">${CODE.map((c) => `<div class="row"><code>${c}</code><span class="v"></span></div>`).join("")}</div></div>
+  ${codePanel("translate(va)", CODE)}
 </div>`;
 
 const css = `
@@ -163,21 +163,12 @@ const css = `
 #list li.hit .hm { background: color-mix(in srgb, var(--accent) 22%, var(--card)); }
 #list li.miss .hm { background: color-mix(in srgb, var(--pos) 24%, var(--card)); }
 #list li.fault .hm { background: color-mix(in srgb, var(--pos) 24%, var(--card)); box-shadow: inset 0 0 0 1.5px var(--pos); }
-.code-panel #code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
-.row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
-.row.on { background: var(--hl); }
-.row.on .v { color: var(--ink); }
-.row code { font: inherit; white-space: pre; }
-.row .v { color: var(--muted); font-size: 12px; white-space: nowrap; }
 @media (max-width: 820px) {
   .vm { grid-template-columns: minmax(0, 1fr); grid-template-areas: "addr" "tlb" "pt" "list" "code"; }
   .arow { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .field { padding: 6px; } .field .bits { font-size: 14px; letter-spacing: .04em; }
   #tlb { width: calc(100% - 12px); margin: 4px 6px 10px; }
   #tlb th, #tlb td { padding: 7px 5px; }
-  .row { flex-direction: column; gap: 0; }
-  .row code { white-space: pre-wrap; }
-  .row .v { white-space: normal; }
 }
 `;
 

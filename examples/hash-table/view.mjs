@@ -1,4 +1,4 @@
-import { el, set, readTokens, mixRgb, css, inkOn, legible, narrate, readout, createCallout } from "../../kit/draw.mjs";
+import { el, set, readTokens, mixRgb, css, inkOn, legible, narrate, createCode, readout, createCallout } from "../../kit/draw.mjs";
 import { createPlayer } from "../../kit/player.mjs";
 import { run, hash, SIZE, PHASES } from "./model.mjs";
 
@@ -65,8 +65,7 @@ function main() {
     list.appendChild(li);
     return { li, r: li.querySelector(".r") };
   });
-  const code = [...document.querySelectorAll("#code .row")];
-  const vals = code.map((r) => r.querySelector(".v"));
+  const code = createCode();
   const say = document.getElementById("say");
   const out = document.getElementById("readout");
 
@@ -281,11 +280,8 @@ function main() {
       ev.outcome === "place" ? `table[${ev.slot}] ← ${q(ev.key)}` : ev.outcome === "miss" ? "not found" : ev.outcome === "full" ? "full" : "",
       ev.outcome === "next" ? `s = ${ev.next}` : "",
     ];
-    code.forEach((row, k) => {
-      row.classList.toggle("on", k === line);
-      const keep = k === line || (k === 0 && (ev.kind === "probe" || ph === 1)) || (k === 1 && ev.kind === "probe") || (k === 2 && ph === 1 && ev.kind === "probe");
-      vals[k].textContent = keep ? text[k] : "";
-    });
+    const keep = (k) => k === line || (k === 0 && (ev.kind === "probe" || ph === 1)) || (k === 1 && ev.kind === "probe") || (k === 2 && ph === 1 && ev.kind === "probe");
+    code.show(line, text.map((t, k) => keep(k) && t));
 
     const tale = story(ev, ph);
     narrate(say, tale, GLOSSARY);

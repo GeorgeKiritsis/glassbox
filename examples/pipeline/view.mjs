@@ -1,4 +1,4 @@
-import { el, set, narrate, readout } from "../../kit/draw.mjs";
+import { el, set, narrate, createCode, readout } from "../../kit/draw.mjs";
 import { createPlayer } from "../../kit/player.mjs";
 import { run, PROGRAM, MODES, SHOWN, STAGES, LATCHES, PHASES, text, meaning, sources, dest } from "./model.mjs";
 
@@ -152,9 +152,7 @@ function main() {
   }
 
   const modeBtns = [...document.querySelectorAll("[data-mode]")];
-  const code = [...document.querySelectorAll("#code .row")];
-  const codeText = code.map((r) => r.querySelector("code"));
-  const vals = code.map((r) => r.querySelector(".v"));
+  const code = createCode();
   const say = document.getElementById("say");
   const out = document.getElementById("readout");
 
@@ -394,11 +392,7 @@ function main() {
     const text1 = !ex ? "EX empty" : ex.bubble ? "EX holds a bubble" : cy.ops.map((o) => `x${o.reg}=${fmtv(o.value)} (${o.from === "ID/EX" ? "ID" : o.from})`).join(", ");
     const text2 = [compute(cy), cy.write ? `x${cy.write.reg} ← ${fmtv(cy.write.value)}` : ""].filter(Boolean).join(" · ") || "fetch";
     const texts = [text0, text1, text2];
-    code.forEach((row, k) => {
-      codeText[k].textContent = CODE[mode][k];
-      row.classList.toggle("on", k === ph);
-      vals[k].textContent = k <= ph ? texts[k] : "";
-    });
+    code.show(ph, texts.map((t, k) => k <= ph && t), CODE[mode]);
 
     narrate(say, story(cy, ph), GLOSSARY);
 

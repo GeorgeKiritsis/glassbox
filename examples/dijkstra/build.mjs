@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { page, inline, checked } from "../../kit/figure.mjs";
+import { page, inline, checked, codePanel } from "../../kit/figure.mjs";
 import { run, NODES, EDGES, neighbours, pathTo } from "./model.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -117,7 +117,7 @@ const body = `<div class="dj">
     <table id="table"><thead><tr><th></th><th>dist</th><th>prev</th><th></th></tr></thead><tbody></tbody></table>
     <div class="qlabel">frontier, closest first</div><div id="queue"></div>
   </div>
-  <div class="sw-panel code-panel"><span class="sw-plabel">dijkstra(s)</span><div id="code">${CODE.map(([c, ind]) => `<div class="row"><code style="padding-left:${ind * 2}ch">${c}</code><span class="v"></span></div>`).join("")}</div></div>
+  ${codePanel("dijkstra(s)", CODE)}
 </div>`;
 
 const css = `
@@ -151,17 +151,8 @@ svg { display: block; width: 100%; height: auto; }
 #queue { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; font: 12.5px ui-monospace, Menlo, monospace; color: var(--muted); }
 #queue .chip { border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; color: var(--ink); }
 #queue .chip.min { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 700; }
-.code-panel #code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
-.row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
-.row.on { background: var(--hl); }
-.row.on .v { color: var(--ink); }
-.row code { font: inherit; white-space: pre; }
-.row .v { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 @media (max-width: 820px) {
   .dj { grid-template-columns: minmax(0, 1fr); grid-template-areas: "graph" "table" "code"; }
-  .row { flex-direction: column; gap: 0; }
-  .row code { white-space: pre-wrap; }
-  .row .v { white-space: normal; }
   #graph .phase, #graph .w, #graph .dist, #graph .sw-callout-text { font-size: 20px; }
   #graph .name { font-size: 21px; }
   #graph .name { transform: translateY(-3px); transform-box: fill-box; }

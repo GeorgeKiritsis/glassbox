@@ -1,4 +1,4 @@
-import { narrate, readout } from "../../kit/draw.mjs";
+import { narrate, createCode, readout } from "../../kit/draw.mjs";
 import { createPlayer } from "../../kit/player.mjs";
 import { run, VM, PHASES, PAGES, OFFSET_BITS, VPN_BITS, PFN_BITS } from "./model.mjs";
 
@@ -57,8 +57,7 @@ function main() {
     return { li, hm: li.querySelector(".hm") };
   });
 
-  const code = [...document.querySelectorAll("#code .row")];
-  const vals = code.map((r) => r.querySelector(".v"));
+  const code = createCode();
   const say = document.getElementById("say");
   const out = document.getElementById("readout");
 
@@ -176,10 +175,7 @@ function main() {
       a.hit ? "no walk" : a.fault ? `fault: page ${vh(a.vpn)} → frame ${a.frame}; entry ${a.entry}` : `pte ${vh(a.vpn)} → pfn ${a.pfn}; entry ${a.entry}`,
       `pa = ${hex(a.pa, 4)}`,
     ];
-    code.forEach((row, k) => {
-      row.classList.toggle("on", k === ph);
-      vals[k].textContent = k <= ph ? text[k] : "";
-    });
+    code.show(ph, text.map((t, k) => k <= ph && t));
 
     narrate(say, story(a, ph), GLOSSARY);
 

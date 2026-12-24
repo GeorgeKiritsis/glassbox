@@ -1,4 +1,4 @@
-import { el, set, readTokens, mixRgb, css, fmt, ease, lerp, legible, inkOn, narrate, readout, createCallout } from "../../kit/draw.mjs";
+import { el, set, readTokens, mixRgb, css, fmt, ease, lerp, legible, inkOn, narrate, createCode, readout, createCallout } from "../../kit/draw.mjs";
 import { createPlayer } from "../../kit/player.mjs";
 import { run, assign, means, inertia, PHASES, KM } from "./model.mjs";
 
@@ -86,8 +86,7 @@ function main() {
   const cursor = el("line", { y1: pad.t, y2: LH - pad.b, class: "cursor" }, curveSvg);
   const dot = el("circle", { r: 4.2, class: "dot" }, curveSvg);
 
-  const rows = [...document.querySelectorAll("#code .row")];
-  const vals = rows.map((r) => r.querySelector(".v"));
+  const code = createCode();
   const say = document.getElementById("say");
   const phaseEl = document.getElementById("phase");
   const out = document.getElementById("readout");
@@ -244,10 +243,7 @@ function main() {
       `J ${j3(st.Jassign)} → ${j3(st.Jupdate)}`,
       st.done ? "0 changed: stop" : `${st.nChanged} changed: repeat`,
     ];
-    rows.forEach((row, n) => {
-      row.classList.toggle("on", live && n === ph + 2);
-      vals[n].textContent = !live || n < 2 || n <= ph + 2 ? text[n] : "";
-    });
+    code.show(live ? ph + 2 : -1, text.map((t, n) => (!live || n < 2 || n <= ph + 2) && t));
 
     if (live) {
       const tale = story(st, ph, probe);

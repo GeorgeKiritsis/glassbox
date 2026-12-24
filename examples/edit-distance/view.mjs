@@ -1,4 +1,4 @@
-import { el, set, narrate, readout, createCallout } from "../../kit/draw.mjs";
+import { el, set, narrate, createCode, readout, createCallout } from "../../kit/draw.mjs";
 import { createPlayer } from "../../kit/player.mjs";
 import { run, table, filledAt, PHASES, OPS } from "./model.mjs";
 
@@ -68,8 +68,7 @@ function main() {
     return c;
   });
 
-  const code = [...document.querySelectorAll("#code .row")];
-  const vals = code.map((r) => r.querySelector(".v"));
+  const code = createCode();
   const say = document.getElementById("say");
   const out = document.getElementById("readout");
 
@@ -234,10 +233,7 @@ function main() {
       if (k <= 5) return kind === "cell" && (k === 2 || k <= (ph === 0 ? 4 : 5));
       return kind === "trace" && (k === 6 || k <= line);
     };
-    code.forEach((row, k) => {
-      row.classList.toggle("on", lines.includes(k));
-      vals[k].textContent = ran(k) ? text[k] : "";
-    });
+    code.show(lines, text.map((t, k) => ran(k) && t));
 
     const tale = story(st, ph);
     narrate(say, tale, GLOSSARY);

@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { page, inline, checked } from "../../kit/figure.mjs";
+import { page, inline, checked, codePanel, codeRows } from "../../kit/figure.mjs";
 import { mulberry32 } from "../../kit/rng.mjs";
 import { run, f, grad, GD, BOX } from "./model.mjs";
 
@@ -75,15 +75,13 @@ function check() {
 
 const PLAIN = [["g ← ∇f(x)", 1], ["x ← x − η·g", 1]];
 const MOM = [["g ← ∇f(x)", 1], ["v ← β·v − η·g", 1], ["x ← x + v", 1]];
-const rows = (list) => list.map(([c, ind]) => `<div class="row"><code style="padding-left:${ind * 2}ch">${c}</code><span class="v"></span></div>`).join("");
 
 const r = run();
 const body = `<div class="gd">
   <div class="sw-panel plot-panel"><svg id="plot" viewBox="0 0 460 424" role="img" aria-label="Contours of the Rosenbrock function with the paths of plain gradient descent and gradient descent with momentum"></svg><p class="sw-say" id="say" aria-live="polite"></p></div>
-  <div class="sw-panel code-panel"><span class="sw-plabel">one step of each</span><div id="code">
-    <div class="bh"><i class="neg"></i>plain gradient descent</div>${rows(PLAIN)}
-    <div class="bh"><i class="pos"></i>with momentum, v starts at 0</div>${rows(MOM)}
-  </div></div>
+  ${codePanel("one step of each", `
+    <div class="bh"><i class="neg"></i>plain gradient descent</div>${codeRows(PLAIN)}
+    <div class="bh"><i class="pos"></i>with momentum, v starts at 0</div>${codeRows(MOM)}`)}
   <div class="sw-panel loss-panel"><span class="sw-plabel">f at each step, log scale</span><svg id="loss" viewBox="0 0 340 160" role="img" aria-label="f against the step for both methods"></svg></div>
 </div>`;
 
@@ -113,14 +111,8 @@ svg { display: block; width: 100%; height: auto; }
 #plot .lab { font-size: 12px; fill: var(--ink); }
 #plot .lab.mid { text-anchor: middle; }
 #plot .sw-callout-text { text-anchor: start; }
-.code-panel #code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
 .bh { display: flex; align-items: center; gap: 8px; margin: 6px 8px 2px; font: 600 12px ui-sans-serif, system-ui, sans-serif; color: var(--muted); }
 .bh i { width: 16px; height: 4px; border-radius: 2px; } .bh i.neg { background: var(--neg); } .bh i.pos { background: var(--pos); }
-.row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
-.row.on { background: var(--hl); }
-.row.on .v { color: var(--ink); }
-.row code { font: inherit; white-space: pre; }
-.row .v { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #loss { margin-top: 28px; padding: 0 6px 6px; }
 .axis { stroke: var(--ink); stroke-opacity: .12; stroke-width: 1; }
 .curve { fill: none; stroke-width: 1.6; stroke-linejoin: round; }
@@ -129,8 +121,6 @@ svg { display: block; width: 100%; height: auto; }
 .ldot.neg { fill: var(--neg); } .ldot.pos { fill: var(--pos); }
 @media (max-width: 820px) {
   .gd { grid-template-columns: minmax(0, 1fr); grid-template-areas: "plot" "code" "loss"; grid-template-rows: auto; }
-  .row { flex-direction: column; gap: 0; }
-  .row .v { white-space: normal; }
   #plot .phase, #plot .lab, #plot .sw-callout-text, #plot .tick { font-size: 15px; }
   #loss .tick { font-size: 12.5px; }
 }

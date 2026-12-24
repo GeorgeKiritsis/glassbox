@@ -1,4 +1,4 @@
-import { el, set, readTokens, mixRgb, fmt, ease, lerp, contour, narrate, readout, createCallout } from "../../kit/draw.mjs";
+import { el, set, readTokens, mixRgb, fmt, ease, lerp, contour, narrate, createCode, readout, createCallout } from "../../kit/draw.mjs";
 import { createPlayer } from "../../kit/player.mjs";
 import { run, f, grad, field, GD, BOX, PHASES } from "./model.mjs";
 
@@ -114,8 +114,7 @@ function main() {
   const dotP = el("circle", { r: 3.6, class: "ldot neg" }, lossSvg);
   const dotQ = el("circle", { r: 3.6, class: "ldot pos" }, lossSvg);
 
-  const rows = [...document.querySelectorAll("#code .row")];
-  const vals = rows.map((r) => r.querySelector(".v"));
+  const code = createCode();
   const say = document.getElementById("say");
   const out = document.getElementById("readout");
 
@@ -243,10 +242,7 @@ function main() {
     const ranPh = live ? ph : P - 1;
     const text = [`g = ${vec(a.g)}`, `x = ${vec(a.next)}`, `g = ${vec(b.g)}`, `v = ${vec(b.vNext)}`, `x = ${vec(b.next)}`];
     const lineOf = [0, 2, 0, 1, 2];
-    rows.forEach((row, n) => {
-      row.classList.toggle("on", live && lineOf[n] === ph);
-      vals[n].textContent = lineOf[n] <= ranPh ? text[n] : "";
-    });
+    code.show(live ? lineOf.flatMap((l, n) => (l === ph ? [n] : [])) : -1, text.map((t, n) => lineOf[n] <= ranPh && t));
 
     for (const l of [labMin, labStart]) {
       const bb = l.t.getBBox();
@@ -299,7 +295,7 @@ function main() {
       { node: out, text: `plain f ${fmtF(f(p))}`, what: "plain f in the readout" },
       { node: out, text: `momentum f ${fmtF(f(q))}`, what: "momentum f in the readout" },
     ];
-    if (s.detail) facts.push({ node: vals[2], text: vec(grad(st.mom.x)), what: "momentum gradient in the code panel" });
+    if (s.detail) facts.push({ node: code.vals[2], text: vec(grad(st.mom.x)), what: "momentum gradient in the code panel" });
     return facts;
   };
 

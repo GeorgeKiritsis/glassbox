@@ -1,4 +1,4 @@
-import { el, set, readTokens, mixRgb, css, inkOn, legible, ease, lerp, narrate, readout, createCallout } from "../../kit/draw.mjs";
+import { el, set, readTokens, mixRgb, css, inkOn, legible, ease, lerp, narrate, createCode, readout, createCallout } from "../../kit/draw.mjs";
 import { createPlayer } from "../../kit/player.mjs";
 import { run, INPUT, PHASES } from "./model.mjs";
 
@@ -63,8 +63,7 @@ function main() {
     return [k, { row, rg: row.querySelector(".rg"), vs: row.querySelector(".vs") }];
   }));
   const nowEl = document.getElementById("now");
-  const code = [...document.querySelectorAll("#code .row")];
-  const vals = code.map((r) => r.querySelector(".v"));
+  const code = createCode();
   const say = document.getElementById("say");
   const out = document.getElementById("readout");
 
@@ -287,11 +286,8 @@ function main() {
       ev.kind === "place" ? (ph === 0 ? `i = ${ev.p}` : ev.swapped ? `a[${ev.p}] ↔ a[${ev.hi}]: ${ev.pivot} final` : `${ev.pivot} final at ${ev.p}`) : "",
       ev.kind === "push" ? (ph === 0 ? `sides ${range(ev.left)}, ${range(ev.right)}` : ev.pushed.length ? `push ${ev.pushed.map(range).join(", ")}` : "nothing to push") : "",
     ];
-    code.forEach((row, k) => {
-      row.classList.toggle("on", k === line);
-      const keep = k === 0 || (k <= 2 && r) || (k === 1 && ev.kind === "pop") || k === line || (k === 3 && line === 4);
-      vals[k].textContent = keep ? text[k] : "";
-    });
+    const keep = (k) => k === 0 || (k <= 2 && r) || (k === 1 && ev.kind === "pop") || k === line || (k === 3 && line === 4);
+    code.show(line, text.map((t, k) => keep(k) && t));
 
     const tale = story(ev, ph);
     narrate(say, tale, GLOSSARY);

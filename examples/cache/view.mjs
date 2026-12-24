@@ -1,4 +1,4 @@
-import { narrate, readout } from "../../kit/draw.mjs";
+import { narrate, createCode, readout } from "../../kit/draw.mjs";
 import { createPlayer } from "../../kit/player.mjs";
 import { run, CACHE, LAYOUTS, PHASES, OFFSET_BITS, INDEX_BITS, TAG_BITS } from "./model.mjs";
 
@@ -63,8 +63,7 @@ function main() {
   buildList();
 
   const layoutBtns = [...document.querySelectorAll("[data-layout]")];
-  const code = [...document.querySelectorAll("#code .row")];
-  const vals = code.map((r) => r.querySelector(".v"));
+  const code = createCode();
   const say = document.getElementById("say");
   const out = document.getElementById("readout");
 
@@ -175,10 +174,7 @@ function main() {
       a.hit ? `hit: way ${a.way}` : a.evicted ? `evict ${hex(a.evicted.tag, 2)}${a.evicted.dirty ? " (write back)" : ""}, load ${t}` : `load ${t} into way ${a.way}`,
       `LRU = way ${1 - a.way}`,
     ];
-    code.forEach((row, n) => {
-      row.classList.toggle("on", n === ph);
-      vals[n].textContent = n <= ph ? text[n] : "";
-    });
+    code.show(ph, text.map((t, n) => n <= ph && t));
 
     narrate(say, story(a, ph), GLOSSARY);
 

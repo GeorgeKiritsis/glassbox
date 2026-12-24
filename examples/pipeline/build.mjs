@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { page, inline, checked } from "../../kit/figure.mjs";
+import { page, inline, checked, codePanel } from "../../kit/figure.mjs";
 import { run, PROGRAM, INIT, MODES, SHOWN, STAGES, text, sources, dest } from "./model.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -107,7 +107,7 @@ const body = `<div class="pp">
   </div>
   <div class="sw-panel diag-panel"><span class="sw-plabel">pipeline diagram · instructions × cycles</span><div class="diag-wrap"><table id="diag"><thead></thead><tbody></tbody></table></div></div>
   <div class="sw-panel regs-panel"><span class="sw-plabel">register file · memory</span><table id="regs"><tbody></tbody></table></div>
-  <div class="sw-panel code-panel"><span class="sw-plabel">one clock cycle</span><div id="code">${[0, 1, 2].map(() => `<div class="row"><code></code><span class="v"></span></div>`).join("")}</div></div>
+  ${codePanel("one clock cycle", ["", "", ""])}
 </div>`;
 
 const css = `
@@ -157,12 +157,6 @@ svg { display: block; width: 100%; height: auto; }
 #regs td.n { color: var(--muted); }
 #regs tr.changed { background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
 #regs tr.changed td.v { font-weight: 700; }
-.code-panel #code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
-.row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
-.row.on { background: var(--hl); }
-.row.on .v { color: var(--ink); }
-.row code { font: inherit; white-space: pre; }
-.row .v { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 @media (max-width: 820px) {
   .pp { grid-template-columns: minmax(0, 1fr); grid-template-areas: "dp" "diag" "regs" "code"; }
   .modes { position: static; margin: 10px 10px 0; }
@@ -170,9 +164,6 @@ svg { display: block; width: 100%; height: auto; }
   #dp .lname { font-size: 12px; }
   #diag td { width: 2.6em; min-width: 2.6em; }
   #diag td.out, #diag th.out { display: none; }
-  .row { flex-direction: column; gap: 0; }
-  .row code { white-space: pre-wrap; }
-  .row .v { white-space: normal; }
 }
 `;
 

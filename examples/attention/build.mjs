@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { page, inline, checked } from "../../kit/figure.mjs";
+import { page, inline, checked, codePanel } from "../../kit/figure.mjs";
 import { run, softmax, ATT } from "./model.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -95,7 +95,7 @@ const body = `<div class="at">
     <table id="wts"><thead><tr><th colspan="3">W_Q</th><th class="gap"></th><th colspan="3">W_K</th><th class="gap"></th><th colspan="3">W_V</th></tr></thead><tbody></tbody></table>
     <p class="emb-key">q = x·W_Q, k = x·W_K, v = x·W_V. A trained model learns these three matrices; here they are fixed random numbers.</p></div>
   <div class="sw-panel bars-panel"><span class="sw-plabel" id="bars-title"></span><svg id="bars" viewBox="0 0 340 170" role="img" aria-label="Attention weights of the current query"></svg><p class="bars-key">Filled: the weights. Dashed: what they would be without dividing by √${ATT.dK}, more peaked.</p></div>
-  <div class="sw-panel code-panel"><span class="sw-plabel">self-attention, one head</span><div id="code">${CODE.map(([c, ind]) => `<div class="row"><code style="padding-left:${ind * 2}ch">${c}</code><span class="v"></span></div>`).join("")}</div></div>
+  ${codePanel("self-attention, one head", CODE)}
 </div>`;
 
 const css = `
@@ -134,18 +134,9 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 .bar { transition: y .3s, height .3s; }
 .rawbar { fill: none; stroke: var(--ink); stroke-opacity: .55; stroke-width: 1.2; stroke-dasharray: 3 3; transition: y .3s, height .3s; }
 .bars-key { margin: 6px 14px 12px; font-size: 13px; line-height: 1.45; color: var(--muted); }
-.code-panel #code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
-.row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
-.row.on { background: var(--hl); }
-.row.on .v { color: var(--ink); }
-.row code { font: inherit; white-space: pre; }
-.row .v { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sw-fast .cell, .sw-fast .bar, .sw-fast .rawbar { transition: none; }
 @media (max-width: 820px) {
   .at { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "main" "emb" "bars" "code"; }
-  .row { flex-direction: column; gap: 0; }
-  .row code { white-space: pre-wrap; }
-  .row .v { white-space: normal; }
 }
 @media (max-width: 640px) {
   #attn { padding: 4px 0 0; }

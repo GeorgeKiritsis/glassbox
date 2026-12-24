@@ -1,4 +1,4 @@
-import { el, set, readTokens, mixRgb, css, diverging, fmt, inkOn, legible, narrate, readout, createCallout } from "../../kit/draw.mjs";
+import { el, set, readTokens, mixRgb, css, diverging, fmt, inkOn, legible, narrate, createCode, readout, createCallout } from "../../kit/draw.mjs";
 import { createPlayer } from "../../kit/player.mjs";
 import { run, softmax, dot, PHASES, ATT } from "./model.mjs";
 
@@ -111,8 +111,7 @@ function main() {
   const barsWait = el("text", { x: BW / 2, y: by(0.5), class: "bwait", text: "weights appear after softmax" }, bars);
   const barsTitle = document.getElementById("bars-title");
 
-  const rows = [...document.querySelectorAll("#code .row")];
-  const vals = rows.map((r) => r.querySelector(".v"));
+  const code = createCode();
   const say = document.getElementById("say");
   const out = document.getElementById("readout");
 
@@ -247,10 +246,7 @@ function main() {
       `a = [${st.weights.map((v) => v.toFixed(2)).join(" ")}]`,
       `o${SUB[i]} = ${vec(st.out)}`,
     ];
-    rows.forEach((row, k) => {
-      row.classList.toggle("on", live && k === line);
-      vals[k].textContent = !live || k <= Math.max(1, line) ? text[k] : "";
-    });
+    code.show(live ? line : -1, text.map((t, k) => (!live || k <= Math.max(1, line)) && t));
 
     if (live) {
       const tale = story(st, ph, s.step);
@@ -278,12 +274,12 @@ function main() {
     const facts = [{ node: out, text: `query ${i + 1}/`, what: "readout query" }];
     if (!s.detail || s.phase >= 1) {
       const sc = K.map((k) => dot(Q[i], k) / Math.sqrt(d));
-      facts.push({ node: vals[2], text: fmt(sc[0], 2), what: "first score in the code panel" });
+      facts.push({ node: code.vals[2], text: fmt(sc[0], 2), what: "first score in the code panel" });
       if (s.phase >= 2) {
         const a = softmax(sc);
-        facts.push({ node: vals[3], text: a[n - 1].toFixed(2), what: "last weight in the code panel" });
+        facts.push({ node: code.vals[3], text: a[n - 1].toFixed(2), what: "last weight in the code panel" });
         facts.push({ node: cA[i][0].t, text: a[0].toFixed(2).replace(narrow.matches ? /^0/ : /^$/, ""), what: "first weight in the grid" });
-        if (s.phase === 3) facts.push({ node: vals[4], text: fmt(a.reduce((t, w, j) => t + w * V[j][0], 0), 2), what: "o_i first component" });
+        if (s.phase === 3) facts.push({ node: code.vals[4], text: fmt(a.reduce((t, w, j) => t + w * V[j][0], 0), 2), what: "o_i first component" });
       }
     }
     return facts;

@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { page, inline, checked } from "../../kit/figure.mjs";
+import { page, inline, checked, codePanel } from "../../kit/figure.mjs";
 import { mulberry32 } from "../../kit/rng.mjs";
 import { run, INPUT } from "./model.mjs";
 
@@ -146,7 +146,7 @@ const body = `<div class="qs">
     <div class="qlabel">stack, top first</div>
     <ol id="stack"></ol>
   </div>
-  <div class="sw-panel code-panel"><span class="sw-plabel">quicksort(a) · Lomuto partition</span><div id="code">${CODE.map(([c, ind]) => `<div class="row"><code style="padding-left:${ind * 2}ch">${c}</code><span class="v"></span></div>`).join("")}</div></div>
+  ${codePanel("quicksort(a) · Lomuto partition", CODE)}
 </div>`;
 
 const css = `
@@ -192,18 +192,9 @@ svg { display: block; width: 100%; height: auto; }
 #stack li.top { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 #stack li.fresh { background: var(--hl); }
 #stack li.empty { color: var(--muted); border-style: dashed; }
-.code-panel #code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
-.row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
-.row.on { background: var(--hl); }
-.row.on .v { color: var(--ink); }
-.row code { font: inherit; white-space: pre; }
-.row .v { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sw-fast .bar, .sw-fast .ring { transition: none; }
 @media (max-width: 820px) {
   .qs { grid-template-columns: minmax(0, 1fr); grid-template-areas: "bars" "stack" "code"; }
-  .row { flex-direction: column; gap: 0; }
-  .row code { white-space: pre-wrap; }
-  .row .v { white-space: normal; }
   #bars .phase, #bars .val, #bars .idx, #bars .ptr, #bars .sw-callout-text { font-size: 20px; }
   #bars .ptag { display: none; }
 }

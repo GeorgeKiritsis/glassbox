@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { page, inline, checked } from "../../kit/figure.mjs";
+import { page, inline, checked, codePanel } from "../../kit/figure.mjs";
 import { train, forward, backward, bce, MLP } from "./model.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -78,7 +78,7 @@ const CODE = [
 const body = `<div class="bp">
   <div class="sw-panel net-panel"><svg id="net" viewBox="0 0 540 400" role="img" aria-label="A network with 2 inputs, 4 hidden units and 1 output"></svg><p class="sw-say" id="say" aria-live="polite"></p></div>
   <div class="sw-panel space-panel"><span class="sw-plabel">input space · ŷ</span><div class="space-box"><canvas id="heat"></canvas><svg id="space" viewBox="0 0 340 340" role="img" aria-label="The 48 training points and the network's decision boundary"></svg></div><p class="space-key">The shading is the network's answer ŷ at every point of the plane. The black line is where it switches class (ŷ = 0.5); each dashed line is where one hidden unit is zero. Training bends the black line around the XOR clusters.</p></div>
-  <div class="sw-panel code-panel"><span class="sw-plabel">one SGD step</span><div id="code">${CODE.map(([c, ind]) => `<div class="row"><code style="padding-left:${ind * 2}ch">${c}</code><span class="v"></span></div>`).join("")}</div></div>
+  ${codePanel("one SGD step", CODE)}
   <div class="sw-panel loss-panel"><span class="sw-plabel">mean loss over the 48 points</span><svg id="loss" viewBox="0 0 340 132" role="img" aria-label="Loss curve"></svg></div>
 </div>`;
 
@@ -113,12 +113,6 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 .pt { stroke: var(--card); stroke-width: 1.4; }
 .sample { fill: none; stroke: var(--accent); stroke-width: 2.4; transition: cx .35s, cy .35s; }
 .sw-fast .sample { transition: none; }
-.code-panel #code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
-.row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
-.row.on { background: var(--hl); }
-.row.on .v { color: var(--ink); }
-.row code { font: inherit; white-space: pre; }
-.row .v { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #loss { margin-top: 28px; padding: 0 6px 6px; }
 #loss .tick { font: 11.5px ui-monospace, Menlo, monospace; fill: var(--muted); }
 #loss .tick.end { text-anchor: end; } #loss .tick.mid { text-anchor: middle; }
@@ -127,8 +121,6 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 .dot { fill: var(--accent); }
 @media (max-width: 820px) {
   .bp { grid-template-columns: minmax(0, 1fr); grid-template-areas: "net" "space" "code" "loss"; }
-  .row { flex-direction: column; gap: 0; }
-  .row .v { white-space: normal; }
   #net .phase, #net .lbl, #net .pill, #net .val, #net .sw-callout-text { font-size: 17.5px; }
   #loss .tick { font-size: 12.5px; }
 }

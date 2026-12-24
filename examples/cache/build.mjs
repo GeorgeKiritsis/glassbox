@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { page, inline, checked } from "../../kit/figure.mjs";
+import { page, inline, checked, codePanel } from "../../kit/figure.mjs";
 import { run, program, split, CACHE, LAYOUTS, OFFSET_BITS, INDEX_BITS, TAG_BITS } from "./model.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -106,7 +106,7 @@ const body = `<div class="ca">
     <p class="sw-say" id="say" aria-live="polite"></p>
   </div>
   <div class="sw-panel list-panel"><span class="sw-plabel">c[i] = a[i] + b[i]</span><ol id="list"></ol></div>
-  <div class="sw-panel code-panel"><span class="sw-plabel">one access</span><div id="code">${CODE.map((c) => `<div class="row"><code>${c}</code><span class="v"></span></div>`).join("")}</div></div>
+  ${codePanel("one access", CODE)}
 </div>`;
 
 const css = `
@@ -145,12 +145,6 @@ const css = `
 #list .hm { border-radius: 4px; text-align: center; font-weight: 700; }
 #list li.hit .hm { background: color-mix(in srgb, var(--accent) 22%, var(--card)); }
 #list li.miss .hm { background: color-mix(in srgb, var(--pos) 24%, var(--card)); }
-.code-panel #code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
-.row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
-.row.on { background: var(--hl); }
-.row.on .v { color: var(--ink); }
-.row code { font: inherit; white-space: pre; }
-.row .v { color: var(--muted); font-size: 12px; white-space: nowrap; }
 @media (max-width: 820px) {
   .ca { grid-template-columns: minmax(0, 1fr); grid-template-areas: "addr" "cache" "list" "code"; }
   .layouts { position: static; margin: 0 12px 6px; }
@@ -158,9 +152,6 @@ const css = `
   .field { padding: 6px; } .field .bits { font-size: 15px; letter-spacing: .06em; }
   #cache { border-spacing: 4px; width: calc(100% - 12px); margin: 4px 6px 10px; }
   #cache td { padding: 5px 6px; }
-  .row { flex-direction: column; gap: 0; }
-  .row code { white-space: pre-wrap; }
-  .row .v { white-space: normal; }
 }
 `;
 

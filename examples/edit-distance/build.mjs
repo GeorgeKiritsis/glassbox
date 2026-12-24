@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { page, inline, checked } from "../../kit/figure.mjs";
+import { page, inline, checked, codePanel } from "../../kit/figure.mjs";
 import { mulberry32 } from "../../kit/rng.mjs";
 import { run, WORDS, OPS } from "./model.mjs";
 
@@ -165,7 +165,7 @@ const body = `<div class="ed">
     <div id="cands">${["up", "left", "diag"].map((d) => `<div class="cand" data-d="${d}"><span class="nm"></span><span class="ex"></span><span class="eq"></span></div>`).join("")}</div>
     <div id="cand-note"></div>
   </div>
-  <div class="sw-panel code-panel"><span class="sw-plabel">edit distance(a, b)</span><div id="code">${CODE.map(([c, ind]) => `<div class="row"><code style="padding-left:${ind * 2}ch">${c}</code><span class="v"></span></div>`).join("")}</div></div>
+  ${codePanel("edit distance(a, b)", CODE, { stacked: true })}
 </div>`;
 
 const css = `
@@ -211,13 +211,6 @@ svg { display: block; width: 100%; height: auto; }
 .cand.off { color: var(--muted); }
 .cand.win { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
 #cand-note { margin: 10px 2px 0; font: 600 12.5px ui-monospace, Menlo, monospace; }
-.code-panel #code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
-.row { display: flex; flex-direction: column; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
-.row.on { background: var(--hl); }
-.row.on .v { color: var(--ink); }
-.row code { font: inherit; white-space: pre-wrap; }
-.row .v { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; padding-left: 2ch; min-height: 0; }
-.row .v:empty { display: none; }
 @media (max-width: 820px) {
   .ed { grid-template-columns: minmax(0, 1fr); grid-template-areas: "grid" "cand" "code"; grid-template-rows: auto; }
   #grid .phase, #grid .sw-callout-text { font-size: 16px; }

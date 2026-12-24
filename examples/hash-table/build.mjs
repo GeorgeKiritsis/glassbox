@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { page, inline, checked } from "../../kit/figure.mjs";
+import { page, inline, checked, codePanel } from "../../kit/figure.mjs";
 import { mulberry32 } from "../../kit/rng.mjs";
 import { run, hash, OPS, SIZE } from "./model.mjs";
 
@@ -142,7 +142,7 @@ const CODE = [
 const body = `<div class="ht">
   <div class="sw-panel table-panel"><svg id="table" viewBox="0 0 660 320" role="img" aria-label="A hash table of ${SIZE} slots with linear probing"></svg><p class="sw-say" id="say" aria-live="polite"></p></div>
   <div class="sw-panel ops-panel"><span class="sw-plabel">operations</span><ol id="ops"></ol></div>
-  <div class="sw-panel code-panel"><span class="sw-plabel">one operation · linear probing</span><div id="code">${CODE.map((c) => `<div class="row"><code>${c}</code><span class="v"></span></div>`).join("")}</div></div>
+  ${codePanel("one operation · linear probing", CODE)}
 </div>`;
 
 const css = `
@@ -176,18 +176,9 @@ svg { display: block; width: 100%; height: auto; }
 #ops li.now { background: var(--hl); }
 #ops li.hit .r { background: color-mix(in srgb, var(--neg) 16%, var(--card)); }
 #ops li.miss .r { background: color-mix(in srgb, var(--ink) 9%, var(--card)); }
-.code-panel #code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
-.row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
-.row.on { background: var(--hl); }
-.row.on .v { color: var(--ink); }
-.row code { font: inherit; white-space: pre; }
-.row .v { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sw-fast .slot, .sw-fast .ring { transition: none; }
 @media (max-width: 820px) {
   .ht { grid-template-columns: minmax(0, 1fr); grid-template-areas: "table" "ops" "code"; }
-  .row { flex-direction: column; gap: 0; }
-  .row code { white-space: pre-wrap; }
-  .row .v { white-space: normal; }
   #table .phase, #table .calc, #table .idx, #table .home, #table .key.rip, #table .sw-callout-text { font-size: 20px; }
   #table .key { font-size: 20px; }
   #table .op { font-size: 24px; }
