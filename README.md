@@ -132,7 +132,7 @@ glassbox/
 
 ## Roadmap
 
-v0.1.0 shipped the skill, the kit, the checks and eleven examples. Next, roughly in order:
+v0.1.0 shipped the skill, the kit, the checks and eleven examples. v0.2.0 added isometric scenes, the comprehension check and three more. Next, roughly in order:
 
 **Drawing**
 - [x] An isometric mode for computer architecture, with the same truth checks underneath: the cache and the pipeline use it.
