@@ -12,6 +12,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: The skill installs
+        run: |
+          mkdir "$RUNNER_TEMP/install" && cd "$RUNNER_TEMP/install"
+          npx -y skills add "$GITHUB_WORKSPACE" -a claude-code -y
+          test -f .claude/skills/glassbox/SKILL.md
       - name: Check every model
         run: for b in examples/*/build.mjs; do echo "== $b"; node "$b" --check || exit 1; done
       - name: Built pages are up to date
