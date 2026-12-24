@@ -138,7 +138,7 @@ function index(hero) {
     <div class="install"><code>${esc(INSTALL)}</code><button data-copy="${esc(INSTALL)}">Copy</button></div>
     <div class="then">Then in Claude Code: <code>/glassbox show how Dijkstra's algorithm works</code></div>
   </div>
-  ${hero ? `<video src="hero.mp4" autoplay muted loop playsinline aria-label="The backpropagation figure playing"></video>` : `<img src="shots/backprop-mlp.jpg" alt="The backpropagation figure">`}
+  ${hero ? `<video src="hero.mp4" autoplay muted loop playsinline aria-label="The pipeline, cache and backpropagation figures playing"></video>` : `<img src="shots/backprop-mlp.jpg" alt="The backpropagation figure">`}
 </section>
 <section class="pillars">
   <div class="reveal"><b>Every number is real</b><span>Each figure is a pure function of a small, seeded model. Pause anywhere, step back, scrub to step 1,500: the picture, the pseudocode and the readout always agree.</span></div>
