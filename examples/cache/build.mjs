@@ -77,7 +77,7 @@ function check() {
 const CODE = [
   "tag, index, offset ← split(addr)",
   "set ← cache[index]",
-  "way ← the valid way in set whose tag = tag",
+  "way ← the way in set that holds this tag",
   "if none: way ← LRU(set); write back if dirty; load the line",
   "mark way as most recently used",
 ];
@@ -102,7 +102,7 @@ const body = `<div class="ca">
   </div>
   <div class="sw-panel cache-panel"><span class="sw-plabel">cache · ${CACHE.sets} sets × ${CACHE.ways} ways × ${CACHE.lineBytes} B</span>
     <div class="layouts" role="group" aria-label="Where c lives">${Object.entries(LAYOUTS).map(([k, l]) => `<button data-layout="${k}" data-scenario="${k}" aria-pressed="false">${l.label}</button>`).join("")}</div>
-    <svg id="scene" viewBox="0 0 1000 432" role="img" aria-label="The cache and the memory lines that map to each of its sets"></svg>
+    <svg id="scene" class="sw-iso" viewBox="0 0 1000 432" role="img" aria-label="The cache and the memory lines that map to each of its sets"></svg>
     <table id="cache"><thead><tr><th></th>${Array.from({ length: CACHE.ways }, (_, w) => `<th>way ${w}</th>`).join("")}</tr></thead><tbody></tbody></table>
     <p class="sw-say" id="say" aria-live="polite"></p>
   </div>
@@ -113,19 +113,9 @@ const body = `<div class="ca">
 const css = `
 .ca { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); grid-template-areas: "cache cache" "addr list" "code list"; grid-template-rows: auto auto 1fr; gap: 14px; }
 .addr-panel { grid-area: addr; padding: 34px 16px 16px; } .cache-panel { grid-area: cache; padding-top: 34px; } .list-panel { grid-area: list; padding-top: 34px; } .code-panel { grid-area: code; }
-#scene { display: block; width: 100%; height: auto; }
-#scene text { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
-#scene .stitle { font-size: 13px; font-weight: 700; fill: var(--ink); }
-#scene .ftext { font-size: 15px; fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
-#scene .ftext.strong { fill: var(--ink); font-weight: 700; }
-#scene .iso-text { font-size: 16px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
-.tray { fill: color-mix(in srgb, var(--ink) 5%, var(--card)); stroke: var(--line); }
+#scene .iso-text { font-size: 16px; }
 .slot { fill: var(--card); stroke: var(--faint); stroke-dasharray: 4 3; }
 .lane { fill: color-mix(in srgb, var(--accent) 16%, var(--card)); }
-.iso-face { stroke: var(--card); stroke-width: .8; stroke-linejoin: round; }
-.iso-box.on .iso-face { stroke: var(--accent); stroke-width: 2.4; }
-.trail { fill: none; stroke: var(--accent); stroke-width: 2.6; }
-.arrow { fill: var(--accent); }
 
 .access { font: 600 14px ui-monospace, "SF Mono", Menlo, monospace; margin-bottom: 12px; }
 .addr { display: flex; gap: 6px; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
@@ -154,8 +144,8 @@ const css = `
 #cache td.nomatch { background: color-mix(in srgb, var(--ink) 6%, var(--card)); }
 #cache td.fill { background: var(--hl); }
 #list { list-style: none; margin: 0; padding: 0 8px 10px; max-height: 336px; overflow-y: auto; position: relative; font: 12.5px/1.2 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
-#list li { display: grid; grid-template-columns: 4.5ch 4.5ch 1fr 4.5ch; gap: 8px; padding: 5px 8px; border-radius: 6px; }
-#list .op, #list .ad { color: var(--muted); }
+#list li { display: grid; grid-template-columns: 2ch 5ch 4.5ch 1fr 4.5ch; gap: 8px; padding: 5px 8px; border-radius: 6px; }
+#list .no, #list .op, #list .ad { color: var(--muted); }
 #list li.now { background: var(--hl); }
 #list .hm { border-radius: 4px; text-align: center; font-weight: 700; }
 #list li.hit .hm { background: color-mix(in srgb, var(--accent) 22%, var(--card)); }
@@ -185,7 +175,8 @@ const html = page({
     { color: "var(--neg)", label: "array a" },
     { color: "var(--pos)", label: "array b" },
     { color: "var(--c3)", label: "array c" },
-    { color: "var(--accent)", label: "the set, tag or word in use · a hit" },
+    { color: "var(--accent)", label: "in use now · a tag that matches" },
+    { color: "var(--faint)", label: "tag; D means dirty: written here, not yet in memory" },
   ],
   caption: `A ${CACHE.sets * CACHE.ways * CACHE.lineBytes}-byte cache: ${CACHE.sets} sets of ${CACHE.ways} ways, ${CACHE.lineBytes}-byte lines, LRU replacement, write-back with write-allocate, ${CACHE.addrBits}-bit addresses. The program adds two arrays of ${CACHE.n} four-byte ints into a third. <code>build.mjs --check</code> replays both layouts on an independent simulator (division instead of bit masks, timestamps instead of an LRU bit) and compares every hit, miss, eviction and write-back.`,
   about: {
@@ -206,7 +197,7 @@ const html = page({
       ["Read or write, or fill", "On a hit, read or write the word in place; a store marks the line dirty. On a miss, evict the LRU way, writing it back first if it is dirty, and load the whole line."],
       ["Update LRU", `Mark the way just used as most recent, so the other way in the set is the next to go. With ${CACHE.ways} ways one bit per set is enough.`],
     ],
-    read: ["The address panel shows the bits of the current access, split into tag, index and offset.", "The access list on the right marks each access hit or miss; switch where c lives at the top of the cache panel."],
+    read: ["Memory stands beside the cache with every line in the row of the only set it can go to; a miss brings a whole line across. On phones the cache is shown as a table.", "The address panel shows the bits of the current access, split into tag, index and offset.", "The access list on the right marks each access hit or miss; switch where c lives above the memory."],
     sections: [
       { title: "The two layouts", html: `<pre>for i in 0..${CACHE.n - 1}:
   load a[i], load b[i]

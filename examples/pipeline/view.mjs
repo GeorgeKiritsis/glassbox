@@ -197,9 +197,9 @@ function main() {
     if (ph === 0 && cy.stall) return { stage: 1, text: `x${cy.waits[0].reg} is not ready → wait` };
     if (ph === 1) {
       const f = cy.ops && cy.ops.find((o) => o.from !== "ID/EX");
-      return f ? { stage: 2, y: 7.6, dx: 3.4, text: `x${f.reg} = ${fmtv(f.value)} straight from ${f.from}` } : null;
+      return f ? { stage: 2, y: 9, dx: 4, text: `x${f.reg} = ${fmtv(f.value)} straight from ${f.from}` } : null;
     }
-    if (ph === 2 && cy.write) return { stage: 3, y: -1.6, dx: 5.6, text: `x${cy.write.reg} ← ${fmtv(cy.write.value)}, the long way round` };
+    if (ph === 2 && cy.write) return { stage: 4, y: -3.2, dx: 2.6, text: `write-back: x${cy.write.reg} ← ${fmtv(cy.write.value)}` };
     return ph === 2 && cy.stall ? { stage: 1, y: 4.6, dx: 5.9, text: "next cycle a bubble enters here" } : null;
   }
 
@@ -256,15 +256,16 @@ function main() {
           what: `${name(ex.i)} in EX takes ${uniq.map((o) => `x${o.reg} = ${fmtv(o.value)} from ${o.from}`).join(" and ")}${f.length > uniq.length ? " for both operands" : ""}, not the value ID read.`,
           why: one.from === "EX/MEM"
             ? `[[Forwarding]]: ${name(one.by)} computed it one cycle ago. It sits in the EX/MEM [[pipeline register]], wired straight back to the ALU.`
-            : `[[Forwarding]]: ${name(one.by)} ${PROGRAM[one.by].op === "lw" ? "loaded it" : "computed it"} and it is in MEM/WB, on its way to the [[register file]], which still says x${one.reg} = ${fmtv(cy.write.old)}.`,
+            : `[[Forwarding]]: ${name(one.by)} ${PROGRAM[one.by].op === "lw" ? "loaded it" : "computed it"} and it is in MEM/WB, on its way to the [[register file]], which says x${one.reg} = ${fmtv(cy.write.old)} until WB writes it, later in this cycle.`,
         };
       }
       return {
         what: `${name(ex.i)} in EX uses ${cy.ops.map((o) => `x${o.reg} = ${fmtv(o.value)}`).join(", ")}, the value${new Set(cy.ops.map((o) => o.reg)).size > 1 ? "s" : ""} ID read last cycle.`,
-        why: on ? "Nothing ahead of it was still producing these registers when ID read them, so no forwarding is needed." : "[[Forwarding]] is off, so operands always come from the register file. The stalls made sure it was up to date.",
+        why: on ? `Nothing ahead of it was still producing ${new Set(cy.ops.map((o) => o.reg)).size > 1 ? "these registers" : "this register"} when ID read ${new Set(cy.ops.map((o) => o.reg)).size > 1 ? "them" : "it"}, so no forwarding is needed.` : "[[Forwarding]] is off, so operands always come from the register file. The stalls made sure it was up to date.",
       };
     }
     const parts = [];
+    const old = cy.read && cy.read.map(({ reg: r }) => ({ r, i: Math.max(writer(cy, "EX", r), writer(cy, "MEM", r)) })).find((q) => q.i >= 0);
     const c = compute(cy);
     if (c) parts.push(`EX: ${c}.`);
     const m = memLine(cy);
@@ -278,7 +279,9 @@ function main() {
         ? `Done: ${n} instructions in ${result.cycles.length} cycles = 5 + ${n} − 1 + ${result.stalls} stall${result.stalls === 1 ? "" : "s"}, [[CPI]] ${(result.cycles.length / n).toFixed(2)}.`
         : cy.stall
           ? "When the clock ticks, the stalled instructions stay where they are, ID/EX captures a [[bubble]] for EX, and everything ahead moves on."
-          : "When the clock ticks, every [[pipeline register]] captures its stage's output, and each instruction moves one stage on.",
+          : old
+            ? `ID just read an old x${old.r}. That is fine: ${name(old.i)} has the new value by the end of this cycle, so it can be forwarded when it is needed.`
+            : `When the clock ticks, each [[pipeline register]] captures its stage's output and every instruction moves one stage on${cy.occ.WB && !cy.occ.WB.bubble ? "; the one in WB is finished" : ""}.`,
     };
   }
 

@@ -134,6 +134,20 @@ body {
 .sw-curve .cursor { stroke: var(--accent); stroke-width: 1.2; }
 .sw-curve .dot { fill: var(--accent); } .sw-curve .dot.pos { fill: var(--pos); } .sw-curve .dot.neg { fill: var(--neg); }
 @media (max-width: 820px) { .sw-curve .tick { font-size: 12.5px; } }
+.sw-iso { display: block; width: 100%; height: auto; }
+.sw-iso text { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+.sw-iso .stitle { font-size: 13px; font-weight: 700; fill: var(--ink); }
+.sw-iso .ftext { font-size: 15px; fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
+.sw-iso .ftext.value { fill: var(--ink); }
+.sw-iso .ftext.strong { fill: var(--ink); font-weight: 700; }
+.sw-iso .iso-text { font-size: 15px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+.sw-iso .tray { fill: color-mix(in srgb, var(--ink) 5%, var(--card)); stroke: var(--line); }
+.sw-iso .iso-face { stroke: var(--card); stroke-width: .8; stroke-linejoin: round; }
+.sw-iso .iso-box.on .iso-face { stroke: var(--accent); stroke-width: 2.3; }
+.sw-iso .iso-box.on.plain .iso-face { stroke: var(--ink); stroke-width: 1.6; }
+.sw-iso .trail { fill: none; stroke: var(--accent); stroke-width: 2.7; stroke-linejoin: round; }
+.sw-iso .trail.plain { stroke: var(--muted); stroke-width: 2; }
+.sw-iso .arrow { fill: var(--accent); } .sw-iso .arrow.plain { fill: var(--muted); }
 .sw-say { margin: 0; padding: 10px 14px 12px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; min-height: 5.2em; }
 .sw-what { color: var(--ink); }
 .sw-why { display: block; margin-top: 3px; color: var(--muted); }
@@ -183,16 +197,7 @@ body {
 svg { display: block; width: 100%; height: auto; }
 .phase-line { padding: 14px 16px 0; font: 600 14px ui-monospace, "SF Mono", Menlo, monospace; }
 #dp { display: none; }
-#scene text { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
-#scene .stitle { font-size: 13px; font-weight: 700; fill: var(--ink); }
-#scene .ftext { font-size: 14.2px; fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
-#scene .ftext.strong { fill: var(--ink); font-weight: 700; }
-#scene .ftext.value { fill: var(--ink); }
-#scene .iso-text { font-size: 15px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
-.tray { fill: color-mix(in srgb, var(--ink) 5%, var(--card)); stroke: var(--line); }
-.iso-face { stroke: var(--card); stroke-width: .8; stroke-linejoin: round; }
-.iso-box.on .iso-face { stroke: var(--accent); stroke-width: 2.2; }
-.trail { fill: none; stroke: var(--accent); stroke-width: 2.8; stroke-linejoin: round; }
+#scene .ftext { font-size: 14.2px; }
 #dp text { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 #dp .phase { font-size: 13px; font-weight: 600; fill: var(--ink); }
 #dp .sname { font-size: 14px; font-weight: 700; fill: var(--ink); }
@@ -270,7 +275,7 @@ svg { display: block; width: 100%; height: auto; }
   <div class="sw-panel dp-panel">
     <div class="modes" role="group" aria-label="Forwarding"><button data-mode="on" data-scenario="on" aria-pressed="false">forwarding on</button><button data-mode="off" data-scenario="off" aria-pressed="false">forwarding off</button></div>
     <div class="phase-line" id="phase"></div>
-    <svg id="scene" viewBox="0 0 1000 490" role="img" aria-label="Five pipeline stages in a row, with the register file and data memory behind them"></svg>
+    <svg id="scene" class="sw-iso" viewBox="0 0 1000 490" role="img" aria-label="Five pipeline stages in a row, with the register file and data memory behind them"></svg>
     <svg id="dp" viewBox="0 0 360 586" role="img" aria-label="A five-stage pipeline datapath"></svg>
     <p class="sw-say" id="say" aria-live="polite"></p>
   </div>
@@ -279,13 +284,13 @@ svg { display: block; width: 100%; height: auto; }
   <div class="sw-panel code-panel"><span class="sw-plabel">one clock cycle</span><div id="code" class="sw-code stacked"><div class="row"><code></code><span class="v"></span></div><div class="row"><code></code><span class="v"></span></div><div class="row"><code></code><span class="v"></span></div></div></div>
 </div>
     <div class="sw-foot"><span class="sw-hint"><span class="sw-hint-keys"><kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole cycle · switch forwarding above the datapath</span><span class="sw-hint-touch">tap play to start, the arrows to step, switch forwarding above the datapath</span></span><span class="sw-readout" id="readout"></span></div>
-    <div class="sw-legend"><span><i style="background:var(--accent)"></i>the stage and value in use · a forwarding path</span><span><i style="background:var(--neg)"></i>a value in a register, in memory or on a wire</span><span><i style="background:var(--pos)"></i>stalled: held in place for a cycle</span><span><i style="background:var(--faint)"></i>pipeline registers between stages</span></div>
+    <div class="sw-legend"><span><i style="background:var(--accent)"></i>in use now · a forwarding path</span><span><i style="background:var(--neg)"></i>a non-zero value, stored or on a wire</span><span><i style="background:var(--pos)"></i>stalled: held in place for a cycle</span><span><i style="background:var(--faint)"></i>pipeline registers · the normal paths to registers and memory</span></div>
   </div>
   <div class="sw-tab sw-doc" id="sw-tab-about" role="tabpanel" aria-labelledby="sw-tabbtn-about" hidden>
     <div class="sw-about"><p class="sw-lead">A classic five-stage in-order pipeline runs 7 RISC-V instructions, one clock cycle at a time. The program has one load-use hazard and four instructions that need a value forwarded; switch forwarding off to see the stalls it saves.</p>
     <h3>At a glance</h3><dl class="sw-facts"><div><dt>pipeline</dt><dd>5 stages, in order</dd></div><div><dt>program</dt><dd>7 RISC-V instructions</dd></div><div><dt>inputs</dt><dd>x10 = 0x100, x11 = 3, [0x100] = 5</dd></div><div><dt>forwarding on</dt><dd>12 cycles · 1 stall</dd></div><div><dt>forwarding off</dt><dd>19 cycles · 8 stalls</dd></div><div><dt>ideal</dt><dd>5 + 7 − 1 = 11 cycles</dd></div></dl>
     <h3>One step, phase by phase</h3><ol class="sw-phases"><li><b>Hazard unit</b><span>Looks at the instruction in ID. If a value it needs will not be ready in time, it holds IF and ID for a cycle and sends a bubble into EX.</span></li><li><b>Forwarding unit</b><span>Picks each ALU input for the instruction in EX: the newest value from EX/MEM, then MEM/WB, otherwise what ID read from the register file.</span></li><li><b>Every stage works, clock edge</b><span>WB writes a register, MEM reads or writes memory, EX computes, ID reads registers, IF fetches. Then each pipeline register captures its stage's output.</span></li></ol>
-    <h3>How to read the picture</h3><ul class="sw-key"><li><i style="background:var(--accent)"></i>the stage and value in use · a forwarding path</li><li><i style="background:var(--neg)"></i>a value in a register, in memory or on a wire</li><li><i style="background:var(--pos)"></i>stalled: held in place for a cycle</li><li><i style="background:var(--faint)"></i>pipeline registers between stages</li><li class="sw-read">Each box is a stage with the instruction it holds this cycle; grey bars between them are the pipeline registers.</li><li class="sw-read">The diagram below fills one column per cycle: a row is an instruction, an orange cell a cycle it spent held in place.</li></ul>
+    <h3>How to read the picture</h3><ul class="sw-key"><li><i style="background:var(--accent)"></i>in use now · a forwarding path</li><li><i style="background:var(--neg)"></i>a non-zero value, stored or on a wire</li><li><i style="background:var(--pos)"></i>stalled: held in place for a cycle</li><li><i style="background:var(--faint)"></i>pipeline registers · the normal paths to registers and memory</li><li class="sw-read">pc counts bytes from 0; each instruction is 4 bytes long.</li><li class="sw-read">Each box is a stage with the instruction it holds this cycle; grey bars between them are the pipeline registers.</li><li class="sw-read">The diagram below fills one column per cycle: a row is an instruction, an orange cell a cycle it spent held in place.</li></ul>
     <h3>The program</h3><pre> 1  lw x1, 0(x10)
  2  add x2, x1, x1
  3  sub x3, x2, x11
@@ -933,7 +938,7 @@ function createIso(svg, { azimuth = 22, elevation = 38, scale = 30, origin = [0,
     };
     b.paint = (rgb, { text: words = label.textContent, toward = rgb, on = false, show = true, alpha = 1 } = {}) => {
       const fill = words ? legible(rgb, toward) : rgb;
-      set(g, { visibility: show ? "visible" : "hidden", opacity: alpha, class: `iso-box ${cls}${on ? " on" : ""}` });
+      set(g, { visibility: show ? "visible" : "hidden", opacity: alpha, class: `iso-box ${cls}${on ? ` on ${on === true ? "" : on}` : ""}` });
       set(top, { fill: css(fill) });
       set(front, { fill: css(mixRgb(fill, dark, 0.14)) });
       set(side, { fill: css(mixRgb(fill, dark, 0.26)) });
@@ -986,6 +991,8 @@ function createPlayer({ root, steps, phases, speeds, render, tour }) {
     const step = Math.min(steps - 1, Number(hash.get("step")) || 0);
     pos = step * phases + Math.min(phases - 1, Number(hash.get("phase")) || 0);
   }
+
+  if (Number(hash.get("rate")) > 0) speeds = speeds.map((s, k) => (k === speed ? { ...s, rate: Number(hash.get("rate")) } : s));
 
   function state(now) {
     const k = Math.min(total - 1, Math.floor(pos));
@@ -1129,6 +1136,17 @@ function createPlayer({ root, steps, phases, speeds, render, tour }) {
   if (touched) root.classList.add("sw-touched");
   if (!touched && !reduce && tour) playing = true;
   if (hash.get("play") === "1") playing = true;
+  const scenario = hash.get("scenario") && root.querySelector(`[data-scenario="${CSS.escape(hash.get("scenario"))}"]`);
+  if (scenario) {
+    const [from, run] = [pos, playing];
+    setTimeout(() => {
+      scenario.click();
+      moveTo(from, false);
+      playing = run;
+      paint();
+      wake();
+    });
+  }
   addEventListener("resize", () => {
     paint();
     wake();
@@ -1204,6 +1222,8 @@ function createScene(svg, addrs, fmtv) {
   const fwdWires = [wire(), wire()];
   const writeWire = wire();
   const memWire = wire();
+  for (const w of [writeWire, memWire]) set(w, { class: "trail plain", "marker-end": "url(#pipe-head-plain)" });
+  el("path", { d: "M0,0 L10,5 L0,10 z", class: "arrow plain" }, el("marker", { id: "pipe-head-plain", viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 4.5, markerHeight: 4.5, orient: "auto" }, defs));
 
   const cells = Object.fromEntries(SHOWN.map((r, k) => [r, iso.box({ x: REGX + k * CELL, y: REGY, w: 1.64, d: 1.2, h: 0.3 })]));
   const store = Object.fromEntries(addrs.map((a, k) => [a, iso.box({ x: MEMX + k * 2.6, y: REGY, w: 2.4, d: 1.2, h: 0.3 })]));
@@ -1247,7 +1267,7 @@ function createScene(svg, addrs, fmtv) {
     for (const r of SHOWN) {
       const written = ph === 2 && cy.write && cy.write.reg === r;
       const v = written && !landed ? cy.write.old : ph === 2 ? cy.regsAfter[r] : cy.regsBefore[r];
-      cells[r].paint(v ? value : plain, { text: fmtv(v), toward: T.card, on: reading.includes(r) || Boolean(written && landed) });
+      cells[r].paint(v ? value : plain, { text: fmtv(v), toward: T.card, on: (reading.includes(r) && !cy.stall) || Boolean(written && landed) });
     }
     for (const a of addrs) {
       const hit = ph === 2 && cy.access && cy.access.addr === a;
@@ -1497,9 +1517,9 @@ function main() {
     if (ph === 0 && cy.stall) return { stage: 1, text: `x${cy.waits[0].reg} is not ready → wait` };
     if (ph === 1) {
       const f = cy.ops && cy.ops.find((o) => o.from !== "ID/EX");
-      return f ? { stage: 2, y: 7.6, dx: 3.4, text: `x${f.reg} = ${fmtv(f.value)} straight from ${f.from}` } : null;
+      return f ? { stage: 2, y: 9, dx: 4, text: `x${f.reg} = ${fmtv(f.value)} straight from ${f.from}` } : null;
     }
-    if (ph === 2 && cy.write) return { stage: 3, y: -1.6, dx: 5.6, text: `x${cy.write.reg} ← ${fmtv(cy.write.value)}, the long way round` };
+    if (ph === 2 && cy.write) return { stage: 4, y: -3.2, dx: 2.6, text: `write-back: x${cy.write.reg} ← ${fmtv(cy.write.value)}` };
     return ph === 2 && cy.stall ? { stage: 1, y: 4.6, dx: 5.9, text: "next cycle a bubble enters here" } : null;
   }
 
@@ -1556,15 +1576,16 @@ function main() {
           what: `${name(ex.i)} in EX takes ${uniq.map((o) => `x${o.reg} = ${fmtv(o.value)} from ${o.from}`).join(" and ")}${f.length > uniq.length ? " for both operands" : ""}, not the value ID read.`,
           why: one.from === "EX/MEM"
             ? `[[Forwarding]]: ${name(one.by)} computed it one cycle ago. It sits in the EX/MEM [[pipeline register]], wired straight back to the ALU.`
-            : `[[Forwarding]]: ${name(one.by)} ${PROGRAM[one.by].op === "lw" ? "loaded it" : "computed it"} and it is in MEM/WB, on its way to the [[register file]], which still says x${one.reg} = ${fmtv(cy.write.old)}.`,
+            : `[[Forwarding]]: ${name(one.by)} ${PROGRAM[one.by].op === "lw" ? "loaded it" : "computed it"} and it is in MEM/WB, on its way to the [[register file]], which says x${one.reg} = ${fmtv(cy.write.old)} until WB writes it, later in this cycle.`,
         };
       }
       return {
         what: `${name(ex.i)} in EX uses ${cy.ops.map((o) => `x${o.reg} = ${fmtv(o.value)}`).join(", ")}, the value${new Set(cy.ops.map((o) => o.reg)).size > 1 ? "s" : ""} ID read last cycle.`,
-        why: on ? "Nothing ahead of it was still producing these registers when ID read them, so no forwarding is needed." : "[[Forwarding]] is off, so operands always come from the register file. The stalls made sure it was up to date.",
+        why: on ? `Nothing ahead of it was still producing ${new Set(cy.ops.map((o) => o.reg)).size > 1 ? "these registers" : "this register"} when ID read ${new Set(cy.ops.map((o) => o.reg)).size > 1 ? "them" : "it"}, so no forwarding is needed.` : "[[Forwarding]] is off, so operands always come from the register file. The stalls made sure it was up to date.",
       };
     }
     const parts = [];
+    const old = cy.read && cy.read.map(({ reg: r }) => ({ r, i: Math.max(writer(cy, "EX", r), writer(cy, "MEM", r)) })).find((q) => q.i >= 0);
     const c = compute(cy);
     if (c) parts.push(`EX: ${c}.`);
     const m = memLine(cy);
@@ -1578,7 +1599,9 @@ function main() {
         ? `Done: ${n} instructions in ${result.cycles.length} cycles = 5 + ${n} − 1 + ${result.stalls} stall${result.stalls === 1 ? "" : "s"}, [[CPI]] ${(result.cycles.length / n).toFixed(2)}.`
         : cy.stall
           ? "When the clock ticks, the stalled instructions stay where they are, ID/EX captures a [[bubble]] for EX, and everything ahead moves on."
-          : "When the clock ticks, every [[pipeline register]] captures its stage's output, and each instruction moves one stage on.",
+          : old
+            ? `ID just read an old x${old.r}. That is fine: ${name(old.i)} has the new value by the end of this cycle, so it can be forwarded when it is needed.`
+            : `When the clock ticks, each [[pipeline register]] captures its stage's output and every instruction moves one stage on${cy.occ.WB && !cy.occ.WB.bubble ? "; the one in WB is finished" : ""}.`,
     };
   }
 

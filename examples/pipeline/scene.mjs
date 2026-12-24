@@ -39,6 +39,8 @@ export function createScene(svg, addrs, fmtv) {
   const fwdWires = [wire(), wire()];
   const writeWire = wire();
   const memWire = wire();
+  for (const w of [writeWire, memWire]) set(w, { class: "trail plain", "marker-end": "url(#pipe-head-plain)" });
+  el("path", { d: "M0,0 L10,5 L0,10 z", class: "arrow plain" }, el("marker", { id: "pipe-head-plain", viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 4.5, markerHeight: 4.5, orient: "auto" }, defs));
 
   const cells = Object.fromEntries(SHOWN.map((r, k) => [r, iso.box({ x: REGX + k * CELL, y: REGY, w: 1.64, d: 1.2, h: 0.3 })]));
   const store = Object.fromEntries(addrs.map((a, k) => [a, iso.box({ x: MEMX + k * 2.6, y: REGY, w: 2.4, d: 1.2, h: 0.3 })]));
@@ -82,7 +84,7 @@ export function createScene(svg, addrs, fmtv) {
     for (const r of SHOWN) {
       const written = ph === 2 && cy.write && cy.write.reg === r;
       const v = written && !landed ? cy.write.old : ph === 2 ? cy.regsAfter[r] : cy.regsBefore[r];
-      cells[r].paint(v ? value : plain, { text: fmtv(v), toward: T.card, on: reading.includes(r) || Boolean(written && landed) });
+      cells[r].paint(v ? value : plain, { text: fmtv(v), toward: T.card, on: (reading.includes(r) && !cy.stall) || Boolean(written && landed) });
     }
     for (const a of addrs) {
       const hit = ph === 2 && cy.access && cy.access.addr === a;

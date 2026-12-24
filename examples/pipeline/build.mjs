@@ -103,7 +103,7 @@ const body = `<div class="pp">
   <div class="sw-panel dp-panel">
     <div class="modes" role="group" aria-label="Forwarding">${Object.entries(MODES).map(([k, m]) => `<button data-mode="${k}" data-scenario="${k}" aria-pressed="false">${m.label}</button>`).join("")}</div>
     <div class="phase-line" id="phase"></div>
-    <svg id="scene" viewBox="0 0 1000 490" role="img" aria-label="Five pipeline stages in a row, with the register file and data memory behind them"></svg>
+    <svg id="scene" class="sw-iso" viewBox="0 0 1000 490" role="img" aria-label="Five pipeline stages in a row, with the register file and data memory behind them"></svg>
     <svg id="dp" viewBox="0 0 360 586" role="img" aria-label="A five-stage pipeline datapath"></svg>
     <p class="sw-say" id="say" aria-live="polite"></p>
   </div>
@@ -118,16 +118,7 @@ const css = `
 svg { display: block; width: 100%; height: auto; }
 .phase-line { padding: 14px 16px 0; font: 600 14px ui-monospace, "SF Mono", Menlo, monospace; }
 #dp { display: none; }
-#scene text { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
-#scene .stitle { font-size: 13px; font-weight: 700; fill: var(--ink); }
-#scene .ftext { font-size: 14.2px; fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
-#scene .ftext.strong { fill: var(--ink); font-weight: 700; }
-#scene .ftext.value { fill: var(--ink); }
-#scene .iso-text { font-size: 15px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
-.tray { fill: color-mix(in srgb, var(--ink) 5%, var(--card)); stroke: var(--line); }
-.iso-face { stroke: var(--card); stroke-width: .8; stroke-linejoin: round; }
-.iso-box.on .iso-face { stroke: var(--accent); stroke-width: 2.2; }
-.trail { fill: none; stroke: var(--accent); stroke-width: 2.8; stroke-linejoin: round; }
+#scene .ftext { font-size: 14.2px; }
 #dp text { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 #dp .phase { font-size: 13px; font-weight: 600; fill: var(--ink); }
 #dp .sname { font-size: 14px; font-weight: 700; fill: var(--ink); }
@@ -194,10 +185,10 @@ const html = page({
   hint: "<kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole cycle · switch forwarding above the datapath",
   hintTouch: "tap play to start, the arrows to step, switch forwarding above the datapath",
   legend: [
-    { color: "var(--accent)", label: "the stage and value in use · a forwarding path" },
-    { color: "var(--neg)", label: "a value in a register, in memory or on a wire" },
+    { color: "var(--accent)", label: "in use now · a forwarding path" },
+    { color: "var(--neg)", label: "a non-zero value, stored or on a wire" },
     { color: "var(--pos)", label: "stalled: held in place for a cycle" },
-    { color: "var(--faint)", label: "pipeline registers between stages" },
+    { color: "var(--faint)", label: "pipeline registers · the normal paths to registers and memory" },
   ],
   caption: `A classic five-stage in-order pipeline (IF fetch, ID decode and read registers, EX ALU, MEM data memory, WB write back) runs ${PROGRAM.length} RISC-V instructions: ${PROGRAM.map((p) => `<code>${text(p)}</code>`).join(", ")}, with x10 = 0x100, x11 = 3 and the word 5 at 0x100. There are no branches. The register file is written in the first half of a cycle and read in the second. With forwarding on, the forwarding unit feeds the ALU from the EX/MEM or MEM/WB pipeline register, and the hazard unit stalls only when an instruction uses a load's result right after the load. With forwarding off, ID stalls until every source has been written back. <code>build.mjs --check</code> runs both modes against an ISA-level interpreter (one instruction at a time, no pipeline) and compares every register, every memory word and every operand the ALU used; it predicts the cycle count from the dependences alone and compares it with the simulation; and it checks that no operand was forwarded before its producer had it or read from the register file before it was written.`,
   about: {
@@ -216,7 +207,7 @@ const html = page({
       ["Forwarding unit", "Picks each ALU input for the instruction in EX: the newest value from EX/MEM, then MEM/WB, otherwise what ID read from the register file."],
       ["Every stage works, clock edge", "WB writes a register, MEM reads or writes memory, EX computes, ID reads registers, IF fetches. Then each pipeline register captures its stage's output."],
     ],
-    read: ["Each box is a stage with the instruction it holds this cycle; grey bars between them are the pipeline registers.", "The diagram below fills one column per cycle: a row is an instruction, an orange cell a cycle it spent held in place."],
+    read: ["pc counts bytes from 0; each instruction is 4 bytes long.", "Each box is a stage with the instruction it holds this cycle; grey bars between them are the pipeline registers.", "The diagram below fills one column per cycle: a row is an instruction, an orange cell a cycle it spent held in place."],
     sections: [
       { title: "The program", html: `<pre>${PROGRAM.map((p, i) => `${String(i + 1).padStart(2)}  ${text(p)}`).join("\n")}</pre><p>The register file is written in the first half of a cycle and read in the second, so a value written in WB can be read in ID in the same cycle.</p>` },
       { title: "Why one stall even with forwarding", note: true, html: "<p>A load's value comes out of data memory at the end of MEM, but the next instruction needs it at the start of its EX, which is the same cycle. No wire can send a value back in time, so the hazard unit holds that instruction for one cycle and the value then reaches it from MEM/WB. A compiler avoids the stall by putting an independent instruction between the load and its use.</p>" },

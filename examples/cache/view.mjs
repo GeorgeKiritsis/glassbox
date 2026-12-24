@@ -57,7 +57,7 @@ function main() {
     list.textContent = "";
     items = result.accesses.map((a) => {
       const li = document.createElement("li");
-      li.innerHTML = `<span class="op"></span><span class="nm"></span><span class="ad"></span><span class="hm"></span>`;
+      li.innerHTML = `<span class="no">${a.k + 1}</span><span class="op"></span><span class="nm"></span><span class="ad"></span><span class="hm"></span>`;
       li.querySelector(".op").textContent = a.op === "load" ? "load" : "store";
       li.querySelector(".nm").textContent = a.name;
       li.querySelector(".ad").textContent = hex(a.addr);
@@ -74,6 +74,7 @@ function main() {
 
   function story(a, ph) {
     const t = hex(a.tag, 2);
+    const culprit = result.accesses.findLast((x) => x.k < a.k && x.evicted && x.evicted.line === a.line);
     if (ph === 0) {
       return {
         what: `${a.op === "load" ? "Load" : "Store"} ${a.name} at ${hex(a.addr)}. Its ${TAG_BITS} high bits are the [[tag]] ${t}, the next ${INDEX_BITS} the [[index]] ${a.index}, the low ${OFFSET_BITS} the [[offset]] ${a.offset}.`,
@@ -99,7 +100,7 @@ function main() {
         what: `No valid way in set ${a.index} has tag ${t}: a miss.`,
         why: a.kind === "compulsory"
           ? `A [[compulsory miss]]: no access has touched this line before.`
-          : `A [[conflict miss]]: access ${a.firstLoad + 1} loaded this line, but it was evicted since. More than ${CACHE.ways} lines keep landing in set ${a.index}.`,
+          : `A [[conflict miss]]: the line was here until access ${culprit.k + 1} (${culprit.name}) pushed it out. ${CACHE.ways + 1} lines are competing for the ${CACHE.ways} ways of set ${a.index}.`,
       };
     }
     if (ph === 3) {
@@ -110,13 +111,14 @@ function main() {
         };
       }
       const ev = a.evicted;
+      const again = ev && result.accesses.find((x) => x.k > a.k && x.line === ev.line);
       const range = `${hex(a.line)}–${hex(a.line + CACHE.lineBytes - 1)}`;
       return {
         what: ev
-          ? `Set ${a.index} is full. Evict way ${a.way}, the [[LRU]] line (tag ${hex(ev.tag, 2)}, ${owner(ev.line)})${ev.dirty ? ", which is dirty, so it is written back first" : ""}. Then load ${range} into it.`
+          ? `Set ${a.index} is full. Evict way ${a.way}, the [[LRU]] line (tag ${hex(ev.tag, 2)}, ${owner(ev.line)})${ev.dirty ? ", which is [[dirty]], so it is written back first" : ", never written, so nothing to write back"}. Then load ${range} into it.`
           : `Way ${a.way} is empty: load the line ${range} (${owner(a.line)}) into it${a.op === "store" ? ", then write the word and mark it dirty" : ""}.`,
         why: ev
-          ? "LRU bets that the line used longest ago is the one least needed soon. With three arrays sharing two ways, that bet always loses."
+          ? `LRU bets that the line used longest ago will not be needed soon. ${again ? `Here it loses: access ${again.k + 1} (${again.name}) needs that line again.` : "Here it wins: the loop never uses that line again."}`
           : `The whole ${CACHE.lineBytes}-byte line comes in, so the next ${CACHE.lineBytes / CACHE.wordBytes - 1} words of the array will hit.`,
       };
     }
@@ -176,7 +178,7 @@ function main() {
       `${hex(a.addr)} → tag ${t}, index ${a.index}, offset ${a.offset}`,
       `set ${a.index}`,
       a.hit ? `way ${a.way} matches` : "no match",
-      a.hit ? `hit: way ${a.way}` : a.evicted ? `evict ${hex(a.evicted.tag, 2)}${a.evicted.dirty ? " (write back)" : ""}, load ${t}` : `load ${t} into way ${a.way}`,
+      a.hit ? `hit: way ${a.way}` : a.evicted ? `tag ${hex(a.evicted.tag, 2)} out${a.evicted.dirty ? " (write back)" : ""}, tag ${t} in` : `tag ${t} into way ${a.way}`,
       `LRU = way ${1 - a.way}`,
     ];
     code.show(ph, text.map((t, n) => n <= ph && t));
