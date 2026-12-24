@@ -175,9 +175,15 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 #emb td.dk { color: #1d1c19; } #emb td.lt { color: #faf9f5; }
 #emb tr.on th { box-shadow: inset 0 0 0 2px var(--accent); }
 #emb tr.on td { box-shadow: inset 0 0 0 2px var(--accent); }
+#wts { width: 100%; margin-top: 10px; border-collapse: collapse; table-layout: fixed; font: 11px/1.2 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; color: var(--muted); }
+#wts th { padding: 0 0 4px; font-weight: 700; color: var(--ink); text-align: center; }
+#wts td { padding: 3px 0; text-align: center; }
+#wts .gap { width: 8px; }
+.emb-key { margin: 8px 2px 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
 #bars { margin-top: 30px; padding: 0 6px; }
 #bars text { font-family: ui-monospace, "SF Mono", Menlo, monospace; text-anchor: middle; }
 #bars .bval { font-size: 12px; fill: var(--ink); font-weight: 600; }
+#bars .rval { font-size: 12px; fill: var(--muted); }
 #bars .bwait { font-size: 12.5px; fill: var(--muted); }
 #bars .bword { font-size: 12.5px; fill: var(--ink); font-weight: 700; }
 .base { stroke: var(--ink); stroke-opacity: .4; }
@@ -222,9 +228,11 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 </div>
     <div class="sw-intro" role="note"><b>One attention head reading "we saw a red fox".</b>Each word's query is scored against every key, softmax turns the scores into weights, and the weights mix the values. Watch the grid fill one row per word.</div>
     <div class="at">
-  <div class="sw-panel main-panel"><svg id="attn" viewBox="0 0 630 486" role="img" aria-label="Queries, keys, values, the attention weights and the outputs for the sentence we saw a red fox"></svg><p class="sw-say" id="say" aria-live="polite"></p></div>
-  <div class="sw-panel emb-panel"><span class="sw-plabel">embeddings x · d_model = 4</span><table id="emb"><tbody></tbody></table></div>
-  <div class="sw-panel bars-panel"><span class="sw-plabel" id="bars-title"></span><svg id="bars" viewBox="0 0 340 170" role="img" aria-label="Attention weights of the current query"></svg><p class="bars-key">Filled: softmax(q·k / √3). Outline: what softmax(q·k) would give without the √3, more peaked.</p></div>
+  <div class="sw-panel main-panel"><svg id="attn" viewBox="0 0 630 500" role="img" aria-label="Queries, keys, values, the attention weights and the outputs for the sentence we saw a red fox"></svg><p class="sw-say" id="say" aria-live="polite"></p></div>
+  <div class="sw-panel emb-panel"><span class="sw-plabel">embeddings x · d_model = 4</span><table id="emb"><tbody></tbody></table>
+    <table id="wts"><thead><tr><th colspan="3">W_Q</th><th class="gap"></th><th colspan="3">W_K</th><th class="gap"></th><th colspan="3">W_V</th></tr></thead><tbody></tbody></table>
+    <p class="emb-key">q = x·W_Q, k = x·W_K, v = x·W_V. A trained model learns these three matrices; here they are fixed random numbers.</p></div>
+  <div class="sw-panel bars-panel"><span class="sw-plabel" id="bars-title"></span><svg id="bars" viewBox="0 0 340 170" role="img" aria-label="Attention weights of the current query"></svg><p class="bars-key">Filled: the weights. Dashed: what they would be without dividing by √3, more peaked.</p></div>
   <div class="sw-panel code-panel"><span class="sw-plabel">self-attention, one head</span><div id="code"><div class="row"><code style="padding-left:0ch">Q, K, V ← XW_Q, XW_K, XW_V</code><span class="v"></span></div><div class="row"><code style="padding-left:0ch">for each query i:</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">s_j ← q_i·k_j / √d_k   for every key j</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">a ← softmax(s)</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">o_i ← Σ_j a_j v_j</code><span class="v"></span></div></div></div>
 </div>
     <div class="sw-foot"><span class="sw-hint"><span class="sw-hint-keys"><kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole query · drag to scrub</span><span class="sw-hint-touch">tap play to start, the arrows to step, drag to scrub</span></span><span class="sw-readout" id="readout"></span></div>
@@ -232,11 +240,11 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
   </div>
   <div class="sw-tab sw-doc" id="sw-tab-about" role="tabpanel" aria-labelledby="sw-tabbtn-about" hidden>
     <div class="sw-about"><p class="sw-lead">One head of scaled dot-product self-attention reads the 5 words "we saw a red fox". Each word's query is scored against every word's key, softmax turns the scores into weights that sum to 1, and the weights mix the values into that word's output.</p>
-    <h3>At a glance</h3><dl class="sw-facts"><div><dt>tokens</dt><dd>5 · "we saw a red fox"</dd></div><div><dt>embedding</dt><dd>d_model = 4 numbers per word</dd></div><div><dt>query, key, value</dt><dd>d_k = 3 · three 4×3 matrices</dd></div><div><dt>weights</dt><dd>random, seed 9 · not trained</dd></div><div><dt>attention grid</dt><dd>5×5 weights · each row sums to 1</dd></div><div><dt>largest weight</dt><dd>0.59, or 0.81 without ÷√3</dd></div></dl>
-    <h3>One step, phase by phase</h3><ol class="sw-phases"><li><b>Take the next query</b><span>Pick the next word's query q, its row of Q. On the first step, every word's x is projected to its q, k and v.</span></li><li><b>Scores q·k / √d_k for every key</b><span>Take the dot product of the query with each of the 5 keys and divide by √3. A large score means the two vectors point the same way.</span></li><li><b>Softmax into weights</b><span>Exponentiate the scores and divide by their sum: positive weights that add up to 1, in the same order as the scores.</span></li><li><b>Weighted sum of values</b><span>Multiply each word's value by its weight and add them up. The result is this word's output o, one more row of the output.</span></li></ol>
-    <h3>How to read the picture</h3><ul class="sw-key"><li><i style="background:var(--pos)"></i>positive value · attention weight</li><li><i style="background:var(--neg)"></i>negative value</li><li><i style="background:var(--accent)"></i>what is used or computed now</li><li class="sw-read">Q runs down the left, one row per word; K and V lie on their side above, one column per word, so each column of the grid lines up with its key and value.</li><li class="sw-read">The bar chart shows the current row of weights: filled with the √d_k, outlined without it.</li></ul>
-    <h3>The input</h3><p>Each word has a 4-number embedding x, and W_Q, W_K and W_V are 4×3 matrices, all Gaussian random numbers (seed 9, weights scaled by 0.8). There is no mask, so every word attends to every word, itself included.</p><p>The word each query weights most: we → a, saw → saw, a → fox, red → fox, fox → saw. With random weights these pairs carry no linguistic meaning; the figure shows the mechanism, not a learned pattern.</p>
-    <h3>Why divide by √d_k</h3><div class="sw-note"><p>A dot product of d_k terms grows with d_k: for vectors with independent unit-variance entries its standard deviation is √d_k. Large scores push softmax towards giving one key almost all the weight, where its gradients nearly vanish and training stalls. Dividing by √d_k keeps the scores near 1 whatever the dimension. Even at d_k = 3 it matters: the largest weight here is 0.59, and would be 0.81 without it.</p></div>
+    <h3>At a glance</h3><dl class="sw-facts"><div><dt>tokens</dt><dd>5 · "we saw a red fox"</dd></div><div><dt>embedding</dt><dd>d_model = 4 numbers per word</dd></div><div><dt>query, key, value</dt><dd>d_k = 3 · three 4×3 matrices</dd></div><div><dt>weights</dt><dd>random, seed 184787 · not trained</dd></div><div><dt>attention grid</dt><dd>5×5 weights · each row sums to 1</dd></div><div><dt>largest weight</dt><dd>0.45, or 0.66 without ÷√3</dd></div></dl>
+    <h3>One step, phase by phase</h3><ol class="sw-phases"><li><b>Take the next query</b><span>Pick the next word's query q, its row of Q. On the first step, every word's x is projected to its q, k and v.</span></li><li><b>Score the query against every key</b><span>Take the dot product of the query with each of the 5 keys and divide by √3. A large score means the two vectors point the same way.</span></li><li><b>Softmax into weights</b><span>Exponentiate the scores and divide by their sum: positive weights that add up to 1, in the same order as the scores.</span></li><li><b>Weighted sum of values</b><span>Multiply each word's value by its weight and add them up. The result is this word's output o, one more row of the output.</span></li></ol>
+    <h3>How to read the picture</h3><ul class="sw-key"><li><i style="background:var(--pos)"></i>positive value · attention weight</li><li><i style="background:var(--neg)"></i>negative value</li><li><i style="background:var(--accent)"></i>what is used or computed now</li><li class="sw-read">Q runs down the left, one row per word. K, the scores, the weights and V share columns: each column belongs to one word.</li><li class="sw-read">The bar chart shows the current row of weights; the dashed outlines are what it would be without dividing by √d_k.</li></ul>
+    <h3>The input</h3><p>Each word has a 4-number embedding x, and W_Q, W_K and W_V are 4×3 matrices, all Gaussian random numbers rounded to one decimal (weights scaled by 0.8). The seed, 184787, was picked so that every calculation written on the figure comes out the same when you redo it from the rounded numbers next to it. There is no mask, so every word attends to every word, itself included.</p><p>The word each query weights most: we → fox, saw → fox, a → fox, red → we, fox → a. With random weights these pairs carry no linguistic meaning; the figure shows the mechanism, not a learned pattern.</p>
+    <h3>Why divide by √d_k</h3><div class="sw-note"><p>A dot product of d_k terms grows with d_k: for vectors with independent unit-variance entries its standard deviation is √d_k. Large scores push softmax towards giving one key almost all the weight, where its gradients nearly vanish and training stalls. Dividing by √d_k cancels that growth whatever the dimension. Even at d_k = 3 it matters: the largest weight here is 0.45, and would be 0.66 without it.</p></div>
     <h3>What the output is</h3><p>Each output row is a weighted average of the same 5 values, so it lies between them. This is how context moves between words: a word's output carries information from the words its query matched, and the next layer works on these mixed vectors instead of the original embeddings.</p>
     <h3>What is left out</h3><ul class="sw-list"><li>Training: W_Q, W_K and W_V are random, not learned.</li><li>Multiple heads, the output projection, residual connections and layer norm.</li><li>Positional information and masking; real models use d_k of 64 or more and far longer sequences.</li></ul>
     <h3>What the check proves</h3><div class="sw-note"><p><code>build.mjs --check</code> recomputes the whole head as matrices, softmax(QKᵀ/√3)·V with its own matrix product and transpose, and compares every weight and every output with the per-query loop the figure runs, to within 1e-12. It checks that every row of weights is positive and sums to 1, and that adding a constant to a row of scores (from −7 to 40) changes no weight.</p></div>
@@ -244,7 +252,7 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
   </div>
   <div class="sw-tab sw-doc" id="sw-tab-checks" role="tabpanel" aria-labelledby="sw-tabbtn-checks" hidden>
     <p>Before this page was built, <code>build.mjs --check</code> tested the model that drives it. The build refuses to write the page if any of these fail.</p>
-    <ul class="sw-checks"><li>softmax rows: all 5 rows sum to 1 within 2.2e-16, every weight positive</li><li>matrix form: softmax(QKᵀ/√3)·V computed as whole matrices gives the same weights (within 1.1e-16) and outputs (within 2.2e-16)</li><li>shift invariance: adding any of −7, −1.5, 0.25, 3, 40 to a row of scores changes no weight by more than 1.4e-15</li><li>scaling: without ÷√3 the largest weight would be 0.81 instead of 0.59</li><li>determinism: two runs identical</li></ul>
+    <ul class="sw-checks"><li>softmax rows: all 5 rows sum to 1 within 2.2e-16, every weight positive</li><li>matrix form: softmax(QKᵀ/√3)·V computed as whole matrices gives the same weights (within 5.6e-17) and outputs (within 2.2e-16)</li><li>shift invariance: adding any of −7, −1.5, 0.25, 3, 40 to a row of scores changes no weight by more than 1.3e-15</li><li>by hand: every worked score and weight comes out the same from the rounded numbers printed beside it (10 calculations)</li><li>scaling: without ÷√3 the largest weight would be 0.66 instead of 0.45</li><li>determinism: two runs identical</li></ul>
     <p class="sw-muted">Reproduce with <code>node build.mjs --check</code> next to this page's source.</p>
   </div>
 </figure>
@@ -305,13 +313,13 @@ function shuffled(n, rand) {
 }
 
 
-const ATT = { tokens: ["we", "saw", "a", "red", "fox"], dModel: 4, dK: 3, seed: 9, scale: 0.8 };
+const ATT = { tokens: ["we", "saw", "a", "red", "fox"], dModel: 4, dK: 3, seed: 184787, scale: 0.8 };
 
 const PHASES = ["query", "scores", "softmax", "output"];
 
 function makeInputs(cfg = ATT) {
   const rand = mulberry32(cfg.seed);
-  const g = (r, c, s) => Array.from({ length: r }, () => Array.from({ length: c }, () => s * gaussian(rand)));
+  const g = (r, c, s) => Array.from({ length: r }, () => Array.from({ length: c }, () => Math.round(10 * s * gaussian(rand)) / 10));
   const X = g(cfg.tokens.length, cfg.dModel, 1);
   const WQ = g(cfg.dModel, cfg.dK, cfg.scale);
   const WK = g(cfg.dModel, cfg.dK, cfg.scale);
@@ -884,7 +892,7 @@ function createPlayer({ root, steps, phases, speeds, render, tour }) {
 
 
 
-const TITLES = ["take the next query", "scores q·k / √d_k for every key", "softmax into weights", "weighted sum of values"];
+const TITLES = ["take the next query", "score the query against every key", "softmax into weights", "weighted sum of values"];
 
 const SUB = ["₁", "₂", "₃", "₄", "₅", "₆"];
 
@@ -900,7 +908,7 @@ const GLOSSARY = {
 };
 
 function main() {
-  const { cfg, X, Q, K, V, steps } = run();
+  const { cfg, X, WQ, WK, WV, Q, K, V, steps } = run();
   const n = cfg.tokens.length;
   const d = cfg.dK;
   const P = PHASES.length;
@@ -917,8 +925,9 @@ function main() {
   const xA = 220;
   const xO = 474;
   const yK = 66;
-  const yV = 164;
-  const yA = 268;
+  const yS = 172;
+  const yA = 232;
+  const yV = 398;
   const phaseText = el("text", { x: 14, y: 24, class: "phase" }, svg);
   const gCells = el("g", {}, svg);
   const gFocus = el("g", {}, svg);
@@ -933,6 +942,7 @@ function main() {
   const cQ = block(xQ, yA, n, d);
   const cK = block(xA, yK, d, n);
   const cV = block(xA, yV, d, n);
+  const [cS] = block(xA, yS, 1, n);
   const cA = block(xA, yA, n, n);
   const cO = block(xO, yA, n, d);
 
@@ -943,12 +953,16 @@ function main() {
   el("text", { x: xA - 10, y: yK + (d * ch) / 2 + 5, class: "mname end", text: "Kᵀ" }, svg);
   el("text", { x: xA - 10, y: yV + (d * ch) / 2 + 5, class: "mname end", text: "Vᵀ" }, svg);
   el("text", { x: xQ + (d * cw) / 2, y: yA + n * ch + 22, class: "mname", text: "Q" }, svg);
-  el("text", { x: xA + (n * cw) / 2, y: yA + n * ch + 22, class: "mname", text: `softmax(QKᵀ / √${d})` }, svg);
-  el("text", { x: xO + (d * cw) / 2, y: yA + n * ch + 22, class: "mname", text: "O = AV" }, svg);
+  const sName = el("text", { x: xA - 10, y: yS + ch / 2 + 4.5, class: "mname end" }, svg);
+  el("text", { x: xA + (n * cw) / 2, y: yA - 9, class: "mname", text: "↓ softmax, one row per query" }, svg);
+  el("text", { x: xO + (d * cw) / 2, y: yA + n * ch + 22, class: "mname", text: "output" }, svg);
 
   const frame = (x, y, w, h) => el("rect", { x, y, width: w, height: h, rx: 6, class: "focus" }, gFocus);
   const fQ = frame(xQ - 1, 0, d * cw + 2, ch + 2);
   const fK = frame(xA - 1, yK - 1, n * cw + 2, d * ch + 2);
+  const fKj = frame(0, yK - 1, cw + 2, d * ch + 2);
+  const fSj = frame(0, yS - 1, cw + 2, ch + 2);
+  const fS = frame(xA - 1, yS - 1, n * cw + 2, ch + 2);
   const fV = frame(xA - 1, yV - 1, n * cw + 2, d * ch + 2);
   const fA = frame(xA - 1, 0, n * cw + 2, ch + 2);
   const fO = frame(xO - 1, 0, d * cw + 2, ch + 2);
@@ -962,6 +976,9 @@ function main() {
     xBody.appendChild(tr);
     return { tr, tds: [...tr.querySelectorAll("td")] };
   });
+
+  const wBody = document.querySelector("#wts tbody");
+  wBody.innerHTML = Array.from({ length: cfg.dModel }, (_, r) => `<tr>${[WQ, WK, WV].map((M) => M[r].map((v) => `<td>${fmt(v, 1)}</td>`).join("")).join('<td class="gap"></td>')}</tr>`).join("");
 
   const bars = document.getElementById("bars");
   const BW = 340;
@@ -977,8 +994,9 @@ function main() {
     const raw = el("rect", { x: x - 3, width: bw + 6, class: "rawbar" }, gBars);
     const bar = el("rect", { x, width: bw, class: "bar" }, gBars);
     const val = el("text", { x: x + bw / 2, class: "bval" }, gBars);
+    const rval = el("text", { x: x + bw / 2, class: "rval" }, gBars);
     el("text", { x: x + bw / 2, y: BH - 10, class: "bword", text: w }, gBars);
-    return { raw, bar, val };
+    return { raw, bar, val, rval };
   });
   const barsWait = el("text", { x: BW / 2, y: by(0.5), class: "bwait", text: "weights appear after softmax" }, bars);
   const barsTitle = document.getElementById("bars-title");
@@ -1016,36 +1034,35 @@ function main() {
     if (ph === 0) {
       if (step === 0) {
         return {
-          what: `Each word's [[embedding]] x (4 numbers) is multiplied by three fixed matrices, giving a [[query]] q, a [[key]] k and a [[value]] v of ${d} numbers each.`,
-          why: "Q is one row per word; K and V are drawn on their side, one column per word, so each column of the grid below lines up with its key and value.",
-          call: [cQ[i][0].mid, `q${SUB[i]} = x${SUB[i]}·W_Q`],
+          what: `Each word's [[embedding]] x (4 numbers) times three matrices gives its [[query]] (what it looks for), [[key]] (what it can be matched on) and [[value]] (what it passes on).`,
+          why: "Q has one row per word. K and V lie on their side, one column per word, so every column below belongs to one word.",
+          call: [cQ[i][0].mid, `${X[i].map((x, r) => `${fmt(x, 1).replace("+", "")}×${fmt(WQ[r][0], 1).replace("+", "")}`).join(" + ")} = ${r2(Q[i][0])}`, `q${SUB[i]} = x${SUB[i]}·W_Q`],
         };
       }
       return {
         what: `Next query: ${q(i)}, q${SUB[i]} = ${vec(st.q)}, row ${i + 1} of Q.`,
-        why: "Every query is compared with the same keys and mixes the same values; only its own row of weights is new.",
-        call: [cQ[i][0].mid, `q${SUB[i]} = x${SUB[i]}·W_Q`],
+        why: "The keys and values stay the same for every query. What changes is how well they match it.",
       };
     }
     if (ph === 1) {
       return {
-        what: `The [[dot product]] of q${SUB[i]} with every key, divided by √${d}. Key ${q(bestS)} matches best: ${st.dots[bestS].toFixed(2)} / √${d} = ${st.scores[bestS].toFixed(2)}.`,
-        why: `A dot product of ${d} terms grows with the dimension. Dividing by √d_k keeps scores around 1, so softmax does not [[saturate]].`,
-        call: [cA[i][bestS].mid, `q${SUB[i]}·k${SUB[bestS]} / √${d} = ${st.scores[bestS].toFixed(2)}`, `${st.scores[bestS].toFixed(2)}`],
+        what: `Take the [[dot product]] of q${SUB[i]} with every key and divide by √${d}. A larger score is a better match; ${q(bestS)} is best with ${st.dots[bestS].toFixed(2)} / √${d} = ${st.scores[bestS].toFixed(2)}.`,
+        why: `Longer vectors give larger dot products. Dividing by √d_k (here d_k = ${d}) cancels that growth, so softmax does not [[saturate]].`,
+        call: [cS[narrow.matches ? n - 1 : bestS].mid, `q${SUB[i]}·k${SUB[bestS]} / √${d} = ${st.dots[bestS].toFixed(2)} / √${d} = ${st.scores[bestS].toFixed(2)}`, `${st.dots[bestS].toFixed(2)}${narrow.matches ? `/√${d}=` : ` / √${d} = `}${st.scores[bestS].toFixed(2)}`],
       };
     }
     if (ph === 2) {
       const z = st.scores.reduce((s, v) => s + Math.exp(v), 0);
       return {
-        what: `[[Softmax]] turns the scores into weights: ${q(best)} gets ${st.weights[best].toFixed(2)}, and the five add up to 1. Without the √${d}, it would get ${st.raw[best].toFixed(2)}.`,
-        why: "Positive weights that sum to 1 make the next step a [[weighted average]], whatever the scores were and however many words there are.",
+        what: `[[Softmax]] raises e to each score and divides by the sum of all five (${z.toFixed(2)}). The word ${q(best)} gets ${st.weights[best].toFixed(2)} of the attention.`,
+        why: "e to any power is positive, so even a negative score gets some weight. The five weights add up to 1, which makes the next step a [[weighted average]].",
         call: [cA[i][best].mid, `e^${st.scores[best].toFixed(2)} / ${z.toFixed(2)} = ${st.weights[best].toFixed(2)}`, `a = ${st.weights[best].toFixed(2)}`],
       };
     }
     const [a, b] = top(st.weights);
     return {
-      what: `The output for ${q(i)} is the values mixed by these weights: o${SUB[i]} = ${vec(st.out)}, mostly v of ${q(a[1])} (${a[0].toFixed(2)}) and ${q(b[1])} (${b[0].toFixed(2)}).`,
-      why: "This is how context moves between words: each word's output carries information from the words its query matched.",
+      what: `The output for ${q(i)} is the values mixed by these weights: o${SUB[i]} = ${vec(st.out)}, with the most weight on ${q(a[1])} (${a[0].toFixed(2)}) and ${q(b[1])} (${b[0].toFixed(2)}).`,
+      why: a[1] === i ? "Each output is a blend of all five values, led by the words the query matched best." : `This is how context moves between words: the output for ${q(i)} now carries mostly what ${q(a[1])} passed on.`,
       call: [cO[i][0].mid, `${a[0].toFixed(2)}·v${SUB[a[1]]} + ${b[0].toFixed(2)}·v${SUB[b[1]]} + …`, `o${SUB[i]} = Σ a·v`],
     };
   }
@@ -1069,17 +1086,24 @@ function main() {
       for (let j = 0; j < n; j++) {
         const c = cA[a][j];
         if (a < i || (a === i && ph >= 2)) paint(c, wnum(steps[a].weights[j]), weightFill(steps[a].weights[j]));
-        else if (a === i && ph === 1) paint(c, num(steps[a].scores[j]), diverging(steps[a].scores[j], 2.5, T));
         else paint(c, null);
       }
     }
+    cS.forEach((c, j) => (ph >= 1 ? paint(c, num(st.scores[j]), diverging(st.scores[j], 2.5, T)) : paint(c, null)));
+    sName.textContent = narrow.matches ? "scores" : `scores q${SUB[i]}Kᵀ / √${d}`;
+    const bs = top(st.scores)[0][1];
 
     const show = (f, on, y) => set(f, { visibility: live && on ? "visible" : "hidden", ...(y === undefined ? {} : { y: y - 1 }) });
     show(fQall, ph === 0 && s.step === 0);
     show(fQ, (ph === 0 && s.step > 0) || ph === 1, yA + i * ch);
-    show(fK, ph === 1 || (ph === 0 && s.step === 0));
+    show(fK, ph === 0 && s.step === 0);
+    set(fKj, { x: xA + bs * cw - 1 });
+    set(fSj, { x: xA + bs * cw - 1 });
+    show(fKj, ph === 1);
+    show(fSj, ph === 1);
+    show(fS, ph === 2);
     show(fV, ph === 3 || (ph === 0 && s.step === 0));
-    show(fA, ph >= 1, yA + i * ch);
+    show(fA, ph >= 2, yA + i * ch);
     show(fO, ph === 3, yA + i * ch);
 
     xRows.forEach((r, a) => {
@@ -1094,13 +1118,15 @@ function main() {
 
     const shown = !live || ph >= 2;
     barsWait.setAttribute("visibility", shown ? "hidden" : "visible");
-    barsTitle.textContent = `weights of the query "${W[i]}"`;
+    barsTitle.textContent = `how "${W[i]}" splits its attention`;
     barEls.forEach((b, j) => {
       const w = st.weights[j];
       const r = st.raw[j];
       set(b.bar, { y: by(shown ? w : 0), height: shown ? by(0) - by(w) : 0, fill: css(weightFill(w)) });
       set(b.raw, { y: by(shown ? r : 0), height: shown ? by(0) - by(r) : 0, visibility: shown ? "visible" : "hidden" });
-      set(b.val, { y: by(shown ? Math.max(w, r) : 0) - 6, text: shown ? w.toFixed(2) : "" });
+      const apart = r - w >= 0.15;
+      set(b.val, { y: by(shown ? (apart ? w : Math.max(w, r)) : 0) - 6, text: shown ? w.toFixed(2) : "" });
+      set(b.rval, { y: by(shown ? r : 0) - 6, text: shown && apart ? r.toFixed(2) : "" });
     });
 
     const line = ph === 0 ? (s.step === 0 ? 0 : 1) : ph + 1;

@@ -1,12 +1,12 @@
 import { mulberry32, gaussian } from "../../kit/rng.mjs";
 
-export const ATT = { tokens: ["we", "saw", "a", "red", "fox"], dModel: 4, dK: 3, seed: 9, scale: 0.8 };
+export const ATT = { tokens: ["we", "saw", "a", "red", "fox"], dModel: 4, dK: 3, seed: 184787, scale: 0.8 };
 
 export const PHASES = ["query", "scores", "softmax", "output"];
 
 export function makeInputs(cfg = ATT) {
   const rand = mulberry32(cfg.seed);
-  const g = (r, c, s) => Array.from({ length: r }, () => Array.from({ length: c }, () => s * gaussian(rand)));
+  const g = (r, c, s) => Array.from({ length: r }, () => Array.from({ length: c }, () => Math.round(10 * s * gaussian(rand)) / 10));
   const X = g(cfg.tokens.length, cfg.dModel, 1);
   const WQ = g(cfg.dModel, cfg.dK, cfg.scale);
   const WK = g(cfg.dModel, cfg.dK, cfg.scale);

@@ -2,7 +2,7 @@ import { el, set, readTokens, mixRgb, css, diverging, fmt, inkOn, legible, narra
 import { createPlayer } from "../../kit/player.mjs";
 import { run, softmax, dot, PHASES, ATT } from "./model.mjs";
 
-const TITLES = ["take the next query", "scores q·k / √d_k for every key", "softmax into weights", "weighted sum of values"];
+const TITLES = ["take the next query", "score the query against every key", "softmax into weights", "weighted sum of values"];
 
 const SUB = ["₁", "₂", "₃", "₄", "₅", "₆"];
 
@@ -18,7 +18,7 @@ const GLOSSARY = {
 };
 
 function main() {
-  const { cfg, X, Q, K, V, steps } = run();
+  const { cfg, X, WQ, WK, WV, Q, K, V, steps } = run();
   const n = cfg.tokens.length;
   const d = cfg.dK;
   const P = PHASES.length;
@@ -35,8 +35,9 @@ function main() {
   const xA = 220;
   const xO = 474;
   const yK = 66;
-  const yV = 164;
-  const yA = 268;
+  const yS = 172;
+  const yA = 232;
+  const yV = 398;
   const phaseText = el("text", { x: 14, y: 24, class: "phase" }, svg);
   const gCells = el("g", {}, svg);
   const gFocus = el("g", {}, svg);
@@ -51,6 +52,7 @@ function main() {
   const cQ = block(xQ, yA, n, d);
   const cK = block(xA, yK, d, n);
   const cV = block(xA, yV, d, n);
+  const [cS] = block(xA, yS, 1, n);
   const cA = block(xA, yA, n, n);
   const cO = block(xO, yA, n, d);
 
@@ -61,12 +63,16 @@ function main() {
   el("text", { x: xA - 10, y: yK + (d * ch) / 2 + 5, class: "mname end", text: "Kᵀ" }, svg);
   el("text", { x: xA - 10, y: yV + (d * ch) / 2 + 5, class: "mname end", text: "Vᵀ" }, svg);
   el("text", { x: xQ + (d * cw) / 2, y: yA + n * ch + 22, class: "mname", text: "Q" }, svg);
-  el("text", { x: xA + (n * cw) / 2, y: yA + n * ch + 22, class: "mname", text: `softmax(QKᵀ / √${d})` }, svg);
-  el("text", { x: xO + (d * cw) / 2, y: yA + n * ch + 22, class: "mname", text: "O = AV" }, svg);
+  const sName = el("text", { x: xA - 10, y: yS + ch / 2 + 4.5, class: "mname end" }, svg);
+  el("text", { x: xA + (n * cw) / 2, y: yA - 9, class: "mname", text: "↓ softmax, one row per query" }, svg);
+  el("text", { x: xO + (d * cw) / 2, y: yA + n * ch + 22, class: "mname", text: "output" }, svg);
 
   const frame = (x, y, w, h) => el("rect", { x, y, width: w, height: h, rx: 6, class: "focus" }, gFocus);
   const fQ = frame(xQ - 1, 0, d * cw + 2, ch + 2);
   const fK = frame(xA - 1, yK - 1, n * cw + 2, d * ch + 2);
+  const fKj = frame(0, yK - 1, cw + 2, d * ch + 2);
+  const fSj = frame(0, yS - 1, cw + 2, ch + 2);
+  const fS = frame(xA - 1, yS - 1, n * cw + 2, ch + 2);
   const fV = frame(xA - 1, yV - 1, n * cw + 2, d * ch + 2);
   const fA = frame(xA - 1, 0, n * cw + 2, ch + 2);
   const fO = frame(xO - 1, 0, d * cw + 2, ch + 2);
@@ -80,6 +86,9 @@ function main() {
     xBody.appendChild(tr);
     return { tr, tds: [...tr.querySelectorAll("td")] };
   });
+
+  const wBody = document.querySelector("#wts tbody");
+  wBody.innerHTML = Array.from({ length: cfg.dModel }, (_, r) => `<tr>${[WQ, WK, WV].map((M) => M[r].map((v) => `<td>${fmt(v, 1)}</td>`).join("")).join('<td class="gap"></td>')}</tr>`).join("");
 
   const bars = document.getElementById("bars");
   const BW = 340;
@@ -95,8 +104,9 @@ function main() {
     const raw = el("rect", { x: x - 3, width: bw + 6, class: "rawbar" }, gBars);
     const bar = el("rect", { x, width: bw, class: "bar" }, gBars);
     const val = el("text", { x: x + bw / 2, class: "bval" }, gBars);
+    const rval = el("text", { x: x + bw / 2, class: "rval" }, gBars);
     el("text", { x: x + bw / 2, y: BH - 10, class: "bword", text: w }, gBars);
-    return { raw, bar, val };
+    return { raw, bar, val, rval };
   });
   const barsWait = el("text", { x: BW / 2, y: by(0.5), class: "bwait", text: "weights appear after softmax" }, bars);
   const barsTitle = document.getElementById("bars-title");
@@ -134,36 +144,35 @@ function main() {
     if (ph === 0) {
       if (step === 0) {
         return {
-          what: `Each word's [[embedding]] x (4 numbers) is multiplied by three fixed matrices, giving a [[query]] q, a [[key]] k and a [[value]] v of ${d} numbers each.`,
-          why: "Q is one row per word; K and V are drawn on their side, one column per word, so each column of the grid below lines up with its key and value.",
-          call: [cQ[i][0].mid, `q${SUB[i]} = x${SUB[i]}·W_Q`],
+          what: `Each word's [[embedding]] x (4 numbers) times three matrices gives its [[query]] (what it looks for), [[key]] (what it can be matched on) and [[value]] (what it passes on).`,
+          why: "Q has one row per word. K and V lie on their side, one column per word, so every column below belongs to one word.",
+          call: [cQ[i][0].mid, `${X[i].map((x, r) => `${fmt(x, 1).replace("+", "")}×${fmt(WQ[r][0], 1).replace("+", "")}`).join(" + ")} = ${r2(Q[i][0])}`, `q${SUB[i]} = x${SUB[i]}·W_Q`],
         };
       }
       return {
         what: `Next query: ${q(i)}, q${SUB[i]} = ${vec(st.q)}, row ${i + 1} of Q.`,
-        why: "Every query is compared with the same keys and mixes the same values; only its own row of weights is new.",
-        call: [cQ[i][0].mid, `q${SUB[i]} = x${SUB[i]}·W_Q`],
+        why: "The keys and values stay the same for every query. What changes is how well they match it.",
       };
     }
     if (ph === 1) {
       return {
-        what: `The [[dot product]] of q${SUB[i]} with every key, divided by √${d}. Key ${q(bestS)} matches best: ${st.dots[bestS].toFixed(2)} / √${d} = ${st.scores[bestS].toFixed(2)}.`,
-        why: `A dot product of ${d} terms grows with the dimension. Dividing by √d_k keeps scores around 1, so softmax does not [[saturate]].`,
-        call: [cA[i][bestS].mid, `q${SUB[i]}·k${SUB[bestS]} / √${d} = ${st.scores[bestS].toFixed(2)}`, `${st.scores[bestS].toFixed(2)}`],
+        what: `Take the [[dot product]] of q${SUB[i]} with every key and divide by √${d}. A larger score is a better match; ${q(bestS)} is best with ${st.dots[bestS].toFixed(2)} / √${d} = ${st.scores[bestS].toFixed(2)}.`,
+        why: `Longer vectors give larger dot products. Dividing by √d_k (here d_k = ${d}) cancels that growth, so softmax does not [[saturate]].`,
+        call: [cS[narrow.matches ? n - 1 : bestS].mid, `q${SUB[i]}·k${SUB[bestS]} / √${d} = ${st.dots[bestS].toFixed(2)} / √${d} = ${st.scores[bestS].toFixed(2)}`, `${st.dots[bestS].toFixed(2)}${narrow.matches ? `/√${d}=` : ` / √${d} = `}${st.scores[bestS].toFixed(2)}`],
       };
     }
     if (ph === 2) {
       const z = st.scores.reduce((s, v) => s + Math.exp(v), 0);
       return {
-        what: `[[Softmax]] turns the scores into weights: ${q(best)} gets ${st.weights[best].toFixed(2)}, and the five add up to 1. Without the √${d}, it would get ${st.raw[best].toFixed(2)}.`,
-        why: "Positive weights that sum to 1 make the next step a [[weighted average]], whatever the scores were and however many words there are.",
+        what: `[[Softmax]] raises e to each score and divides by the sum of all five (${z.toFixed(2)}). The word ${q(best)} gets ${st.weights[best].toFixed(2)} of the attention.`,
+        why: "e to any power is positive, so even a negative score gets some weight. The five weights add up to 1, which makes the next step a [[weighted average]].",
         call: [cA[i][best].mid, `e^${st.scores[best].toFixed(2)} / ${z.toFixed(2)} = ${st.weights[best].toFixed(2)}`, `a = ${st.weights[best].toFixed(2)}`],
       };
     }
     const [a, b] = top(st.weights);
     return {
-      what: `The output for ${q(i)} is the values mixed by these weights: o${SUB[i]} = ${vec(st.out)}, mostly v of ${q(a[1])} (${a[0].toFixed(2)}) and ${q(b[1])} (${b[0].toFixed(2)}).`,
-      why: "This is how context moves between words: each word's output carries information from the words its query matched.",
+      what: `The output for ${q(i)} is the values mixed by these weights: o${SUB[i]} = ${vec(st.out)}, with the most weight on ${q(a[1])} (${a[0].toFixed(2)}) and ${q(b[1])} (${b[0].toFixed(2)}).`,
+      why: a[1] === i ? "Each output is a blend of all five values, led by the words the query matched best." : `This is how context moves between words: the output for ${q(i)} now carries mostly what ${q(a[1])} passed on.`,
       call: [cO[i][0].mid, `${a[0].toFixed(2)}·v${SUB[a[1]]} + ${b[0].toFixed(2)}·v${SUB[b[1]]} + …`, `o${SUB[i]} = Σ a·v`],
     };
   }
@@ -187,17 +196,24 @@ function main() {
       for (let j = 0; j < n; j++) {
         const c = cA[a][j];
         if (a < i || (a === i && ph >= 2)) paint(c, wnum(steps[a].weights[j]), weightFill(steps[a].weights[j]));
-        else if (a === i && ph === 1) paint(c, num(steps[a].scores[j]), diverging(steps[a].scores[j], 2.5, T));
         else paint(c, null);
       }
     }
+    cS.forEach((c, j) => (ph >= 1 ? paint(c, num(st.scores[j]), diverging(st.scores[j], 2.5, T)) : paint(c, null)));
+    sName.textContent = narrow.matches ? "scores" : `scores q${SUB[i]}Kᵀ / √${d}`;
+    const bs = top(st.scores)[0][1];
 
     const show = (f, on, y) => set(f, { visibility: live && on ? "visible" : "hidden", ...(y === undefined ? {} : { y: y - 1 }) });
     show(fQall, ph === 0 && s.step === 0);
     show(fQ, (ph === 0 && s.step > 0) || ph === 1, yA + i * ch);
-    show(fK, ph === 1 || (ph === 0 && s.step === 0));
+    show(fK, ph === 0 && s.step === 0);
+    set(fKj, { x: xA + bs * cw - 1 });
+    set(fSj, { x: xA + bs * cw - 1 });
+    show(fKj, ph === 1);
+    show(fSj, ph === 1);
+    show(fS, ph === 2);
     show(fV, ph === 3 || (ph === 0 && s.step === 0));
-    show(fA, ph >= 1, yA + i * ch);
+    show(fA, ph >= 2, yA + i * ch);
     show(fO, ph === 3, yA + i * ch);
 
     xRows.forEach((r, a) => {
@@ -212,13 +228,15 @@ function main() {
 
     const shown = !live || ph >= 2;
     barsWait.setAttribute("visibility", shown ? "hidden" : "visible");
-    barsTitle.textContent = `weights of the query "${W[i]}"`;
+    barsTitle.textContent = `how "${W[i]}" splits its attention`;
     barEls.forEach((b, j) => {
       const w = st.weights[j];
       const r = st.raw[j];
       set(b.bar, { y: by(shown ? w : 0), height: shown ? by(0) - by(w) : 0, fill: css(weightFill(w)) });
       set(b.raw, { y: by(shown ? r : 0), height: shown ? by(0) - by(r) : 0, visibility: shown ? "visible" : "hidden" });
-      set(b.val, { y: by(shown ? Math.max(w, r) : 0) - 6, text: shown ? w.toFixed(2) : "" });
+      const apart = r - w >= 0.15;
+      set(b.val, { y: by(shown ? (apart ? w : Math.max(w, r)) : 0) - 6, text: shown ? w.toFixed(2) : "" });
+      set(b.rval, { y: by(shown ? r : 0) - 6, text: shown && apart ? r.toFixed(2) : "" });
     });
 
     const line = ph === 0 ? (s.step === 0 ? 0 : 1) : ph + 1;
