@@ -9,7 +9,8 @@ Steps through the figure (every phase of the first steps, at least 18 frames, a 
 frame at a fast speed) in each theme and width, and checks every frame for:
 (Buttons marked data-scenario="name" are clicked in turn, and a shorter run is checked for each.)
 
-  overlap    text on text, text cut by a line or a path, text half on a shape
+  overlap    text on text, text cut by a line or a path, text half on a shape (slanted faces included)
+  hidden     text covered by a solid shape drawn after it
   clipped    text outside its SVG or its panel
   font       text rendered smaller than 11 px (10 px on phones)
   contrast   text against what is actually behind it, below 4.5:1 (3:1 for large text)
@@ -86,8 +87,13 @@ function measure({ minFont, phone }) {
     const r = t.getBoundingClientRect();
     if (!r.width) continue;
     const cs = getComputedStyle(t);
-    const fs = parseFloat(cs.fontSize) * Math.abs(t.ownerSVGElement.getScreenCTM().a);
-    texts.push({ el: t, svg: t.ownerSVGElement, s, r: box(r), fs, o, color: cs.fill, bold: Number(cs.fontWeight) >= 600 });
+    const m = t.getScreenCTM();
+    const fs = parseFloat(cs.fontSize) * Math.sqrt(Math.abs(m.a * m.d - m.b * m.c));
+    const bb = t.getBBox();
+    const at = (x, y) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f];
+    const tilted = Math.abs(m.b) > 0.01 || Math.abs(m.c) > 0.01;
+    const quad = tilted ? [at(bb.x, bb.y), at(bb.x + bb.width, bb.y), at(bb.x + bb.width, bb.y + bb.height), at(bb.x, bb.y + bb.height)] : null;
+    texts.push({ el: t, svg: t.ownerSVGElement, s, r: box(r), quad, fs, o, color: cs.fill, bold: Number(cs.fontWeight) >= 600 });
   }
   const walker = document.createTreeWalker(document.querySelector("main") || document.body, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
@@ -105,12 +111,19 @@ function measure({ minFont, phone }) {
     texts.push({ el, svg: null, s, r: box(r), fs: parseFloat(cs.fontSize), o, color: cs.color, bold: Number(cs.fontWeight) >= 600 });
   }
 
+  const apart = (p, q) => [p, q].some((quad) => [0, 1].some((k) => {
+    const n = [quad[k][1] - quad[k + 1][1], quad[k + 1][0] - quad[k][0]];
+    const span = (pts) => pts.map(([x, y]) => x * n[0] + y * n[1]);
+    const [a, b] = [span(p), span(q)];
+    return Math.max(...a) < Math.min(...b) || Math.max(...b) < Math.min(...a);
+  }));
+
   const svgs = [...document.querySelectorAll("svg")];
   for (const svg of svgs) {
     const mine = texts.filter((t) => t.svg === svg);
     for (let i = 0; i < mine.length; i++) {
       for (let j = i + 1; j < mine.length; j++) {
-        if (hit(shrink(mine[i].r, 1.5), shrink(mine[j].r, 1.5))) {
+        if (hit(shrink(mine[i].r, 1.5), shrink(mine[j].r, 1.5)) && !(mine[i].quad && mine[j].quad && apart(mine[i].quad, mine[j].quad))) {
           problems.push({ kind: "overlap", msg: `${label(mine[i].el, mine[i].s)} overlaps ${label(mine[j].el, mine[j].s)}`, rects: [mine[i].r, mine[j].r] });
         }
       }
@@ -127,19 +140,38 @@ function measure({ minFont, phone }) {
     for (const t of mine) {
       const on = tag(t.el);
       const tr = shrink(t.r, 1);
+      const quad = t.quad || [[tr.x, tr.y], [tr.x + tr.w, tr.y], [tr.x + tr.w, tr.y + tr.h], [tr.x, tr.y + tr.h]];
+      const mix = (p, q, k) => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
+      const inFill = (sh, [x, y]) => sh.isPointInFill(new DOMPoint(x, y).matrixTransform(sh.getScreenCTM().inverse()));
+      const slanted = (sh) => sh.tagName === "polygon" || sh.tagName === "ellipse" || t.quad;
+      const corners = [0.12, 0.88].flatMap((u) => [0.2, 0.8].map((v) => mix(mix(quad[0], quad[1], u), mix(quad[3], quad[2], u), v)));
+      const touches = (sh) => {
+        if (!hit(tr, box(sh.getBoundingClientRect()))) return false;
+        if (!slanted(sh)) return true;
+        for (let u = 0.1; u < 1; u += 0.1) for (const v of [0.25, 0.5, 0.75]) if (inFill(sh, mix(mix(quad[0], quad[1], u), mix(quad[3], quad[2], u), v))) return true;
+        return false;
+      };
       const holds = (sh) => {
+        if (slanted(sh)) return corners.every((c) => inFill(sh, c));
         const sr = box(sh.getBoundingClientRect());
         if (sh.tagName !== "circle") return inside(tr, sr);
         const cx = sr.x + sr.w / 2;
         const cy = sr.y + sr.h / 2;
         return [[tr.x, tr.y], [tr.x + tr.w, tr.y], [tr.x, tr.y + tr.h], [tr.x + tr.w, tr.y + tr.h]].every(([x, y]) => Math.hypot(x - cx, y - cy) <= sr.w / 2 + 0.5);
       };
-      const plates = shapes.filter((sh) => Number(getComputedStyle(sh).fillOpacity) * opacity(sh) >= 0.9 && holds(sh));
+      const solid = (sh) => Number(getComputedStyle(sh).fillOpacity) * opacity(sh) >= 0.9;
+      const after = (sh) => Boolean(t.el.compareDocumentPosition(sh) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const plates = shapes.filter((sh) => solid(sh) && !after(sh) && holds(sh));
       const under = (n) => plates.some((pl) => pl !== n && pl.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_PRECEDING);
       for (const sh of shapes) {
         if ((on && (sh.id === on || tag(sh) === on)) || under(sh)) continue;
         const sr = box(sh.getBoundingClientRect());
-        if (!hit(tr, sr) || holds(sh)) continue;
+        if (!touches(sh)) continue;
+        if (after(sh) && solid(sh)) {
+          problems.push({ kind: "hidden", msg: `${label(t.el, t.s)} is covered by ${label(sh)}`, rects: [t.r] });
+          continue;
+        }
+        if (holds(sh)) continue;
         problems.push({ kind: "overlap", msg: `${label(t.el, t.s)} sits half on ${label(sh)}`, rects: [t.r, sr] });
       }
       for (const ln of strokes) {
