@@ -1,4 +1,4 @@
-import { el, set, readTokens, mixRgb, fmt, ease, lerp, contour, narrate, createCode, readout, createCallout } from "../../kit/draw.mjs";
+import { el, set, readTokens, mixRgb, fmt, ease, lerp, contour, narrate, createCode, createCurve, readout, createCallout } from "../../kit/draw.mjs";
 import { createPlayer } from "../../kit/player.mjs";
 import { run, f, grad, field, GD, BOX, PHASES } from "./model.mjs";
 
@@ -92,27 +92,16 @@ function main() {
   const noteQ = createCallout(svg, gNotes, "note-q");
   void minDot;
 
-  const lossSvg = document.getElementById("loss");
-  const LW = 340;
-  const LH = 160;
-  const pad = { l: 44, r: 12, t: 14, b: 26 };
-  const LO = -8;
-  const HI = 1;
-  const lx = (k) => pad.l + (k / N) * (LW - pad.l - pad.r);
-  const ly = (v) => pad.t + ((HI - Math.max(LO, Math.min(HI, Math.log10(Math.max(v, 1e-300))))) / (HI - LO)) * (LH - pad.t - pad.b);
-  for (const e of [0, -4, -8]) {
-    el("line", { x1: pad.l, x2: LW - pad.r, y1: ly(10 ** e), y2: ly(10 ** e), class: "axis" }, lossSvg);
-    el("text", { x: pad.l - 7, y: ly(10 ** e) + 4, class: "tick end", text: e === 0 ? "1" : `1e−${-e}` }, lossSvg);
-  }
-  for (const k of [0, 100, 200, 300]) el("text", { x: lx(k), y: LH - 7, class: "tick mid", text: k === 0 ? "step 0" : String(k) }, lossSvg);
   const curveOf = (key) => [...steps.map((s) => s[key].f), steps[N - 1][key].fNext];
-  const curves = { plain: curveOf("plain"), mom: curveOf("mom") };
-  for (const [key, cls] of [["plain", "neg"], ["mom", "pos"]]) {
-    el("path", { d: curves[key].map((v, k) => `${k ? "L" : "M"}${lx(k).toFixed(1)},${ly(v).toFixed(1)}`).join(""), class: "curve " + cls }, lossSvg);
-  }
-  const cursor = el("line", { y1: pad.t, y2: LH - pad.b, class: "cursor" }, lossSvg);
-  const dotP = el("circle", { r: 3.6, class: "ldot neg" }, lossSvg);
-  const dotQ = el("circle", { r: 3.6, class: "ldot pos" }, lossSvg);
+  const FLOOR = -8;
+  const CEIL = 1;
+  const loss = createCurve(document.getElementById("loss"), {
+    series: [{ values: curveOf("plain"), tone: "neg" }, { values: curveOf("mom"), tone: "pos" }],
+    scale: (v) => (Math.log10(Math.max(v, 1e-300)) - FLOOR) / (CEIL - FLOOR),
+    yTicks: [0, -4, -8].map((e) => [10 ** e, e === 0 ? "1" : `1e−${-e}`]),
+    xTicks: [0, 100, 200, 300].map((k) => [k, k === 0 ? "step 0" : String(k)]),
+    left: 44,
+  });
 
   const code = createCode();
   const say = document.getElementById("say");
@@ -235,9 +224,7 @@ function main() {
     arr.v.setAttribute("class", ph === 1 ? "arrow accent" : "arrow pos");
 
     const kShown = s.step + (done || !live ? 1 : 0);
-    set(cursor, { x1: lx(kShown), x2: lx(kShown) });
-    set(dotP, { cx: lx(kShown), cy: ly(curves.plain[kShown]) });
-    set(dotQ, { cx: lx(kShown), cy: ly(curves.mom[kShown]) });
+    loss.move(kShown);
 
     const ranPh = live ? ph : P - 1;
     const text = [`g = ${vec(a.g)}`, `x = ${vec(a.next)}`, `g = ${vec(b.g)}`, `v = ${vec(b.vNext)}`, `x = ${vec(b.next)}`];
@@ -252,6 +239,8 @@ function main() {
     if (live) {
       const tale = story(st, ph);
       narrate(say, tale, GLOSSARY);
+      noteP.hide();
+      noteQ.hide();
       if (s.frac >= 0.5 && ph === 0) {
         noteQ.show(at(b.x), s.step ? `momentum ∇f = ${vec(b.g)}` : `∇f = ${vec(b.g)}`, { gap: 12, short: `∇f ${vec(b.g)}` });
         if (s.step) noteP.show(at(a.x), `plain ∇f = ${vec(a.g)}`, { gap: 12, short: `∇f ${vec(a.g)}` });

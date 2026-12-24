@@ -1,4 +1,4 @@
-import { el, set, readTokens, mixRgb, css, diverging, fmt, ease, lerp, contour, clipLine, inkOn, legible, narrate, createCode, readout, createCallout } from "../../kit/draw.mjs";
+import { el, set, readTokens, mixRgb, css, diverging, fmt, ease, lerp, contour, clipLine, inkOn, legible, narrate, createCode, createCurve, readout, createCallout } from "../../kit/draw.mjs";
 import { createPlayer } from "../../kit/player.mjs";
 import { train, forward, evaluate, PHASES, MLP } from "./model.mjs";
 
@@ -87,24 +87,14 @@ function main() {
   const pts = data.map((d) => el("circle", { cx: sx(d.x[0]), cy: sy(d.x[1]), r: 4.6, class: "pt" }, gPts));
   const ring = el("circle", { r: 10, class: "sample" }, space);
 
-  const lossSvg = document.getElementById("loss");
-  const LW = 340;
-  const LH = 132;
-  const pad = { l: 36, r: 12, t: 14, b: 24 };
   const curve = [start.loss, ...steps.map((s) => s.loss)];
   const lmax = Math.max(...curve);
-  const lx = (k) => pad.l + (k / (curve.length - 1)) * (LW - pad.l - pad.r);
-  const ly = (v) => pad.t + (1 - v / lmax) * (LH - pad.t - pad.b);
-  for (const v of [0, lmax / 2, lmax]) {
-    el("line", { x1: pad.l, x2: LW - pad.r, y1: ly(v), y2: ly(v), class: "axis" }, lossSvg);
-    el("text", { x: pad.l - 7, y: ly(v) + 4, class: "tick end", text: v.toFixed(1) }, lossSvg);
-  }
-  for (let ep = 0; ep <= MLP.epochs; ep += 10) {
-    el("text", { x: lx(ep * data.length), y: LH - 6, class: "tick mid", text: ep === 0 ? "epoch 0" : String(ep) }, lossSvg);
-  }
-  el("path", { d: curve.map((v, k) => `${k ? "L" : "M"}${lx(k).toFixed(1)},${ly(v).toFixed(1)}`).join(""), class: "curve" }, lossSvg);
-  const cursor = el("line", { y1: pad.t, y2: LH - pad.b, class: "cursor" }, lossSvg);
-  const dot = el("circle", { r: 3.6, class: "dot" }, lossSvg);
+  const loss = createCurve(document.getElementById("loss"), {
+    series: [{ values: curve }],
+    scale: (v) => v / lmax,
+    yTicks: [0, lmax / 2, lmax].map((v) => [v, v.toFixed(1)]),
+    xTicks: Array.from({ length: MLP.epochs / 10 + 1 }, (_, t) => [10 * t * data.length, t ? String(10 * t) : "epoch 0"]),
+  });
 
   const code = createCode();
   const say = document.getElementById("say");
@@ -264,8 +254,7 @@ function main() {
     hLines.forEach((l) => l.setAttribute("class", live && (ph === 1 || ph === 4) ? "hline on" : "hline"));
 
     const k = s.step + (ph === P - 1 && fr >= 1 ? 1 : 0);
-    set(cursor, { x1: lx(k), x2: lx(k) });
-    set(dot, { cx: lx(k), cy: ly(curve[k]) });
+    loss.move(k);
 
     const text = [
       `x = (${r2(st.x[0])}, ${r2(st.x[1])})  t = ${st.t}`,

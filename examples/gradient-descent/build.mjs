@@ -94,8 +94,8 @@ svg { display: block; width: 100%; height: auto; }
 .level { fill: none; stroke: var(--ink); stroke-opacity: .2; stroke-width: 1; }
 .frame { fill: none; stroke: var(--line); }
 .tickmark { stroke: var(--muted); stroke-width: 1; }
-#plot .tick, #loss .tick { font: 11.5px ui-monospace, Menlo, monospace; fill: var(--muted); }
-#plot .tick.end, #loss .tick.end { text-anchor: end; } #plot .tick.mid, #loss .tick.mid { text-anchor: middle; }
+#plot .tick { font: 11.5px ui-monospace, Menlo, monospace; fill: var(--muted); }
+#plot .tick.end { text-anchor: end; } #plot .tick.mid { text-anchor: middle; }
 .trail { fill: none; stroke-width: 1.5; stroke-linejoin: round; stroke-opacity: .75; }
 .dots { fill: none; stroke-width: 4.6; stroke-linecap: round; }
 .trail.neg, .dots.neg { stroke: var(--neg); } .trail.pos, .dots.pos { stroke: var(--pos); }
@@ -114,15 +114,9 @@ svg { display: block; width: 100%; height: auto; }
 .bh { display: flex; align-items: center; gap: 8px; margin: 6px 8px 2px; font: 600 12px ui-sans-serif, system-ui, sans-serif; color: var(--muted); }
 .bh i { width: 16px; height: 4px; border-radius: 2px; } .bh i.neg { background: var(--neg); } .bh i.pos { background: var(--pos); }
 #loss { margin-top: 28px; padding: 0 6px 6px; }
-.axis { stroke: var(--ink); stroke-opacity: .12; stroke-width: 1; }
-.curve { fill: none; stroke-width: 1.6; stroke-linejoin: round; }
-.curve.neg { stroke: var(--neg); } .curve.pos { stroke: var(--pos); }
-.cursor { stroke: var(--accent); stroke-width: 1.2; }
-.ldot.neg { fill: var(--neg); } .ldot.pos { fill: var(--pos); }
 @media (max-width: 820px) {
   .gd { grid-template-columns: minmax(0, 1fr); grid-template-areas: "plot" "code" "loss"; grid-template-rows: auto; }
   #plot .phase, #plot .lab, #plot .sw-callout-text, #plot .tick { font-size: 15px; }
-  #loss .tick { font-size: 12.5px; }
 }
 `;
 

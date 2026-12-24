@@ -1,4 +1,4 @@
-import { el, set, readTokens, mixRgb, css, fmt, ease, lerp, legible, inkOn, narrate, createCode, readout, createCallout } from "../../kit/draw.mjs";
+import { el, set, readTokens, mixRgb, css, fmt, ease, lerp, legible, inkOn, narrate, createCode, createCurve, readout, createCallout } from "../../kit/draw.mjs";
 import { createPlayer } from "../../kit/player.mjs";
 import { run, assign, means, inertia, PHASES, KM } from "./model.mjs";
 
@@ -67,24 +67,17 @@ function main() {
     return { tr, sw: tr.querySelector(".sw"), pos: tr.querySelector(".pos"), n: tr.querySelector(".n") };
   });
 
-  const curveSvg = document.getElementById("curve");
-  const LW = 340;
-  const LH = 190;
-  const pad = { l: 36, r: 12, t: 14, b: 26 };
   const J = steps.flatMap((s) => [s.Jassign, s.Jupdate]);
   const lo = Math.min(...J) * 0.8;
   const hi = Math.max(...J) * 1.15;
-  const lx = (k) => pad.l + ((k + 0.5) / J.length) * (LW - pad.l - pad.r);
-  const ly = (v) => pad.t + (1 - Math.log(v / lo) / Math.log(hi / lo)) * (LH - pad.t - pad.b);
-  for (const v of [1, 2, 5, 10, 20, 50, 100, 200, 500].filter((v) => v >= lo && v <= hi)) {
-    el("line", { x1: pad.l, x2: LW - pad.r, y1: ly(v), y2: ly(v), class: "axis" }, curveSvg);
-    el("text", { x: pad.l - 7, y: ly(v) + 4, class: "tick end", text: String(v) }, curveSvg);
-  }
-  steps.forEach((s, t) => el("text", { x: (lx(2 * t) + lx(2 * t + 1)) / 2, y: LH - 7, class: "tick mid", text: String(t + 1) }, curveSvg));
-  el("path", { d: J.map((v, k) => `${k ? "L" : "M"}${lx(k).toFixed(1)},${ly(v).toFixed(1)}`).join(""), class: "curve" }, curveSvg);
-  J.forEach((v, k) => el("circle", { cx: lx(k), cy: ly(v), r: 2.6, class: k % 2 ? "jdot upd" : "jdot asg" }, curveSvg));
-  const cursor = el("line", { y1: pad.t, y2: LH - pad.b, class: "cursor" }, curveSvg);
-  const dot = el("circle", { r: 4.2, class: "dot" }, curveSvg);
+  const inertiaCurve = createCurve(document.getElementById("curve"), {
+    series: [{ values: J }],
+    scale: (v) => Math.log(v / lo) / Math.log(hi / lo),
+    yTicks: [1, 2, 5, 10, 20, 50, 100, 200, 500].filter((v) => v >= lo && v <= hi).map((v) => [v, String(v)]),
+    xTicks: steps.map((_, t) => [2 * t + 0.5, String(t + 1)]),
+    inset: 0.5,
+  });
+  J.forEach((v, k) => el("circle", { cx: inertiaCurve.x(k), cy: inertiaCurve.y(v), r: 2.6, class: k % 2 ? "jdot upd" : "jdot asg" }, inertiaCurve.marks));
 
   const code = createCode();
   const say = document.getElementById("say");
@@ -233,8 +226,7 @@ function main() {
 
     const k = 2 * s.step + (ph === 0 ? 0 : 1);
     const jNow = ph === 0 ? st.Jassign : ph === 1 && fr < 1 ? inertia(data, st.A, C) : st.Jupdate;
-    set(cursor, { x1: lx(k), x2: lx(k) });
-    set(dot, { cx: lx(k), cy: ly(jNow) });
+    inertiaCurve.move(k, [jNow]);
 
     const text = [
       `k = ${K}`,

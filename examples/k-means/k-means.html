@@ -126,6 +126,14 @@ body {
   .sw-code .row code { white-space: pre-wrap; }
   .sw-code .row .v { white-space: normal; }
 }
+.sw-curve .axis { stroke: var(--ink); stroke-opacity: .12; stroke-width: 1; }
+.sw-curve .tick { font: 11.5px ui-monospace, Menlo, monospace; fill: var(--muted); }
+.sw-curve .tick.end { text-anchor: end; } .sw-curve .tick.mid { text-anchor: middle; }
+.sw-curve .curve { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.sw-curve .curve.pos { stroke: var(--pos); } .sw-curve .curve.neg { stroke: var(--neg); }
+.sw-curve .cursor { stroke: var(--accent); stroke-width: 1.2; }
+.sw-curve .dot { fill: var(--accent); } .sw-curve .dot.pos { fill: var(--pos); } .sw-curve .dot.neg { fill: var(--neg); }
+@media (max-width: 820px) { .sw-curve .tick { font-size: 12.5px; } }
 .sw-say { margin: 0; padding: 10px 14px 12px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; min-height: 5.2em; }
 .sw-what { color: var(--ink); }
 .sw-why { display: block; margin-top: 3px; color: var(--muted); }
@@ -201,18 +209,12 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 #cents tr.changed { background: var(--hl); }
 #cents tr.changed td.pos { font-weight: 700; }
 #curve { margin-top: 28px; padding: 0 6px 6px; }
-#curve .tick { font: 11.5px ui-monospace, Menlo, monospace; fill: var(--muted); }
-#curve .tick.end { text-anchor: end; } #curve .tick.mid { text-anchor: middle; }
-.curve { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
 .jdot { fill: var(--card); stroke: var(--ink); stroke-width: 1.2; }
 .jdot.upd { fill: var(--ink); }
-.cursor { stroke: var(--accent); stroke-width: 1.2; }
-.dot { fill: var(--accent); }
 .sw-fast .pt { transition: none; }
 @media (max-width: 820px) {
   .km { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "plot" "code" "cent" "curve"; }
   #cents th, #cents td { padding: 6px 3px; font-size: 12px; }
-  #curve .tick { font-size: 12.5px; }
 }
 </style>
 </head>
@@ -541,6 +543,42 @@ function narrate(node, { what, why }, glossary) {
   }
   terms(w, what || "", glossary);
   terms(y, why || "", glossary);
+  const tallest = (node.tallest ??= {});
+  const width = node.clientWidth;
+  node.style.minHeight = tallest[width] ? tallest[width] + "px" : "";
+  if (node.offsetHeight > (tallest[width] || 0)) {
+    tallest[width] = node.offsetHeight;
+    node.style.minHeight = tallest[width] + "px";
+  }
+}
+
+function createCurve(svg, { series, yTicks, xTicks, scale, left = 36, inset = 0 }) {
+  const { width: W, height: H } = svg.viewBox.baseVal;
+  const pad = { l: left, r: 12, t: 14, b: 26 };
+  const n = series[0].values.length;
+  const x = (k) => pad.l + ((k + inset) / (n - 1 + 2 * inset)) * (W - pad.l - pad.r);
+  const y = (v) => pad.t + (1 - clamp(scale(v), 0, 1)) * (H - pad.t - pad.b);
+  svg.classList.add("sw-curve");
+  for (const [v, text] of yTicks) {
+    el("line", { x1: pad.l, x2: W - pad.r, y1: y(v), y2: y(v), class: "axis" }, svg);
+    el("text", { x: pad.l - 7, y: y(v) + 4, class: "tick end", text }, svg);
+  }
+  for (const [k, text] of xTicks) el("text", { x: x(k), y: H - 7, class: "tick mid", text }, svg);
+  for (const { values, tone = "" } of series) {
+    el("path", { d: values.map((v, k) => `${k ? "L" : "M"}${x(k).toFixed(1)},${y(v).toFixed(1)}`).join(""), class: `curve ${tone}` }, svg);
+  }
+  const marks = el("g", {}, svg);
+  const cursor = el("line", { y1: pad.t, y2: H - pad.b, class: "cursor" }, svg);
+  const dots = series.map(({ tone = "" }) => el("circle", { r: 3.8, class: `dot ${tone}` }, svg));
+  return {
+    x,
+    y,
+    marks,
+    move(k, at = []) {
+      set(cursor, { x1: x(k), x2: x(k) });
+      dots.forEach((d, i) => set(d, { cx: x(k), cy: y(at[i] ?? series[i].values[k]) }));
+    },
+  };
 }
 
 function createCode(panel = document.getElementById("code")) {
@@ -736,7 +774,7 @@ function createPlayer({ root, steps, phases, speeds, render, tour }) {
   const themeBtn = q('[data-act="theme"]');
   const isDark = () => getComputedStyle(document.documentElement).colorScheme.includes("dark");
   const syncTheme = () => themeBtn?.setAttribute("aria-checked", String(isDark()));
-  scrub.max = String(steps - 1);
+  scrub.max = String(total - 1);
 
   let pos = 0;
   let speed = 0;
@@ -773,7 +811,7 @@ function createPlayer({ root, steps, phases, speeds, render, tour }) {
   function paint(now = performance.now()) {
     const s = state(now);
     render(s);
-    scrub.value = String(s.step);
+    scrub.value = String(Math.floor(pos));
     playBtn.dataset.playing = String(playing);
     playBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
     speedBtns.forEach((b, k) => b.setAttribute("aria-pressed", String(k === speed)));
@@ -867,7 +905,7 @@ function createPlayer({ root, steps, phases, speeds, render, tour }) {
   scrub.addEventListener("input", () => {
     take();
     playing = false;
-    moveTo(Number(scrub.value) * phases + phases - 1, false);
+    moveTo(Number(scrub.value), false);
   });
 
   document.addEventListener("keydown", (e) => {
@@ -928,7 +966,7 @@ function createPlayer({ root, steps, phases, speeds, render, tour }) {
     reload(n) {
       steps = n;
       total = steps * phases;
-      scrub.max = String(steps - 1);
+      scrub.max = String(total - 1);
       take();
       playing = false;
       moveTo(0, false);
@@ -1004,24 +1042,17 @@ function main() {
     return { tr, sw: tr.querySelector(".sw"), pos: tr.querySelector(".pos"), n: tr.querySelector(".n") };
   });
 
-  const curveSvg = document.getElementById("curve");
-  const LW = 340;
-  const LH = 190;
-  const pad = { l: 36, r: 12, t: 14, b: 26 };
   const J = steps.flatMap((s) => [s.Jassign, s.Jupdate]);
   const lo = Math.min(...J) * 0.8;
   const hi = Math.max(...J) * 1.15;
-  const lx = (k) => pad.l + ((k + 0.5) / J.length) * (LW - pad.l - pad.r);
-  const ly = (v) => pad.t + (1 - Math.log(v / lo) / Math.log(hi / lo)) * (LH - pad.t - pad.b);
-  for (const v of [1, 2, 5, 10, 20, 50, 100, 200, 500].filter((v) => v >= lo && v <= hi)) {
-    el("line", { x1: pad.l, x2: LW - pad.r, y1: ly(v), y2: ly(v), class: "axis" }, curveSvg);
-    el("text", { x: pad.l - 7, y: ly(v) + 4, class: "tick end", text: String(v) }, curveSvg);
-  }
-  steps.forEach((s, t) => el("text", { x: (lx(2 * t) + lx(2 * t + 1)) / 2, y: LH - 7, class: "tick mid", text: String(t + 1) }, curveSvg));
-  el("path", { d: J.map((v, k) => `${k ? "L" : "M"}${lx(k).toFixed(1)},${ly(v).toFixed(1)}`).join(""), class: "curve" }, curveSvg);
-  J.forEach((v, k) => el("circle", { cx: lx(k), cy: ly(v), r: 2.6, class: k % 2 ? "jdot upd" : "jdot asg" }, curveSvg));
-  const cursor = el("line", { y1: pad.t, y2: LH - pad.b, class: "cursor" }, curveSvg);
-  const dot = el("circle", { r: 4.2, class: "dot" }, curveSvg);
+  const inertiaCurve = createCurve(document.getElementById("curve"), {
+    series: [{ values: J }],
+    scale: (v) => Math.log(v / lo) / Math.log(hi / lo),
+    yTicks: [1, 2, 5, 10, 20, 50, 100, 200, 500].filter((v) => v >= lo && v <= hi).map((v) => [v, String(v)]),
+    xTicks: steps.map((_, t) => [2 * t + 0.5, String(t + 1)]),
+    inset: 0.5,
+  });
+  J.forEach((v, k) => el("circle", { cx: inertiaCurve.x(k), cy: inertiaCurve.y(v), r: 2.6, class: k % 2 ? "jdot upd" : "jdot asg" }, inertiaCurve.marks));
 
   const code = createCode();
   const say = document.getElementById("say");
@@ -1170,8 +1201,7 @@ function main() {
 
     const k = 2 * s.step + (ph === 0 ? 0 : 1);
     const jNow = ph === 0 ? st.Jassign : ph === 1 && fr < 1 ? inertia(data, st.A, C) : st.Jupdate;
-    set(cursor, { x1: lx(k), x2: lx(k) });
-    set(dot, { cx: lx(k), cy: ly(jNow) });
+    inertiaCurve.move(k, [jNow]);
 
     const text = [
       `k = ${K}`,

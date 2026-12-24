@@ -114,15 +114,9 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 .sample { fill: none; stroke: var(--accent); stroke-width: 2.4; transition: cx .35s, cy .35s; }
 .sw-fast .sample { transition: none; }
 #loss { margin-top: 28px; padding: 0 6px 6px; }
-#loss .tick { font: 11.5px ui-monospace, Menlo, monospace; fill: var(--muted); }
-#loss .tick.end { text-anchor: end; } #loss .tick.mid { text-anchor: middle; }
-.curve { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
-.cursor { stroke: var(--accent); stroke-width: 1.2; }
-.dot { fill: var(--accent); }
 @media (max-width: 820px) {
   .bp { grid-template-columns: minmax(0, 1fr); grid-template-areas: "net" "space" "code" "loss"; }
   #net .phase, #net .lbl, #net .pill, #net .val, #net .sw-callout-text { font-size: 17.5px; }
-  #loss .tick { font-size: 12.5px; }
 }
 `;
 

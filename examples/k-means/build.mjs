@@ -139,18 +139,12 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 #cents tr.changed { background: var(--hl); }
 #cents tr.changed td.pos { font-weight: 700; }
 #curve { margin-top: 28px; padding: 0 6px 6px; }
-#curve .tick { font: 11.5px ui-monospace, Menlo, monospace; fill: var(--muted); }
-#curve .tick.end { text-anchor: end; } #curve .tick.mid { text-anchor: middle; }
-.curve { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
 .jdot { fill: var(--card); stroke: var(--ink); stroke-width: 1.2; }
 .jdot.upd { fill: var(--ink); }
-.cursor { stroke: var(--accent); stroke-width: 1.2; }
-.dot { fill: var(--accent); }
 .sw-fast .pt { transition: none; }
 @media (max-width: 820px) {
   .km { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "plot" "code" "cent" "curve"; }
   #cents th, #cents td { padding: 6px 3px; font-size: 12px; }
-  #curve .tick { font-size: 12.5px; }
 }
 `;
 
