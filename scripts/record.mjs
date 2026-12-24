@@ -9,7 +9,8 @@ const USAGE = `usage: node scripts/record.mjs page.html --out name [--width 1280
 
 Plays the page in headless Chrome for --seconds and records it with ffmpeg (always with
 reduced motion off, whatever the system says):
-writes <name>.mp4 and <name>.gif. The idle tour plays unless the hash pauses it; add play=1 to the hash to play from a given step.
+writes <name>.mp4 and <name>.gif. The idle tour plays unless the hash pauses it; add play=1 to the hash to play from a given
+step, rate=1.5 to set the phases per second, scenario=name to press one of the figure's switches.
 --card crops to the figure card. Needs ffmpeg on PATH.`;
 
 const args = { width: 1280, seconds: 12, hash: "", scale: 1.5, gifWidth: 960, card: false, out: null, page: null };

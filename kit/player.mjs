@@ -32,6 +32,8 @@ export function createPlayer({ root, steps, phases, speeds, render, tour }) {
     pos = step * phases + Math.min(phases - 1, Number(hash.get("phase")) || 0);
   }
 
+  if (Number(hash.get("rate")) > 0) speeds = speeds.map((s, k) => (k === speed ? { ...s, rate: Number(hash.get("rate")) } : s));
+
   function state(now) {
     const k = Math.min(total - 1, Math.floor(pos));
     const detail = speeds[speed].detail;
@@ -174,6 +176,17 @@ export function createPlayer({ root, steps, phases, speeds, render, tour }) {
   if (touched) root.classList.add("sw-touched");
   if (!touched && !reduce && tour) playing = true;
   if (hash.get("play") === "1") playing = true;
+  const scenario = hash.get("scenario") && root.querySelector(`[data-scenario="${CSS.escape(hash.get("scenario"))}"]`);
+  if (scenario) {
+    const [from, run] = [pos, playing];
+    setTimeout(() => {
+      scenario.click();
+      moveTo(from, false);
+      playing = run;
+      paint();
+      wake();
+    });
+  }
   addEventListener("resize", () => {
     paint();
     wake();

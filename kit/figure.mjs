@@ -130,6 +130,20 @@ body {
 .sw-curve .cursor { stroke: var(--accent); stroke-width: 1.2; }
 .sw-curve .dot { fill: var(--accent); } .sw-curve .dot.pos { fill: var(--pos); } .sw-curve .dot.neg { fill: var(--neg); }
 @media (max-width: 820px) { .sw-curve .tick { font-size: 12.5px; } }
+.sw-iso { display: block; width: 100%; height: auto; }
+.sw-iso text { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+.sw-iso .stitle { font-size: 13px; font-weight: 700; fill: var(--ink); }
+.sw-iso .ftext { font-size: 15px; fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
+.sw-iso .ftext.value { fill: var(--ink); }
+.sw-iso .ftext.strong { fill: var(--ink); font-weight: 700; }
+.sw-iso .iso-text { font-size: 15px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+.sw-iso .tray { fill: color-mix(in srgb, var(--ink) 5%, var(--card)); stroke: var(--line); }
+.sw-iso .iso-face { stroke: var(--card); stroke-width: .8; stroke-linejoin: round; }
+.sw-iso .iso-box.on .iso-face { stroke: var(--accent); stroke-width: 2.3; }
+.sw-iso .iso-box.on.plain .iso-face { stroke: var(--ink); stroke-width: 1.6; }
+.sw-iso .trail { fill: none; stroke: var(--accent); stroke-width: 2.7; stroke-linejoin: round; }
+.sw-iso .trail.plain { stroke: var(--muted); stroke-width: 2; }
+.sw-iso .arrow { fill: var(--accent); } .sw-iso .arrow.plain { fill: var(--muted); }
 .sw-say { margin: 0; padding: 10px 14px 12px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; min-height: 5.2em; }
 .sw-what { color: var(--ink); }
 .sw-why { display: block; margin-top: 3px; color: var(--muted); }

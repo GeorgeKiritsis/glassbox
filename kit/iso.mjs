@@ -49,7 +49,7 @@ export function createIso(svg, { azimuth = 22, elevation = 38, scale = 30, origi
     };
     b.paint = (rgb, { text: words = label.textContent, toward = rgb, on = false, show = true, alpha = 1 } = {}) => {
       const fill = words ? legible(rgb, toward) : rgb;
-      set(g, { visibility: show ? "visible" : "hidden", opacity: alpha, class: `iso-box ${cls}${on ? " on" : ""}` });
+      set(g, { visibility: show ? "visible" : "hidden", opacity: alpha, class: `iso-box ${cls}${on ? ` on ${on === true ? "" : on}` : ""}` });
       set(top, { fill: css(fill) });
       set(front, { fill: css(mixRgb(fill, dark, 0.14)) });
       set(side, { fill: css(mixRgb(fill, dark, 0.26)) });
