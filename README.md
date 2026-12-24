@@ -18,9 +18,9 @@
   <a href="#roadmap">Roadmap</a>
 </p>
 
-<p align="center"><img src=".github/assets/hero.gif" width="820" alt="A 2-4-1 neural network in the middle of a backward pass: gradients flow back from the output to the hidden units in green, the hidden units show their error terms, the input space shows the training points and the decision boundary, the pseudocode highlights the line computing the hidden errors with its live values, and a loss curve sits underneath."></p>
+<p align="center"><img src=".github/assets/hero.gif" width="820" alt="Three figures playing in turn. A five-stage CPU pipeline drawn as hardware, where a loaded value skips the register file on a forwarding wire. A cache beside the memory that maps to it, where three lines fight over two slots. A small neural network training until its decision boundary wraps around the data."></p>
 
-<p align="center"><sub><code>examples/backprop-mlp</code> playing its idle tour. <a href="https://georgekiritsis.github.io/glassbox/">Open the gallery</a> to try all fourteen figures.</sub></p>
+<p align="center"><sub><code>pipeline</code>, <code>cache</code> and <code>backprop-mlp</code>, playing. <a href="https://georgekiritsis.github.io/glassbox/">Open the gallery</a> to try all fourteen figures.</sub></p>
 
 ---
 
@@ -113,6 +113,7 @@ glassbox/
 │   ├── figure.mjs        page and card builder, themes, inline() for the page script
 │   ├── player.mjs        time: play, phases, scrubbing, keyboard, tour, URL state
 │   ├── draw.mjs          SVG helpers, narration, callouts, colour scales, contours
+│   ├── iso.mjs           isometric scenes: boxes, floors, wires, text on planes
 │   └── rng.mjs           seeded random numbers
 ├── references/craft.md   layout, colour, text and motion rules
 ├── scripts/
@@ -134,7 +135,7 @@ glassbox/
 v0.1.0 shipped the skill, the kit, the checks and eleven examples. Next, roughly in order:
 
 **Drawing**
-- [ ] An isometric mode for computer architecture, so caches, pipelines and memory are drawn as hardware, with the same truth checks underneath.
+- [x] An isometric mode for computer architecture, with the same truth checks underneath: the cache and the pipeline use it.
 - [x] Shared building blocks: the pseudocode panel and the run curve.
 - [ ] More of them (trees, graphs, matrices, timelines) as figures need them.
 - [ ] Export: a figure as a lone SVG, as a React component, and as a short clip for slides or social posts.

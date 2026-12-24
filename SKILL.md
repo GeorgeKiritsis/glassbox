@@ -12,11 +12,11 @@ A glassbox figure is the opposite of a black box: the reader watches the computa
 Fourteen complete examples ship with the skill. Open the closest one before you start; each has `model.mjs`, `view.mjs`, `build.mjs` and the built page.
 
 - `examples/dijkstra/` runs Dijkstra on a 10-node graph. Steps are events of two kinds (pick and settle the closest node, or relax one edge), each with two phases; clicking a node restarts from it (`player.reload`). The reference for graphs, tables and callouts on edges.
-- `examples/cache/` runs `c[i] = a[i] + b[i]` through a 2-way set-associative cache, with a switch between two memory layouts (75% hits, or a conflict miss on every access). The reference for HTML-only figures and for comparing scenarios.
+- `examples/cache/` runs `c[i] = a[i] + b[i]` through a 2-way set-associative cache, with a switch between two memory layouts (75% hits, or a conflict miss on every access). Its `scene.mjs` is the reference for isometric scenes, with a flat table on phones, and for comparing scenarios.
 - `examples/backprop-mlp/` is a 2-4-1 network learning XOR with SGD. Each training step is split into six phases (pick a sample, forward hidden, forward output, output error, hidden error, update), each with a narration, a callout at the computation that decides it, and its line of pseudocode with live values. The network, the input space with its decision boundary and the loss curve all render from the same state. `node build.mjs --check` gradient-checks the model, `node build.mjs` writes `backprop-mlp.html`, and `check-ui` passes with 0 problems. It is the reference for everything below.
 - Algorithms: `examples/quicksort/` (bars with the live partition invariant and an explicit stack), `examples/hash-table/` (linear probing, collisions, a tombstone, probe arrows), `examples/edit-distance/` (a DP table filled cell by cell, then the traceback and the alignment), `examples/min-heap/` (a tree and its array moving together).
 - Machine learning: `examples/gradient-descent/` (two methods on one contour plot, with vectors drawn to scale), `examples/k-means/` (a plane shaded by nearest centroid, centroid trails, inertia that never rises), `examples/attention/` (Q, the scores, the weights and V sharing columns), `examples/conv2d/` (a window over a grid, three scenarios).
-- Computer architecture: `examples/pipeline/` (a five-stage datapath with forwarding paths, the pipeline diagram, forwarding on and off), `examples/tlb/` (address bit fields, a TLB, a page table and a page fault), `examples/branch-predictor/` (a state machine, a history strip and two predictors on one curve).
+- Computer architecture: `examples/pipeline/` (an isometric scene: stages in a row, register file and memory behind, values travelling on wires; forwarding on and off), `examples/tlb/` (address bit fields, a TLB, a page table and a page fault), `examples/branch-predictor/` (a state machine, a history strip and two predictors on one curve).
 
 ## The one idea that matters
 
@@ -60,12 +60,12 @@ Work in this order. Most of the quality is decided in steps 2 and 3.
 4. **Pick the views.**
    - **Main view**: the structure being changed (the array, the graph, the network, the pipeline, the cache sets).
    - **Side views**: the pseudocode with live values is almost always one. Add a curve (loss, comparisons, hit rate) or a second space (input space, address breakdown) when it shows the effect of the steps.
-   - Style: clean 2D for algorithms and ML. For computer architecture, draw the hardware as a 2D datapath (stages as blocks, latches between them, buses as lines) until the isometric mode lands.
+   - Style: clean 2D for algorithms and ML. For computer architecture, use the isometric scene when **where things sit** is part of the explanation: a line that can only go to one set, a value that goes the long way round or takes a shortcut. If position means nothing, a flat table or datapath is clearer; don't use depth as decoration. See "Isometric scenes" in `references/craft.md`.
    - Read `references/craft.md` for layout, colour and text rules before you draw.
 
 5. **Build the page** with the kit:
    - `kit/figure.mjs`: `page({...})` writes the standalone HTML: the card with `Fig n`, a title and three tabs (**Animation**, the live figure with its legend; **About**, the `caption` and any `about` HTML: what is run, sizes, assumptions, simplifications; **Checks**, the lines `--check` printed), an optional `intro` card shown during the idle tour (`{ title, text }`: what the figure shows and what to watch), controls, hint (keyboard on desktop, touch on phones), readout, legend, caption, light and dark themes. Panels are `.sw-panel` with a `.sw-plabel`; the narration is a `<p class="sw-say">`. `inline([...files])` turns ES modules into one inline script. `checked(check)` runs your `check()` (which returns `true` or `false`), prints its lines and exits under `--check`, refuses to build when it fails, and returns the lines for the Checks tab. Keep long explanations out of the Animation tab: it holds the figure, the narration and the legend, and everything else goes to About.
-   - `kit/player.mjs`: `createPlayer({ root, steps, phases, speeds, render, tour })` owns time: play and pause, one phase forward and back, whole steps with Shift, scrubbing, speeds, the idle tour, keyboard, reduced motion, pausing offscreen, resizing, and `#step=&phase=&theme=` in the URL. It calls `render({ step, phase, frac, detail })`, and exposes `window.__sw` for the checks.
+   - `kit/player.mjs`: `createPlayer({ root, steps, phases, speeds, render, tour })` owns time: play and pause, one phase forward and back, whole steps with Shift, scrubbing, speeds, the idle tour, keyboard, reduced motion, pausing offscreen, resizing, and `#step=&phase=&theme=&scenario=` in the URL. It calls `render({ step, phase, frac, detail })`, and exposes `window.__sw` for the checks.
    - `kit/draw.mjs`:
      - SVG `el`/`set`, theme `readTokens`, `diverging` colours, `fmt` for signed numbers, `ease`, `lerp`, `contour` (marching squares), `clipLine`.
      - `narrate(node, { what, why }, glossary)` for the narration, with `[[term]]` and `[[shown|key]]` glossary links.
@@ -74,6 +74,8 @@ Work in this order. Most of the quality is decided in steps 2 and 3.
      - `inkOn(fill)` picks the dark or light text class for a filled shape, and `legible(fill, toward)` lightens or darkens a fill until text on it reaches 4.5:1.
    - Pseudocode: `codePanel(label, lines, { stacked })` in `build.mjs` (each line a string or `[code, indent]`; `stacked` puts values under the code in a narrow column) and `createCode()` in the view → `.show(activeLine, values)`, where a falsy value hides that line's value. `activeLine` can be an array, or -1 for none. `.vals` are the value nodes, for `facts`.
    - A curve over the run (loss, hits, misses): `createCurve(svg, { series: [{ values, tone }], scale, yTicks, xTicks, left, inset })`, where `scale` maps a value to 0–1 and ticks are `[value, label]` pairs → `.move(k)`. `tone` is `"pos"`, `"neg"` or omitted.
+   - `kit/iso.mjs`: `createIso(svg, { azimuth, elevation, scale, origin })` in world units (x along the row, y towards the reader, z up) → `floor(x, y, w, d, cls)` and `floorText(x, y, text, cls)` for things printed on the ground, `box({ x, y, z, w, d, h })` → `.move({...})` and `.paint(rgb, { text, on, show, alpha })`, `line([[x, y], ...])` for wires, `point(x, y, z)` to anchor callouts, and `sort()` after moving anything. Give the `<svg>` the class `sw-iso`; floors, labels and wires have ready classes there (`tray`, `ftext`, `ftext strong`, `ftext value`, `stitle`, `trail`). Put the scene in its own `scene.mjs`.
+   - The files given to `inline` share one scope: top-level names must differ between them. The build stops if the script does not parse.
    - Your `view.mjs` defines `main()`: build the DOM once, then `render(state)` only sets attributes. No re-creating nodes per frame. Set `render.retheme` to re-read colours.
    - Set `render.facts(state)` to a list of `{ node, text, what }`: numbers the page must show, recomputed from the model (not copied from what `render` wrote). `check-ui` fails when the page disagrees.
    - `narrow` is true under 820 px: use it when the SVG needs a different arrangement or shorter numbers on phones, instead of calling `matchMedia` yourself.
@@ -93,7 +95,7 @@ Work in this order. Most of the quality is decided in steps 2 and 3.
    | Pipelines | final registers and memory equal an ISA-level interpreter; cycle count is what the hazards predict |
 
 7. **Check the page: `node scripts/check-ui.mjs examples/<name>/<name>.html --out shots`.** It must end `ui: 0 problems`. It steps through every phase of the first three steps, a middle and the last step, and one fast frame, in both themes, at 1280 and 390 px, plus the About and Checks tabs, and fails on:
-   - text on text, text crossed by a line or path, text half on a shape (text inside a node, or on an opaque plate drawn above the lines, is fine; mark a label that belongs to a line or shape with `data-on="<id>"`),
+   - text on text, text crossed by a line or path, text half on a shape or hidden behind one (text inside a node, or on an opaque plate drawn above the lines, is fine; mark a label that belongs to a line or shape with `data-on="<id>"`),
    - text spilling out of its SVG or panel, text rendered under 11 px (10 px on phones),
    - contrast under 4.5:1 against what is really behind it (3:1 for large text), measured from the screenshot,
    - anything marked `data-nowrap` that wraps, controls under 28 px on phones,
@@ -115,4 +117,4 @@ One standalone HTML file with no external requests, next to its `build.mjs`, `mo
 
 - It is not a chart library and not a slide tool. If there is no step to take, there is nothing to run.
 - Keep traces small enough to hold in memory: thousands of steps, not millions.
-- The isometric hardware mode is planned, not built. Architecture figures are 2D datapaths for now.
+- The isometric scene is for desktop widths. Under 820 px, show a flat table or datapath of the same state instead.

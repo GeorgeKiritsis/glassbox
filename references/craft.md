@@ -73,3 +73,14 @@ Every rule here comes from a figure that was correct, passed `check-ui`, and sti
 - **One name, one thing, everywhere.** The pseudocode, the picture and the narration use the same symbol for a quantity, and no symbol means two things on one page (`i` for the loop and `i` for the table entry).
 - **One colour, one meaning.** If the legend says blue is "parent > child", every such edge is blue in every phase, including the one being compared. Say what a colour means in each panel that uses it.
 - **Show why it stops.** The step where a loop ends is where readers get lost: print the test that failed (`first child 2·4+1 = 9, not < n = 9`).
+
+## Isometric scenes
+
+`examples/cache` and `examples/pipeline` are the references. Both earn the third dimension with position:
+
+- **Make position mean something.** In the cache, memory stands beside the cache with each line in the row of the only set it can go to, so three lines competing for two slots is something you see. In the pipeline, the register file stands behind the stages, so a write travels the long way round and forwarding is visibly the short way.
+- **Show movement as movement.** What moves between two places (a line, a value, an instruction) is a box that travels there during `frac`, and is at rest, labelled, when the phase settles.
+- **Text lies on the planes**, on the top face of a box or printed on the floor, short enough to fit with room around it. Titles and callouts stay flat. At 15 to 16 units a label still reads after the plane squashes it; `check-ui` measures the squashed size.
+- **Leave a row free behind anything tall** for its label. A box hides what is printed right behind it, and `check-ui` reports text as hidden.
+- **Keep the solids quiet.** Two or three greys for structure, one tint for data, the accent outline for what is in use now. Dim the rows and boxes the phase does not involve.
+- **Nothing decorative.** No shadows, screws or logos: every solid is something the model has.

@@ -21,7 +21,7 @@
   {
     "prompt": "/glassbox explain a classic 5-stage RISC pipeline with a load-use hazard and forwarding, for my computer architecture course notes",
     "expect": [
-      "a 2D datapath with IF, ID, EX, MEM, WB and the pipeline registers between them",
+      "the five stages IF, ID, EX, MEM, WB with the pipeline registers between them, each stage named in plain words",
       "a cycle-by-cycle trace of a short real instruction sequence, with the stall and the forwarding path shown when they happen",
       "--check compares the final registers with an ISA-level interpreter and the cycle count with the expected stalls"
     ]
