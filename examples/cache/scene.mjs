@@ -115,7 +115,7 @@ export function createScene(svg) {
     iso.sort();
 
     const filled = ph === 3 && !a.hit;
-    const wire = (path, x0, x1, y, on) => set(path, { d: `M${iso.point(x0, y).join(",")}L${iso.point(x1, y).join(",")}`, visibility: on ? "visible" : "hidden" });
+    const wire = (path, x0, x1, y, on) => set(path, { d: iso.line([[x0, y], [x1, y]]), visibility: on ? "visible" : "hidden" });
     const back = filled && a.evicted && a.evicted.dirty;
     wire(inArrow, GAP[1], GAP[0], slotY + (back ? 0.2 : 0.5), filled);
     wire(outArrow, GAP[0], GAP[1], slotY + 0.85, back);

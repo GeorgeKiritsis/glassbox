@@ -662,6 +662,9 @@ function createCallout(svg, layer, id) {
       const [x1, y1] = at(bb.x + bb.width, bb.y + bb.height);
       out.plates.push({ x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0) });
     }
+    for (const f of svg.querySelectorAll("polygon.iso-top")) {
+      if (seen(f, "fill") && getComputedStyle(f.parentNode).visibility !== "hidden") out.plates.push(f.getBBox());
+    }
     for (const c of svg.querySelectorAll("circle")) {
       if (g.contains(c) || (getComputedStyle(c).fill === "none" && Number(c.getAttribute("opacity") ?? 1) === 0)) continue;
       const [cx, cy] = local(c)(c.cx.baseVal.value, c.cy.baseVal.value);

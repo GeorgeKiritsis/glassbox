@@ -681,6 +681,9 @@ function createCallout(svg, layer, id) {
       const [x1, y1] = at(bb.x + bb.width, bb.y + bb.height);
       out.plates.push({ x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0) });
     }
+    for (const f of svg.querySelectorAll("polygon.iso-top")) {
+      if (seen(f, "fill") && getComputedStyle(f.parentNode).visibility !== "hidden") out.plates.push(f.getBBox());
+    }
     for (const c of svg.querySelectorAll("circle")) {
       if (g.contains(c) || (getComputedStyle(c).fill === "none" && Number(c.getAttribute("opacity") ?? 1) === 0)) continue;
       const [cx, cy] = local(c)(c.cx.baseVal.value, c.cy.baseVal.value);
@@ -819,6 +822,8 @@ function createIso(svg, { azimuth = 22, elevation = 38, scale = 30, origin = [0,
     return el("polygon", { points: rect(x, y, w, d, z), class: cls }, base);
   }
 
+  const line = (list) => "M" + list.map(([x, y, z]) => point(x, y, z).map((v) => v.toFixed(1)).join(",")).join("L");
+
   function floorText(x, y, text, cls, z = 0) {
     return el("text", { transform: onPlane(x, y, z), class: cls, text }, base);
   }
@@ -860,7 +865,7 @@ function createIso(svg, { azimuth = 22, elevation = 38, scale = 30, origin = [0,
     if (order.some((b, k) => solids.children[k] !== b.g)) solids.append(...order.map((b) => b.g));
   }
 
-  return { point, rect, floor, floorText, box, sort };
+  return { point, line, rect, floor, floorText, box, sort };
 }
 
 function createPlayer({ root, steps, phases, speeds, render, tour }) {
@@ -1190,7 +1195,7 @@ function createScene(svg) {
     iso.sort();
 
     const filled = ph === 3 && !a.hit;
-    const wire = (path, x0, x1, y, on) => set(path, { d: `M${iso.point(x0, y).join(",")}L${iso.point(x1, y).join(",")}`, visibility: on ? "visible" : "hidden" });
+    const wire = (path, x0, x1, y, on) => set(path, { d: iso.line([[x0, y], [x1, y]]), visibility: on ? "visible" : "hidden" });
     const back = filled && a.evicted && a.evicted.dirty;
     wire(inArrow, GAP[1], GAP[0], slotY + (back ? 0.2 : 0.5), filled);
     wire(outArrow, GAP[0], GAP[1], slotY + 0.85, back);
