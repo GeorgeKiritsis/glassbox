@@ -1,0 +1,1315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2D convolution in a CNN</title>
+<style>
+:root {
+  --bg: #f4f2ec; --card: #fbfaf6; --ink: #1d1c19; --muted: #5f5b53; --faint: #b9b4a8;
+  --line: #dcd8cd; --grid: #ebe8df; --pos: #d9692b; --neg: #2f6fd0; --mid: #e9e5da;
+  --accent: #0f9d77; --code: #f1eee6; --hl: #fff3c7; --c3: #8a55c9; --c4: #a77b0f;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121315; --card: #1a1b1e; --ink: #ecebe6; --muted: #aaa79f; --faint: #5b5953;
+    --line: #2d2e32; --grid: #232428; --pos: #f08a4b; --neg: #5b95ea; --mid: #2a2b2f;
+    --accent: #3cc79b; --code: #202125; --hl: #3a3420; --c3: #b48ef0; --c4: #d8b04a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121315; --card: #1a1b1e; --ink: #ecebe6; --muted: #aaa79f; --faint: #5b5953;
+  --line: #2d2e32; --grid: #232428; --pos: #f08a4b; --neg: #5b95ea; --mid: #2a2b2f;
+  --accent: #3cc79b; --code: #202125; --hl: #3a3420; --c3: #b48ef0; --c4: #d8b04a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body {
+  font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  padding: 40px 16px 56px; overflow-x: hidden;
+}
+.sw-wrap { max-width: 1080px; margin: 0 auto; }
+.sw-card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  padding: 18px 22px 14px; position: relative;
+}
+.sw-head, .sw-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.sw-head { margin-bottom: 14px; align-items: center; }
+.sw-tabs { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; margin-right: auto; margin-left: 10px; }
+.sw-tabs [role="tab"] { display: inline-flex; align-items: center; gap: 6px; font: 600 12.5px/1 ui-sans-serif, system-ui, -apple-system, sans-serif; color: var(--muted); background: transparent; border: 0; border-radius: 6px; height: 28px; padding: 0 11px 0 9px; cursor: pointer; }
+.sw-tabs [role="tab"][aria-selected="true"] { background: var(--ink); color: var(--card); }
+.sw-tabs [role="tab"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sw-doc { max-width: 74ch; padding: 6px 4px 10px; font-size: 15px; line-height: 1.6; }
+.sw-doc p { margin: 0 0 12px; }
+.sw-doc code { font: 13.5px ui-monospace, "SF Mono", Menlo, monospace; }
+.sw-about { max-width: 860px; }
+.sw-about .sw-lead { font-size: 16px; line-height: 1.6; color: var(--ink); margin: 0 0 20px; max-width: 74ch; }
+.sw-about h3 { font: 600 11.5px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 26px 0 12px; }
+.sw-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 0; }
+.sw-facts div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); }
+.sw-facts dt { font-size: 12.5px; color: var(--muted); margin: 0 0 3px; }
+.sw-facts dd { margin: 0; font: 600 14px/1.35 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); }
+.sw-phases { list-style: none; counter-reset: ph; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sw-phases li { counter-increment: ph; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 2px 12px; align-items: baseline; }
+.sw-phases li::before { content: counter(ph); grid-row: span 2; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 600 12px ui-monospace, Menlo, monospace; background: var(--hl); color: var(--ink); align-self: start; }
+.sw-phases b { font-weight: 600; }
+.sw-phases span { color: var(--muted); font-size: 14.5px; }
+.sw-key { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sw-key li { display: flex; align-items: center; gap: 10px; font-size: 14.5px; }
+.sw-key i { width: 22px; height: 6px; border-radius: 3px; flex: none; }
+.sw-key li.sw-read { align-items: baseline; }
+.sw-key li.sw-read::before { content: ""; width: 6px; height: 6px; margin: 0 8px; border-radius: 50%; background: var(--faint); flex: none; transform: translateY(-2px); }
+.sw-about pre { font: 13px/1.55 ui-monospace, "SF Mono", Menlo, monospace; background: var(--code); border-radius: 10px; padding: 12px 14px; margin: 0 0 10px; overflow-x: auto; }
+.sw-about ul.sw-list { margin: 0; padding-left: 20px; }
+.sw-about ul.sw-list li { margin: 0 0 6px; }
+.sw-note { border-left: 3px solid var(--accent); background: var(--bg); border-radius: 0 10px 10px 0; padding: 10px 14px; margin: 0 0 10px; }
+.sw-note p:last-child { margin-bottom: 0; }
+.sw-checks { margin: 0 0 14px; padding: 0; list-style: none; font: 13.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+.sw-checks li { padding: 7px 0 7px 24px; border-bottom: 1px solid var(--line); position: relative; }
+.sw-checks li::before { content: "✓"; position: absolute; left: 4px; color: var(--accent); font-weight: 700; }
+.sw-muted { color: var(--muted); }
+.sw-fig { font: 600 12px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sw-title { font-size: 15px; font-weight: 600; text-align: right; }
+.sw-foot { margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+.sw-readout { font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.sw-hint kbd { font: 11px ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--ink); }
+.sw-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 2px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.sw-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.sw-legend i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; }
+.sw-caption { margin: 4px 4px 0; font-size: 13.5px; color: var(--muted); max-width: 78ch; }
+.sw-controls { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+#sw-tab-animation { position: relative; }
+.sw-controls button {
+  font: 600 12px/1 ui-monospace, Menlo, monospace; color: var(--ink); background: transparent;
+  border: 1px solid var(--line); border-radius: 7px; height: 30px; min-width: 30px; padding: 0 9px; cursor: pointer;
+}
+.sw-controls button:hover { border-color: var(--faint); }
+.sw-controls button[aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.sw-controls input[type=range] { flex: 1; min-width: 60px; accent-color: var(--accent); }
+.sw-speeds { display: inline-flex; gap: 4px; }
+.sw-icon { display: inline-grid; place-items: center; padding: 0 !important; width: 34px; }
+.sw-icon svg, .sw-tabs svg { width: 16px; height: 16px; display: block; }
+.sw-icon .i-pause, .sw-icon[data-playing="true"] .i-play { display: none; }
+.sw-icon[data-playing="true"] .i-pause { display: block; }
+.sw-tools { display: inline-flex; align-items: center; gap: 14px; margin-left: auto; }
+.sw-switch {
+  position: relative; width: 52px; height: 28px; flex: none; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--code); cursor: pointer; padding: 0;
+}
+.sw-switch:focus-visible, .sw-icon:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sw-knob {
+  position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: var(--card);
+  border: 1px solid var(--line); display: grid; place-items: center; color: var(--ink); transition: transform .25s ease;
+}
+.sw-knob svg { width: 14px; height: 14px; display: block; }
+.sw-switch[aria-checked="true"] .sw-knob { transform: translateX(24px); }
+.sw-switch .i-moon, .sw-switch[aria-checked="true"] .i-sun { display: none; }
+.sw-switch[aria-checked="true"] .i-moon { display: block; }
+.sw-controls input[type=range] { height: 28px; }
+.sw-panel { border: 1px solid var(--line); border-radius: 10px; position: relative; min-width: 0; }
+.sw-plabel { position: absolute; top: 9px; left: 12px; font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); z-index: 1; }
+.sw-code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
+.sw-code .row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
+.sw-code .row.on { background: var(--hl); }
+.sw-code .row.on .v { color: var(--ink); }
+.sw-code .row code { font: inherit; white-space: pre; }
+.sw-code .row .v { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sw-code.stacked .row { flex-direction: column; gap: 0; }
+.sw-code.stacked .row code { white-space: pre-wrap; }
+.sw-code.stacked .row .v { white-space: normal; padding-left: 2ch; }
+.sw-code.stacked .row .v:empty { display: none; }
+@media (max-width: 820px) {
+  .sw-code .row { flex-direction: column; gap: 0; }
+  .sw-code .row code { white-space: pre-wrap; }
+  .sw-code .row .v { white-space: normal; }
+}
+.sw-curve .axis { stroke: var(--ink); stroke-opacity: .12; stroke-width: 1; }
+.sw-curve .tick { font: 11.5px ui-monospace, Menlo, monospace; fill: var(--muted); }
+.sw-curve .tick.end { text-anchor: end; } .sw-curve .tick.mid { text-anchor: middle; }
+.sw-curve .curve { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.sw-curve .curve.pos { stroke: var(--pos); } .sw-curve .curve.neg { stroke: var(--neg); }
+.sw-curve .cursor { stroke: var(--accent); stroke-width: 1.2; }
+.sw-curve .dot { fill: var(--accent); } .sw-curve .dot.pos { fill: var(--pos); } .sw-curve .dot.neg { fill: var(--neg); }
+@media (max-width: 820px) { .sw-curve .tick { font-size: 12.5px; } }
+.sw-say { margin: 0; padding: 10px 14px 12px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; min-height: 5.2em; }
+.sw-what { color: var(--ink); }
+.sw-why { display: block; margin-top: 3px; color: var(--muted); }
+.sw-term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline: none; }
+.sw-term:hover::after, .sw-term:focus::after {
+  content: attr(data-def); position: absolute; left: 0; top: calc(100% + 6px); width: max-content; max-width: min(280px, 70vw);
+  background: var(--ink); color: var(--card); font-size: 12.5px; line-height: 1.4; padding: 7px 9px; border-radius: 7px; z-index: 10; white-space: normal;
+}
+.sw-changed { animation: sw-flash 1.4s ease-out; border-radius: 4px; }
+@keyframes sw-flash { 0%, 35% { background: var(--hl); } 100% { background: transparent; } }
+.sw-intro {
+  position: absolute; left: 50%; top: 62px; transform: translateX(-50%); width: min(520px, calc(100% - 32px));
+  background: var(--ink); color: var(--card); padding: 12px 16px; border-radius: 10px; font-size: 14px; line-height: 1.45;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .18); z-index: 5; transition: opacity .4s, visibility .4s;
+}
+.sw-intro { animation: sw-intro-out .6s ease 5.5s forwards; }
+@keyframes sw-intro-out { to { opacity: 0; visibility: hidden; } }
+.sw-intro b { display: block; margin-bottom: 3px; }
+.sw-touched .sw-intro { opacity: 0; visibility: hidden; pointer-events: none; }
+.sw-callout-plate { fill: var(--card); stroke: var(--accent); stroke-width: 1.3; }
+.sw-callout-text { font: 600 12.5px ui-monospace, "SF Mono", Menlo, monospace; fill: var(--ink); }
+.ink-dark { fill: #1d1c19; } .ink-light { fill: #faf9f5; }
+[data-nowrap] { white-space: nowrap; }
+.sw-hint-touch { display: none; }
+@media (hover: none), (max-width: 640px) { .sw-hint-keys { display: none; } .sw-hint-touch { display: inline; } }
+@media (max-width: 640px) {
+  body { padding: 16px 16px 40px; }
+  .sw-card { padding: 14px 12px 12px; }
+  .sw-head, .sw-foot { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .sw-title, .sw-readout { text-align: left; }
+  .sw-head { align-items: flex-start; }
+  .sw-tabs { margin-left: 0; order: 3; }
+  .sw-head { position: relative; }
+  .sw-tools { margin-left: 0; }
+  .sw-switch { position: absolute; top: -2px; right: 0; }
+  .sw-title { padding-right: 60px; }
+  .sw-icon { width: 36px; }
+  .sw-controls { flex-wrap: wrap; gap: 6px; }
+  .sw-controls button { padding: 0 7px; height: 32px; min-width: 32px; }
+  .sw-controls input[type=range] { order: 9; flex-basis: 100%; }
+  .sw-intro { top: 96px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.cv-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-areas: "main main" "code side"; gap: 14px; }
+.main-panel { grid-area: main; } .code-panel { grid-area: code; } .side-panel { grid-area: side; padding: 34px 14px 14px; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+#conv { padding: 6px 8px 4px; }
+#conv text { font-family: ui-monospace, "SF Mono", Menlo, monospace; text-anchor: middle; }
+#conv .phase { text-anchor: start; font-size: 13px; font-weight: 600; fill: var(--ink); letter-spacing: .02em; }
+#conv .cv { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#conv .idx { font-size: 12px; fill: var(--muted); }
+#conv .gname { font-size: 13px; fill: var(--ink); font-weight: 600; }
+#conv .gsub { font-size: 12px; fill: var(--muted); }
+#conv .sw-callout-text { text-anchor: start; font-size: 13px; }
+.cell { transition: fill .3s; }
+.win { fill: none; stroke: var(--accent); stroke-width: 3; }
+.win.ghost { stroke-dasharray: 5 4; stroke-width: 2; }
+.ring { fill: none; stroke: var(--accent); stroke-width: 2.4; }
+.kern { display: flex; flex-wrap: wrap; gap: 6px; }
+.kern button { font: 600 12.5px/1 ui-monospace, Menlo, monospace; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 7px; height: 30px; padding: 0 10px; cursor: pointer; }
+.kern button[aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.kdesc { margin: 10px 2px 12px; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.kdesc b { color: var(--ink); font-weight: 600; }
+.nums { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+.nums div { border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; background: var(--bg); }
+.nums dt { font-size: 12.5px; color: var(--muted); margin: 0 0 2px; }
+.nums dd { margin: 0; font: 600 13px/1.35 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); font-variant-numeric: tabular-nums; }
+.sw-fast .cell { transition: none; }
+@media (max-width: 820px) {
+  .cv-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "code" "side"; }
+  .nums { grid-template-columns: 1fr; }
+  #conv { padding: 4px 0 0; }
+  #conv .phase, #conv .cv, #conv .gname, #conv .sw-callout-text { font-size: 17px; }
+  #conv .idx, #conv .gsub { font-size: 16px; }
+}
+</style>
+</head>
+<body>
+<main class="sw-wrap">
+<figure class="sw-card" style="margin:0">
+  <div class="sw-head">
+    <span class="sw-fig">Fig 13</span>
+    <span class="sw-tabs" role="tablist" aria-label="Views"><button role="tab" id="sw-tabbtn-animation" data-tab="animation" aria-controls="sw-tab-animation" aria-selected="true" tabindex="0"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.8v6.4a.6.6 0 0 0 .9.5l5-3.2a.6.6 0 0 0 0-1l-5-3.2a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>Animation</button><button role="tab" id="sw-tabbtn-about" data-tab="about" aria-controls="sw-tab-about" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.3" fill="currentColor"/></svg>About</button><button role="tab" id="sw-tabbtn-checks" data-tab="checks" aria-controls="sw-tab-checks" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.2 12.3l2.6 2.6 5-5.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Checks</button></span>
+    <span class="sw-tools"><span class="sw-title">A 2D convolution, one output cell at a time</span><button class="sw-switch" data-act="theme" role="switch" aria-checked="false" aria-label="Dark mode"><span class="sw-knob"><span class="i-sun"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span class="i-moon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z" fill="currentColor"/></svg></span></span></button></span>
+  </div>
+  <div class="sw-tab" id="sw-tab-animation" role="tabpanel" aria-labelledby="sw-tabbtn-animation">
+    <div class="sw-controls">
+  <button class="sw-icon" data-act="play" aria-label="Play"><span class="i-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg></span><span class="i-pause"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg></span></button>
+  <button class="sw-icon" data-act="prev" aria-label="Previous phase"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5.5" width="2.6" height="13" rx="1" fill="currentColor"/><path d="M19 6.6v10.8a.9.9 0 0 1-1.38.76L9.9 13.3a.9.9 0 0 1 0-1.52l7.72-4.94A.9.9 0 0 1 19 6.6z" fill="currentColor"/></svg></button>
+  <button class="sw-icon" data-act="next" aria-label="Next phase"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.4" y="5.5" width="2.6" height="13" rx="1" fill="currentColor"/><path d="M5 6.6v10.8a.9.9 0 0 0 1.38.76l7.72-4.86a.9.9 0 0 0 0-1.52L6.38 6.84A.9.9 0 0 0 5 6.6z" fill="currentColor"/></svg></button>
+  <input data-act="scrub" type="range" min="0" max="0" value="0" aria-label="Step">
+  <span class="sw-speeds"><button data-speed="0" aria-pressed="false">explain</button><button data-speed="1" aria-pressed="false">fast</button></span>
+</div>
+    <div class="sw-intro" role="note"><b>One filter of a convolutional layer, sliding over a 7×7 image.</b>At every position the 3×3 kernel multiplies the pixels under it, adds them up with a bias, and ReLU keeps the positive part. Watch the feature map Y fill in.</div>
+    <div class="cv-grid">
+  <div class="sw-panel main-panel"><svg id="conv" viewBox="0 0 1010 432" role="img" aria-label="A 3×3 kernel sliding over a 7×7 input, the 9 products, the sum z and the ReLU output Y"></svg><p class="sw-say" id="say" aria-live="polite"></p></div>
+  <div class="sw-panel code-panel"><span class="sw-plabel">one filter, one output cell per step</span><div id="code" class="sw-code"><div class="row"><code>for i in 1..5, j in 1..5:</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">patch ← X[i..i+2, j..j+2]</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">P ← patch ⊙ K</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">z[i,j] ← ΣP + b</code><span class="v"></span></div><div class="row"><code style="padding-left:2ch">Y[i,j] ← max(0, z[i,j])</code><span class="v"></span></div></div></div>
+  <div class="sw-panel side-panel"><span class="sw-plabel">which pattern the filter looks for</span>
+    <div class="kern" role="group" aria-label="Kernel"><button data-kernel="vertical" data-scenario="vertical" aria-pressed="true">vertical edge</button><button data-kernel="horizontal" data-scenario="horizontal" aria-pressed="false">horizontal edge</button><button data-kernel="blob" data-scenario="blob" aria-pressed="false">bright patch</button></div>
+    <p class="kdesc" id="kdesc"></p>
+    <dl class="nums">
+      <div><dt>output size: (input − kernel) / stride + 1</dt><dd>(7 − 3) / 1 + 1 = 5</dd></div>
+      <div><dt>parameters of this filter</dt><dd>9 weights + 1 bias = 10</dd></div>
+      <div><dt>dense layer, 49 pixels → 25 outputs: weights + biases</dt><dd>49 × 25 + 25 = 1,250</dd></div>
+      <div><dt>Y &gt; 0 so far</dt><dd id="n-active"></dd></div>
+    </dl>
+  </div>
+</div>
+    <div class="sw-foot"><span class="sw-hint"><span class="sw-hint-keys"><kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one phase · <kbd>⇧</kbd> whole position · drag to scrub</span><span class="sw-hint-touch">tap play to start, the arrows to step, drag to scrub</span></span><span class="sw-readout" id="readout"></span></div>
+    <div class="sw-legend"><span><i style="background:var(--pos)"></i>positive value (deeper = larger, scaled per grid)</span><span><i style="background:var(--neg)"></i>negative value</span><span><i style="background:var(--mid)"></i>zero (blank: not computed yet)</span><span><i style="background:var(--accent)"></i>window and what is computed now</span></div>
+  </div>
+  <div class="sw-tab sw-doc" id="sw-tab-about" role="tabpanel" aria-labelledby="sw-tabbtn-about" hidden>
+    <div class="sw-about"><p class="sw-lead">A convolutional layer does not look at the whole image at once. It slides a small grid of weights, the kernel, over it, and at every position computes one number: the sum of pixel × weight under the window, plus a bias. Here one 3×3 kernel slides over a 7×7 image, 25 positions in all, and ReLU turns the 5×5 map of sums into a feature map.</p>
+    <h3>At a glance</h3><dl class="sw-facts"><div><dt>input X</dt><dd>7×7, 1 channel, whole numbers 0–9</dd></div><div><dt>kernel K</dt><dd>3×3 weights + bias b</dd></div><div><dt>stride, padding</dt><dd>1, none</dd></div><div><dt>output</dt><dd>5×5 = 25 cells, one per step</dd></div><div><dt>parameters</dt><dd>10, shared by all 25 positions</dd></div><div><dt>dense equivalent</dt><dd>1,250 parameters</dd></div></dl>
+    <h3>One step, phase by phase</h3><ol class="sw-phases"><li><b>Slide the window</b><span>Move the 3×3 window to the next position, one column right, or back to column 1 of the next row. Position (i, j) makes output cell (i, j).</span></li><li><b>Multiply</b><span>Multiply every pixel under the window by the kernel weight in the same place: 9 products P = patch ⊙ K.</span></li><li><b>Sum and add the bias</b><span>z = ΣP + b, one number. It is large when the patch looks like the kernel's pattern.</span></li><li><b>ReLU</b><span>Y = max(0, z): keep positive responses, set the rest to 0. Y is the feature map.</span></li></ol>
+    <h3>How to read the picture</h3><ul class="sw-key"><li><i style="background:var(--pos)"></i>positive value (deeper = larger, scaled per grid)</li><li><i style="background:var(--neg)"></i>negative value</li><li><i style="background:var(--mid)"></i>zero (blank: not computed yet)</li><li><i style="background:var(--accent)"></i>window and what is computed now</li><li class="sw-read">Left to right: the input X, the kernel K above the 9 products P, the map of sums z, and the feature map Y after ReLU.</li><li class="sw-read">The green frame is the window on X; the dashed frame is the output cell it will produce. A thinner ring marks the one product the callout works out.</li><li class="sw-read">Small numbers along the edges are row and column indices, counted from 1.</li></ul>
+    <h3>The three kernels</h3><ul class="sw-list"><li><b>vertical edge</b>, rows [−1 0 1] [−1 0 1] [−1 0 1], b = −3: looks for low on the left, high on the right, so it fires at the left edge of the Γ.</li><li><b>horizontal edge</b>, rows [−1 −1 −1] [0 0 0] [1 1 1], b = −3: looks for low above, high below, so it fires at the top edge of the Γ.</li><li><b>bright patch</b>, rows [1 1 1] [1 1 1] [1 1 1], b = −45: looks for high pixels under the whole window, so it fires at where the window lies mostly inside the Γ.</li></ul><p>A trained CNN learns its kernels by gradient descent; the first layer of an image network typically ends up with edge detectors much like the first two.</p>
+    <h3>Convolution or cross-correlation?</h3><div class="sw-note"><p>Deep-learning libraries slide the kernel as it is, without flipping it. Mathematicians call that cross-correlation; a true convolution rotates the kernel 180° first. For a layer whose kernel is learned it makes no difference, since it would just learn the rotated kernel, so the name "convolution" stuck. The check confirms that the textbook convolution with the rotated kernel gives the same sums.</p></div>
+    <h3>What a real layer adds</h3><ul class="sw-list"><li><b>Channels.</b> A colour image has 3 channels, and later layers have dozens. The kernel then has one 3×3 slice per input channel, and z sums the products over all of them: still one number per position.</li><li><b>Many filters.</b> A layer runs many kernels side by side, say 64; each gives its own feature map, and together they are the next layer's channels.</li><li><b>Padding and stride.</b> Zero padding around X keeps the output the same size as the input; a stride of 2 skips every other position and halves it. In general the size is (n + 2p − k) / s + 1.</li><li><b>Learning.</b> K and b are trained, not hand-set, and the layer is usually followed by pooling or more convolutions.</li></ul>
+    <h3>Why this beats a dense layer</h3><p>The same 10 parameters are used at every position (weight sharing), and each output depends only on the 9 pixels under its window (local connectivity). A dense layer from the 49 pixels to 25 outputs would need 1,250 parameters, and it would have to learn the same edge detector separately at every place in the image. Sharing also makes the layer translation-equivariant: move the image one pixel and the feature map moves one cell, which the check confirms.</p>
+    <h3>What the check proves</h3><div class="sw-note"><p><code>build.mjs --check</code> recomputes every map two other ways: as one matrix product after unrolling the 25 windows (im2col, how many libraries actually do it), and with the textbook formula for convolution, Σ X[p−u][q−v]·F[u][v], using the kernel rotated 180°. Both agree exactly with the window-by-window loop the figure runs, for all three kernels. It also checks that shifting the image one pixel shifts the map one cell, that every printed calculation is in whole numbers, and that two runs are identical.</p></div>
+    </div>
+  </div>
+  <div class="sw-tab sw-doc" id="sw-tab-checks" role="tabpanel" aria-labelledby="sw-tabbtn-checks" hidden>
+    <p>Before this page was built, <code>build.mjs --check</code> tested the model that drives it. The build refuses to write the page if any of these fail.</p>
+    <ul class="sw-checks"><li>im2col: unrolling the 25 windows into a 25×9 matrix and multiplying by K gives the same z map, exactly, for all 3 kernels</li><li>cross-correlation: the textbook convolution Σ X[p−u][q−v]·F[u][v] with F = K rotated 180° gives the same sums, exactly, for all 3 kernels</li><li>size: a 3×3 window with stride 1 fits (7 − 3) / 1 + 1 = 5 times across and down a 7×7 image: 25 steps, a 5×5 map</li><li>translation: shifting the image one pixel right shifts z one cell right (20 cells that stay in frame, all 3 kernels)</li><li>by hand: every pixel, weight and bias is a whole number, so all 825 printed products, sums and ReLUs come out the same on a calculator</li><li>vertical edge: Y &gt; 0 at 5 of 25 positions, (1,1) (2,1) (3,1) (4,1) (5,1)</li><li>horizontal edge: Y &gt; 0 at 5 of 25 positions, (1,1) (1,2) (1,3) (1,4) (1,5)</li><li>bright patch: Y &gt; 0 at 9 of 25 positions, (1,2) (1,3) (2,1) (2,2) (2,3) (3,1) (3,2) (4,1) (4,2)</li><li>features: the vertical-edge filter fires only in column 1 (the shape's left edge), the horizontal-edge filter only in row 1 (its top edge)</li><li>weight sharing: 9 weights + 1 bias = 10 parameters reused at all 25 positions; a dense layer from 49 pixels to 25 outputs needs 1250</li><li>determinism: two runs identical (image seed 20261224)</li></ul>
+    <p class="sw-muted">Reproduce with <code>node build.mjs --check</code> next to this page's source.</p>
+  </div>
+</figure>
+</main>
+<script>
+(() => {
+  const tabs = [...document.querySelectorAll('.sw-tabs [role="tab"]')];
+  const anim = document.getElementById("sw-tab-animation");
+  const show = (name, focus) => {
+    if (!anim.hidden && anim.offsetHeight) {
+      for (const p of document.querySelectorAll(".sw-doc")) p.style.minHeight = anim.offsetHeight + "px";
+    }
+    for (const t of tabs) {
+      const on = t.dataset.tab === name;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById("sw-tab-" + t.dataset.tab).hidden = !on;
+      if (on && focus) t.focus();
+    }
+  };
+  tabs.forEach((t, k) => {
+    t.addEventListener("click", () => show(t.dataset.tab));
+    t.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      show(tabs[(k + d + tabs.length) % tabs.length].dataset.tab, true);
+    });
+  });
+  const want = new URLSearchParams(location.hash.slice(1)).get("tab");
+  if (want && tabs.some((t) => t.dataset.tab === want)) show(want);
+})();
+(() => {
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function rand() {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function gaussian(rand) {
+  const u = 1 - rand();
+  const v = rand();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+function shuffled(n, rand) {
+  const order = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
+}
+
+
+// One convolutional filter of a CNN layer: a 7×7 single-channel image,
+// a 3×3 kernel plus a bias, stride 1, no padding, then ReLU.
+const CONV = { n: 7, k: 3, stride: 1, seed: 20261224 };
+
+// The shape drawn in the image: a "Γ" of high values on a low background.
+const SHAPE = [
+  ".......",
+  ".####..",
+  ".####..",
+  ".##....",
+  ".##....",
+  ".##....",
+  ".......",
+];
+
+const KERNELS = {
+  vertical: {
+    label: "vertical edge",
+    K: [[-1, 0, 1], [-1, 0, 1], [-1, 0, 1]],
+    b: -3,
+    pattern: "low on the left, high on the right",
+    fires: "the left edge of the Γ",
+  },
+  horizontal: {
+    label: "horizontal edge",
+    K: [[-1, -1, -1], [0, 0, 0], [1, 1, 1]],
+    b: -3,
+    pattern: "low above, high below",
+    fires: "the top edge of the Γ",
+  },
+  blob: {
+    label: "bright patch",
+    K: [[1, 1, 1], [1, 1, 1], [1, 1, 1]],
+    b: -45,
+    pattern: "high pixels under the whole window",
+    fires: "where the window lies mostly inside the Γ",
+  },
+};
+
+const PHASES = ["slide", "multiply", "sum", "relu"];
+
+function makeImage(cfg = CONV) {
+  const rand = mulberry32(cfg.seed);
+  return SHAPE.map((row) => [...row].map((ch) => (ch === "#" ? 7 + Math.floor(rand() * 3) : Math.floor(rand() * 2))));
+}
+
+const outSize = (n, k, s) => Math.floor((n - k) / s) + 1;
+
+// The convolution exactly as a CNN layer computes it (cross-correlation:
+// the kernel is not flipped), one output position per step.
+function run(kernel = "vertical", cfg = CONV, X = makeImage(cfg)) {
+  const { K, b } = KERNELS[kernel];
+  const m = outSize(cfg.n, cfg.k, cfg.stride);
+  const steps = [];
+  for (let i = 0; i < m; i++) {
+    for (let j = 0; j < m; j++) {
+      const r0 = i * cfg.stride;
+      const c0 = j * cfg.stride;
+      const patch = K.map((row, u) => row.map((_, v) => X[r0 + u][c0 + v]));
+      const P = K.map((row, u) => row.map((w, v) => patch[u][v] * w));
+      const sum = P.flat().reduce((a, p) => a + p, 0);
+      const z = sum + b;
+      const y = Math.max(0, z);
+      steps.push({ i, j, r0, c0, patch, P, sum, z, y });
+    }
+  }
+  const Z = Array.from({ length: m }, (_, i) => steps.slice(i * m, (i + 1) * m).map((s) => s.z));
+  const Y = Z.map((row) => row.map((z) => Math.max(0, z)));
+  return { cfg, kernel, K, b, X, m, steps, Z, Y };
+}
+
+const NS = "http://www.w3.org/2000/svg";
+
+function el(tag, attrs = {}, parent) {
+  const node = document.createElementNS(NS, tag);
+  set(node, attrs);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+
+function set(node, attrs) {
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "text") node.textContent = v;
+    else if (k === "style") Object.assign(node.style, v);
+    else node.setAttribute(k, v);
+  }
+  return node;
+}
+
+function hexToRgb(hex) {
+  const h = hex.replace("#", "");
+  const n = parseInt(h.length === 3 ? h.replace(/./g, "$&$&") : h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function readTokens(names) {
+  const cs = getComputedStyle(document.documentElement);
+  const out = {};
+  for (const n of names) out[n] = hexToRgb(cs.getPropertyValue("--" + n).trim());
+  return out;
+}
+
+function mixRgb(a, b, t) {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+
+function css(rgb) {
+  return `rgb(${Math.round(rgb[0])} ${Math.round(rgb[1])} ${Math.round(rgb[2])})`;
+}
+
+function diverging(v, scale, T) {
+  const t = Math.min(1, Math.abs(v) / scale) ** 0.75;
+  return mixRgb(T.mid, v >= 0 ? T.pos : T.neg, t);
+}
+
+function fmt(v, d = 2) {
+  const s = Math.abs(v).toFixed(d);
+  return (v < 0 && Number(s) !== 0 ? "−" : "+") + s;
+}
+
+const ease = (t) => 1 - (1 - t) ** 3;
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+function contour(values, n, level) {
+  const segs = [];
+  const at = (i, j) => values[j * n + i];
+  const cross = (a, b) => (level - a) / (b - a);
+  for (let j = 0; j < n - 1; j++) {
+    for (let i = 0; i < n - 1; i++) {
+      const v = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
+      const pts = [];
+      const corners = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+      for (let e = 0; e < 4; e++) {
+        const a = v[e];
+        const b = v[(e + 1) % 4];
+        if ((a < level) !== (b < level)) {
+          const t = cross(a, b);
+          const [x0, y0] = corners[e];
+          const [x1, y1] = corners[(e + 1) % 4];
+          pts.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t]);
+        }
+      }
+      if (pts.length === 2) segs.push(pts);
+      if (pts.length === 4) segs.push([pts[0], pts[1]], [pts[2], pts[3]]);
+    }
+  }
+  return segs;
+}
+
+function clipLine(a, b, c, lo, hi) {
+  const pts = [];
+  const add = (x, y) => {
+    if (x >= lo - 1e-9 && x <= hi + 1e-9 && y >= lo - 1e-9 && y <= hi + 1e-9) pts.push([x, y]);
+  };
+  if (Math.abs(b) > 1e-9) {
+    add(lo, -(a * lo + c) / b);
+    add(hi, -(a * hi + c) / b);
+  }
+  if (Math.abs(a) > 1e-9) {
+    add(-(b * lo + c) / a, lo);
+    add(-(b * hi + c) / a, hi);
+  }
+  if (pts.length < 2) return null;
+  let best = [pts[0], pts[1]];
+  let bestD = -1;
+  for (const p of pts) for (const q of pts) {
+    const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
+    if (d > bestD) { bestD = d; best = [p, q]; }
+  }
+  return best;
+}
+
+function luminance(rgb) {
+  const f = (v) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+}
+
+function inkOn(fill) {
+  const l = luminance(fill);
+  const dark = (l + 0.05) / (luminance([29, 28, 25]) + 0.05);
+  const light = (luminance([250, 249, 245]) + 0.05) / (l + 0.05);
+  return dark >= light ? "ink-dark" : "ink-light";
+}
+
+function terms(node, text, glossary = {}) {
+  node.textContent = "";
+  for (const part of text.split(/(\[\[[^\]]+\]\])/)) {
+    const m = /^\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/.exec(part);
+    if (!m) {
+      node.appendChild(document.createTextNode(part));
+      continue;
+    }
+    const word = m[1];
+    const key = (m[2] || word).toLowerCase();
+    const def = glossary[key];
+    if (!def) {
+      node.appendChild(document.createTextNode(word));
+      continue;
+    }
+    const t = document.createElement("span");
+    t.className = "sw-term";
+    t.tabIndex = 0;
+    t.dataset.def = def;
+    t.textContent = word;
+    node.appendChild(t);
+  }
+}
+
+function narrate(node, { what, why }, glossary) {
+  let w = node.querySelector(".sw-what");
+  let y = node.querySelector(".sw-why");
+  if (!w) {
+    w = document.createElement("span");
+    w.className = "sw-what";
+    y = document.createElement("span");
+    y.className = "sw-why";
+    node.append(w, y);
+  }
+  terms(w, what || "", glossary);
+  terms(y, why || "", glossary);
+  const tallest = (node.tallest ??= {});
+  const width = node.clientWidth;
+  node.style.minHeight = tallest[width] ? tallest[width] + "px" : "";
+  if (node.offsetHeight > (tallest[width] || 0)) {
+    tallest[width] = node.offsetHeight;
+    node.style.minHeight = tallest[width] + "px";
+  }
+}
+
+function createCurve(svg, { series, yTicks, xTicks, scale, left = 36, inset = 0 }) {
+  const { width: W, height: H } = svg.viewBox.baseVal;
+  const pad = { l: left, r: 12, t: 14, b: 26 };
+  const n = series[0].values.length;
+  const x = (k) => pad.l + ((k + inset) / (n - 1 + 2 * inset)) * (W - pad.l - pad.r);
+  const y = (v) => pad.t + (1 - clamp(scale(v), 0, 1)) * (H - pad.t - pad.b);
+  svg.classList.add("sw-curve");
+  for (const [v, text] of yTicks) {
+    el("line", { x1: pad.l, x2: W - pad.r, y1: y(v), y2: y(v), class: "axis" }, svg);
+    el("text", { x: pad.l - 7, y: y(v) + 4, class: "tick end", text }, svg);
+  }
+  for (const [k, text] of xTicks) el("text", { x: x(k), y: H - 7, class: "tick mid", text }, svg);
+  for (const { values, tone = "" } of series) {
+    el("path", { d: values.map((v, k) => `${k ? "L" : "M"}${x(k).toFixed(1)},${y(v).toFixed(1)}`).join(""), class: `curve ${tone}` }, svg);
+  }
+  const marks = el("g", {}, svg);
+  const cursor = el("line", { y1: pad.t, y2: H - pad.b, class: "cursor" }, svg);
+  const dots = series.map(({ tone = "" }) => el("circle", { r: 3.8, class: `dot ${tone}` }, svg));
+  return {
+    x,
+    y,
+    marks,
+    move(k, at = []) {
+      set(cursor, { x1: x(k), x2: x(k) });
+      dots.forEach((d, i) => set(d, { cx: x(k), cy: y(at[i] ?? series[i].values[k]) }));
+    },
+  };
+}
+
+function createCode(panel = document.getElementById("code")) {
+  const rows = [...panel.querySelectorAll(".row")];
+  const code = rows.map((r) => r.querySelector("code"));
+  const vals = rows.map((r) => r.querySelector(".v"));
+  return {
+    vals,
+    show(active, values, lines) {
+      const on = Array.isArray(active) ? active : [active];
+      rows.forEach((row, k) => {
+        row.classList.toggle("on", on.includes(k));
+        vals[k].textContent = values[k] || "";
+        if (lines) code[k].textContent = lines[k];
+      });
+    },
+  };
+}
+
+function readout(node, parts) {
+  const key = parts.map((p) => (typeof p === "string" ? p : p.text)).join("|");
+  if (node.dataset.key === key) return;
+  node.dataset.key = key;
+  node.textContent = "";
+  parts.forEach((p, k) => {
+    if (k) node.appendChild(document.createTextNode(" · "));
+    const s = document.createElement("span");
+    s.dataset.nowrap = "";
+    s.textContent = typeof p === "string" ? p : p.text;
+    if (p.changed) s.className = "sw-changed";
+    node.appendChild(s);
+  });
+}
+
+function createCallout(svg, layer, id) {
+  const g = el("g", { class: "sw-callout", "data-on": id, visibility: "hidden" }, layer);
+  const plate = el("rect", { rx: 5, class: "sw-callout-plate" }, g);
+  const text = el("text", { class: "sw-callout-text" }, g);
+  const pad = { x: 7, y: 4 };
+
+  function obstacles(avoid) {
+    const out = { boxes: [...avoid], plates: [], circles: [], segs: [] };
+    const inv = svg.getScreenCTM().inverse();
+    const local = (el) => {
+      const m = inv.multiply(el.getScreenCTM());
+      return (x, y) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f];
+    };
+    const seen = (el, attr) => {
+      const cs = getComputedStyle(el);
+      return cs.visibility !== "hidden" && cs.display !== "none" && cs[attr] !== "none" && Number(cs.opacity) * Number(attr === "fill" ? cs.fillOpacity : cs.strokeOpacity) >= 0.2;
+    };
+    for (const t of svg.querySelectorAll("text")) {
+      if (g.contains(t) || !t.textContent.trim() || getComputedStyle(t).visibility === "hidden") continue;
+      const bb = t.getBBox();
+      if (!bb.width) continue;
+      const at = local(t);
+      const [x0, y0] = at(bb.x, bb.y);
+      const [x1, y1] = at(bb.x + bb.width, bb.y + bb.height);
+      out.boxes.push({ x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0) });
+    }
+    const vb = svg.viewBox.baseVal;
+    for (const r of svg.querySelectorAll("rect")) {
+      if (g.contains(r) || !seen(r, "fill")) continue;
+      const bb = r.getBBox();
+      if (bb.width * bb.height > 0.4 * vb.width * vb.height) continue;
+      const at = local(r);
+      const [x0, y0] = at(bb.x, bb.y);
+      const [x1, y1] = at(bb.x + bb.width, bb.y + bb.height);
+      out.plates.push({ x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0) });
+    }
+    for (const c of svg.querySelectorAll("circle")) {
+      if (g.contains(c) || (getComputedStyle(c).fill === "none" && Number(c.getAttribute("opacity") ?? 1) === 0)) continue;
+      const [cx, cy] = local(c)(c.cx.baseVal.value, c.cy.baseVal.value);
+      out.circles.push([cx, cy, c.r.baseVal.value]);
+    }
+    for (const l of svg.querySelectorAll("line")) {
+      const cs = getComputedStyle(l);
+      if (g.contains(l) || Number(cs.opacity) < 0.2 || cs.visibility === "hidden") continue;
+      const at = local(l);
+      out.segs.push([...at(l.x1.baseVal.value, l.y1.baseVal.value), ...at(l.x2.baseVal.value, l.y2.baseVal.value)]);
+    }
+    for (const p of svg.querySelectorAll("path, polyline")) {
+      if (g.contains(p) || !seen(p, "stroke") || typeof p.getTotalLength !== "function") continue;
+      const len = p.getTotalLength();
+      if (!len) continue;
+      const at = local(p);
+      const n = Math.min(400, Math.ceil(len / 8));
+      let prev = null;
+      for (let k = 0; k <= n; k++) {
+        const pt = p.getPointAtLength((len * k) / n);
+        const q = at(pt.x, pt.y);
+        if (prev && Math.hypot(q[0] - prev[0], q[1] - prev[1]) < 30) out.segs.push([...prev, ...q]);
+        prev = q;
+      }
+    }
+    return out;
+  }
+
+  function cost(b, obs, view) {
+    let c = 0;
+    if (b.x < view.x || b.y < view.y || b.x + b.width > view.x + view.width || b.y + b.height > view.y + view.height) c += 1e6;
+    for (const o of obs.boxes) {
+      const w = Math.min(b.x + b.width, o.x + o.width) - Math.max(b.x, o.x);
+      const h = Math.min(b.y + b.height, o.y + o.height) - Math.max(b.y, o.y);
+      if (w > 0 && h > 0) c += 5000 + w * h;
+    }
+    for (const o of obs.plates) {
+      const w = Math.min(b.x + b.width, o.x + o.width) - Math.max(b.x, o.x);
+      const h = Math.min(b.y + b.height, o.y + o.height) - Math.max(b.y, o.y);
+      if (w > 0 && h > 0) c += 400;
+    }
+    for (const [cx, cy, r] of obs.circles) {
+      const nx = Math.max(b.x, Math.min(cx, b.x + b.width));
+      const ny = Math.max(b.y, Math.min(cy, b.y + b.height));
+      if (Math.hypot(nx - cx, ny - cy) < r + 2) c += 3000;
+    }
+    for (const [x1, y1, x2, y2] of obs.segs) {
+      const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 4);
+      for (let k = 0; k <= n; k++) {
+        const x = x1 + ((x2 - x1) * k) / n;
+        const y = y1 + ((y2 - y1) * k) / n;
+        if (x > b.x && x < b.x + b.width && y > b.y && y < b.y + b.height) {
+          c += 6;
+          break;
+        }
+      }
+    }
+    return c;
+  }
+
+  return {
+    show([ax, ay], label, { gap = 10, short, avoid = [] } = {}) {
+      const vb = svg.viewBox.baseVal;
+      const view = { x: vb.x + 2, y: vb.y + 2, width: vb.width - 4, height: vb.height - 4 };
+      g.setAttribute("visibility", "hidden");
+      const obs = obstacles(avoid);
+      const place = (words) => {
+        text.textContent = words;
+        set(text, { x: 0, y: 0 });
+        const tb = text.getBBox();
+        const w = tb.width + 2 * pad.x;
+        const h = tb.height + 2 * pad.y;
+        let best = null;
+        for (const d of [gap, gap + 14, gap + 30, gap + 50, gap + 75, gap + 105]) {
+          for (let a = 0; a < 24; a++) {
+            const ang = (a / 24) * 2 * Math.PI;
+            const x = Math.max(view.x, Math.min(view.x + view.width - w, ax + Math.cos(ang) * (d + w / 2) - w / 2));
+            const y = Math.max(view.y, Math.min(view.y + view.height - h, ay + Math.sin(ang) * (d + h / 2) - h / 2));
+            const b = { x, y, width: w, height: h };
+            const c = cost(b, obs, view) + d * 0.5 + Math.hypot(x + w / 2 - ax, y + h / 2 - ay) * 0.2;
+            if (!best || c < best.c) best = { c, b, w, h, tb, words };
+          }
+          if (best.c < 100) break;
+        }
+        return best;
+      };
+      let best = place(label);
+      if (best.c >= 1000 && short) {
+        const alt = place(short);
+        if (alt.c < best.c) best = alt;
+      }
+      text.textContent = best.words;
+      set(plate, { x: best.b.x, y: best.b.y, width: best.w, height: best.h });
+      set(text, { x: best.b.x + pad.x, y: best.b.y + pad.y - best.tb.y });
+      g.setAttribute("visibility", "visible");
+    },
+    hide() {
+      g.setAttribute("visibility", "hidden");
+    },
+  };
+}
+
+function legible(fill, toward, min = 4.6) {
+  const dark = luminance([29, 28, 25]);
+  const light = luminance([250, 249, 245]);
+  let f = fill;
+  for (let k = 0; k < 14; k++) {
+    const l = luminance(f);
+    if (Math.max((l + 0.05) / (dark + 0.05), (light + 0.05) / (l + 0.05)) >= min) return f;
+    f = mixRgb(f, toward, 0.1);
+  }
+  return f;
+}
+
+function createPlayer({ root, steps, phases, speeds, render, tour }) {
+  let total = steps * phases;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const narrowQuery = matchMedia("(max-width: 820px)");
+  const q = (s) => root.querySelector(s);
+  const playBtn = q('[data-act="play"]');
+  const scrub = q('[data-act="scrub"]');
+  const speedBtns = [...root.querySelectorAll("[data-speed]")];
+  const themeBtn = q('[data-act="theme"]');
+  const isDark = () => getComputedStyle(document.documentElement).colorScheme.includes("dark");
+  const syncTheme = () => themeBtn?.setAttribute("aria-checked", String(isDark()));
+  scrub.max = String(total - 1);
+
+  let pos = 0;
+  let speed = 0;
+  let playing = false;
+  let touched = false;
+  let visible = true;
+  let raf = 0;
+  let last = 0;
+  let enteredAt = -Infinity;
+  let shownKey = -1;
+  let holdUntil = 0;
+  let restart = false;
+
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (hash.get("theme")) document.documentElement.dataset.theme = hash.get("theme");
+  if (hash.has("speed")) speed = Math.min(speeds.length - 1, Number(hash.get("speed")) || 0);
+  if (hash.has("step")) {
+    touched = true;
+    const step = Math.min(steps - 1, Number(hash.get("step")) || 0);
+    pos = step * phases + Math.min(phases - 1, Number(hash.get("phase")) || 0);
+  }
+
+  function state(now) {
+    const k = Math.min(total - 1, Math.floor(pos));
+    const detail = speeds[speed].detail;
+    if (k !== shownKey) {
+      shownKey = k;
+      enteredAt = detail && !reduce ? now : -Infinity;
+    }
+    const frac = Math.min(1, (now - enteredAt) / Math.min(650, 700 / speeds[speed].rate));
+    return { step: Math.floor(k / phases), phase: detail ? k % phases : phases - 1, frac: detail ? frac : 1, detail, narrow: narrowQuery.matches };
+  }
+
+  function paint(now = performance.now()) {
+    const s = state(now);
+    render(s);
+    scrub.value = String(Math.floor(pos));
+    playBtn.dataset.playing = String(playing);
+    playBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
+    speedBtns.forEach((b, k) => b.setAttribute("aria-pressed", String(k === speed)));
+    root.classList.toggle("sw-fast", !s.detail);
+    return s;
+  }
+
+  function advance(now, dt) {
+    if (now < holdUntil) return;
+    if (restart) {
+      restart = false;
+      pos = 0;
+      speed = 0;
+    }
+    pos += dt * speeds[speed].rate;
+    const touring = tour && !touched;
+    if (touring && speed === 0 && pos >= tour.explainSteps * phases) speed = tour.fastSpeed;
+    if (pos >= total - 1) {
+      pos = total - 1;
+      if (touring) {
+        holdUntil = now + tour.hold;
+        restart = true;
+      } else playing = false;
+    }
+  }
+
+  function tick(now) {
+    raf = 0;
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+    last = now;
+    if (playing) advance(now, dt);
+    const s = paint(now);
+    if (visible && (playing || s.frac < 1)) raf = requestAnimationFrame(tick);
+    else last = 0;
+  }
+
+  function wake() {
+    if (!raf && visible) raf = requestAnimationFrame(tick);
+  }
+
+  function take() {
+    touched = true;
+    root.classList.add("sw-touched");
+    holdUntil = 0;
+    restart = false;
+  }
+
+  function moveTo(k, animate) {
+    pos = Math.max(0, Math.min(total - 1, k));
+    shownKey = Math.floor(pos);
+    enteredAt = animate && !reduce ? performance.now() : -Infinity;
+    paint();
+    wake();
+  }
+
+  function stepBy(d) {
+    take();
+    playing = false;
+    if (!speeds[speed].detail) speed = 0;
+    moveTo(Math.floor(pos) + d, true);
+  }
+
+  function toggle() {
+    take();
+    if (!playing && pos >= total - 1) pos = 0;
+    playing = !playing;
+    paint();
+    wake();
+  }
+
+  root.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.act === "play") toggle();
+    else if (b.dataset.act === "prev") stepBy(-1);
+    else if (b.dataset.act === "next") stepBy(1);
+    else if (b.dataset.act === "theme") {
+      document.documentElement.dataset.theme = isDark() ? "light" : "dark";
+      syncTheme();
+      render.retheme?.();
+      paint();
+    } else if (b.dataset.speed) {
+      take();
+      speed = Number(b.dataset.speed);
+      shownKey = -1;
+      paint();
+      wake();
+    }
+  });
+
+  scrub.addEventListener("input", () => {
+    take();
+    playing = false;
+    moveTo(Number(scrub.value), false);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest?.('[role="tablist"]') || (e.key === " " && e.target.closest?.("button, a"))) return;
+    if (root.querySelector("#sw-tab-animation")?.hidden) return;
+    if (e.key === " ") toggle();
+    else if (e.key === "ArrowRight") stepBy(e.shiftKey ? phases : 1);
+    else if (e.key === "ArrowLeft") stepBy(e.shiftKey ? -phases : -1);
+    else if (e.key === "Home" || e.key === "End") {
+      take();
+      playing = false;
+      moveTo(e.key === "Home" ? 0 : total - 1, false);
+    } else return;
+    e.preventDefault();
+  });
+
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible) wake();
+  }).observe(root);
+
+  render.retheme?.();
+  syncTheme();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+    if (document.documentElement.dataset.theme) return;
+    syncTheme();
+    render.retheme?.();
+    paint();
+  });
+  if (touched) root.classList.add("sw-touched");
+  if (!touched && !reduce && tour) playing = true;
+  if (hash.get("play") === "1") playing = true;
+  addEventListener("resize", () => {
+    paint();
+    wake();
+  });
+  paint();
+  wake();
+  document.body.dataset.ready = "1";
+  window.__sw = {
+    info: () => ({ steps, phases, speeds: speeds.length }),
+    seek: (step, phase = 0) => moveTo(step * phases + phase, false),
+    speed: (k) => {
+      take();
+      playing = false;
+      speed = Math.max(0, Math.min(speeds.length - 1, k));
+      shownKey = -1;
+      paint();
+    },
+    state: () => state(performance.now()),
+    check: () =>
+      (render.facts?.(state(performance.now())) || [])
+        .filter((f) => !f.node.textContent.includes(f.text))
+        .map((f) => `${f.what}: page shows "${f.node.textContent.trim().slice(0, 60)}", model says "${f.text}"`),
+  };
+  return {
+    reload(n) {
+      steps = n;
+      total = steps * phases;
+      scrub.max = String(total - 1);
+      take();
+      playing = false;
+      moveTo(0, false);
+    },
+  };
+}
+
+
+
+
+const TITLES = ["slide the window", "multiply pixel by weight", "add up, plus the bias", "ReLU"];
+
+const GLOSSARY = {
+  kernel: "A small grid of weights (here 3×3) that slides over the image. In a trained CNN these weights are learned; here they are set by hand.",
+  "receptive field": "The part of the input one output cell depends on: the 9 pixels under the window.",
+  stride: "How far the window moves between positions. Stride 1: one pixel at a time.",
+  "weight sharing": "Using the same kernel weights at every position, so the layer finds the same pattern anywhere in the image.",
+  "element-wise": "Multiply the two grids cell by cell: the top-left pixel by the top-left weight, and so on. Written ⊙.",
+  bias: "One extra number b added to every sum. A negative bias acts as a threshold the sum must pass.",
+  "dot product": "Multiply two lists of numbers position by position and add the results: here 9 pixels with 9 weights.",
+  relu: "Rectified linear unit: max(0, z). Keeps positive values and replaces negative ones with 0.",
+  "feature map": "The grid of a filter's outputs. Each cell says how strongly the filter's pattern appears at that position.",
+};
+
+const int = (v) => (v < 0 ? "−" + Math.abs(v) : String(v));
+const par = (v) => (v < 0 ? `(${int(v)})` : String(v));
+
+// Positions of every grid, as [x, y, cell size], for the wide and the phone arrangement.
+const LAYOUTS = {
+  wide: {
+    vb: [1010, 432],
+    X: [44, 72, 40], K: [384, 72, 40], P: [384, 262, 40], Z: [574, 72, 38], Y: [804, 72, 38],
+    phase: [14, 24],
+  },
+  narrow: {
+    vb: [520, 734],
+    X: [40, 66, 40], K: [370, 66, 40], P: [370, 262, 40], Z: [40, 470, 40], Y: [296, 470, 40],
+    phase: [8, 26],
+  },
+};
+
+function main() {
+  let R = run("vertical");
+  let kernel = "vertical";
+  const { n, k } = CONV;
+  const m = R.m;
+  const P = PHASES.length;
+  const root = document.querySelector(".sw-card");
+  const names = ["card", "ink", "muted", "faint", "line", "pos", "neg", "mid", "accent"];
+  let T = readTokens(names);
+
+  const svg = document.getElementById("conv");
+  const phaseText = el("text", { class: "phase" }, svg);
+  const gLabels = el("g", {}, svg);
+  const gCells = el("g", {}, svg);
+  const gFrames = el("g", {}, svg);
+  const gNotes = el("g", {}, svg);
+
+  function grid(rows, cols, { index = false } = {}) {
+    const cells = Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({
+      r: el("rect", { rx: 4, class: "cell" }, gCells),
+      t: el("text", { class: "cv" }, gCells),
+    })));
+    const ri = index ? Array.from({ length: rows }, (_, a) => el("text", { class: "idx", text: a + 1 }, gLabels)) : [];
+    const ci = index ? Array.from({ length: cols }, (_, b) => el("text", { class: "idx", text: b + 1 }, gLabels)) : [];
+    const name = el("text", { class: "gname" }, gLabels);
+    const sub = el("text", { class: "gsub" }, gLabels);
+    return { rows, cols, cells, ri, ci, name, sub, at: [0, 0, 40] };
+  }
+  const G = {
+    X: grid(n, n, { index: true }),
+    K: grid(k, k),
+    P: grid(k, k),
+    Z: grid(m, m, { index: true }),
+    Y: grid(m, m, { index: true }),
+  };
+  const frame = (cls) => el("rect", { rx: 6, class: cls }, gFrames);
+  const fWin = frame("win");
+  const fK = frame("win");
+  const fP = frame("win");
+  const fOut = frame("win ghost");
+  const fZ = frame("win");
+  const fY = frame("win");
+  const rings = [frame("ring"), frame("ring"), frame("ring")];
+  const note = createCallout(svg, gNotes, "note");
+
+  let layoutKey = "";
+  function layout(narrow) {
+    const key = narrow ? "narrow" : "wide";
+    if (key === layoutKey) return;
+    layoutKey = key;
+    const L = LAYOUTS[key];
+    svg.setAttribute("viewBox", `0 0 ${L.vb[0]} ${L.vb[1]}`);
+    set(phaseText, { x: L.phase[0], y: L.phase[1] });
+    const big = narrow ? 1.3 : 1;
+    for (const [g, spot] of Object.entries(G)) {
+      const [x0, y0, cs] = L[g];
+      const gr = spot;
+      gr.at = [x0, y0, cs];
+      gr.cells.forEach((row, a) => row.forEach((c, b) => {
+        set(c.r, { x: x0 + b * cs + 1.5, y: y0 + a * cs + 1.5, width: cs - 3, height: cs - 3 });
+        set(c.t, { x: x0 + (b + 0.5) * cs, y: y0 + (a + 0.5) * cs + 4.5 * big });
+      }));
+      gr.ri.forEach((t, a) => set(t, { x: x0 - 13 * big, y: y0 + (a + 0.5) * cs + 4 * big }));
+      gr.ci.forEach((t, b) => set(t, { x: x0 + (b + 0.5) * cs, y: y0 - 9 * big }));
+      const cx = x0 + (gr.cols * cs) / 2;
+      const bottom = y0 + gr.rows * cs;
+      set(gr.name, { x: cx, y: bottom + 22 * big });
+      set(gr.sub, { x: cx, y: bottom + 40 * big });
+    }
+  }
+
+  const box = (g, a, b, h = 1, w = 1, pad = 1.5) => {
+    const [x0, y0, cs] = G[g].at;
+    return { x: x0 + b * cs - pad, y: y0 + a * cs - pad, width: w * cs + 2 * pad, height: h * cs + 2 * pad };
+  };
+  const mid = (g, a, b) => {
+    const [x0, y0, cs] = G[g].at;
+    return [x0 + (b + 0.5) * cs, y0 + (a + 0.5) * cs];
+  };
+  const show = (f, on, b) => set(f, { visibility: on ? "visible" : "hidden", ...(b || {}) });
+
+  function paint(c, value, fill) {
+    if (value === null) {
+      set(c.r, { fill: css(T.mid) });
+      c.t.textContent = "";
+      return;
+    }
+    const f = legible(fill, T.card);
+    set(c.r, { fill: css(f) });
+    c.t.textContent = value;
+    c.t.setAttribute("class", "cv " + inkOn(f));
+  }
+
+  const code = createCode();
+  const say = document.getElementById("say");
+  const out = document.getElementById("readout");
+  const kdesc = document.getElementById("kdesc");
+  const nActive = document.getElementById("n-active");
+  const kButtons = [...document.querySelectorAll("[data-kernel]")];
+
+  // The product the callout works out: the largest in size, first one on ties.
+  const worked = (st) => {
+    let best = [0, 0];
+    st.P.forEach((row, u) => row.forEach((p, v) => {
+      if (Math.abs(p) > Math.abs(st.P[best[0]][best[1]])) best = [u, v];
+    }));
+    return best;
+  };
+  const span = (a) => `${a + 1}–${a + k}`;
+  const cellName = (st) => `(${st.i + 1}, ${st.j + 1})`;
+  const sumText = (st) => `${int(st.sum)} + ${par(R.b)} = ${int(st.z)}`;
+
+  function story(st, ph, step) {
+    const K = KERNELS[kernel];
+    const last = step === R.steps.length - 1;
+    if (ph === 0) {
+      if (step === 0) {
+        return {
+          what: `The 3×3 [[kernel]] K starts at the top-left of the input X, over rows 1–3, columns 1–3. This window will produce output cell (1, 1).`,
+          why: "Each output cell depends only on the 9 pixels under its window, its [[receptive field]].",
+        };
+      }
+      const move = st.j === 0 ? `wraps back to column 1, one row down` : `slides one column right ([[stride]] 1)`;
+      return {
+        what: `The window ${move}: rows ${span(st.r0)}, columns ${span(st.c0)} of X. It will produce output cell ${cellName(st)}.`,
+        why: "K stays the same at every position. This [[weight sharing]] is what makes it a convolution: one small filter, reused everywhere.",
+      };
+    }
+    if (ph === 1) {
+      const [u, v] = worked(st);
+      const p = st.P[u][v];
+      return {
+        what: p === 0
+          ? "Multiply each pixel under the window by the weight in the same place ([[element-wise]]). All 9 products here are 0."
+          : `Multiply each pixel under the window by the weight in the same place ([[element-wise]]), giving 9 products P. ${st.P.flat().filter((q) => Math.abs(q) === Math.abs(p)).length > 1 ? "One of the largest" : "Largest"} in size: ${st.patch[u][v]} × ${par(R.K[u][v])} = ${int(p)}.`,
+        why: "A positive weight rewards a high pixel at that spot, a negative weight penalizes it, and a weight of 0 ignores it.",
+        call: [mid("P", u, v), `${st.patch[u][v]} × ${par(R.K[u][v])} = ${int(p)}`, `${int(p)}`],
+      };
+    }
+    if (ph === 2) {
+      const plus = st.P.flat().filter((q) => q > 0).reduce((a, q) => a + q, 0);
+      const minus = -st.P.flat().filter((q) => q < 0).reduce((a, q) => a + q, 0);
+      const parts = minus ? `pixels under +1 add ${plus}, pixels under −1 take away ${minus}` : `the pixels under +1 add up to ${plus}`;
+      return {
+        what: `Sum the 9 products: ${parts}, so ΣP = ${int(st.sum)}. Add the [[bias]]: z = ${sumText(st)}, into cell ${cellName(st)}.`,
+        why: `ΣP is a [[dot product]] of patch and K: it is large only when the patch has K's pattern, ${K.pattern}.`,
+        call: [mid("Z", st.i, st.j), `ΣP + b = ${sumText(st)}`, `${sumText(st)}`],
+      };
+    }
+    const why = last
+      ? `That was the last position: a 3-wide window fits 7 − 3 + 1 = 5 times across and down, so Y is 5×5.`
+      : `Y is the [[feature map]]: its positive cells mark where the pattern appears, here ${K.fires}.`;
+    return {
+      what: st.z > 0
+        ? `z = ${int(st.z)} is positive, so [[ReLU]] keeps it: Y${cellName(st)} = ${st.y}. The pattern is present here.`
+        : `z = ${int(st.z)} is not positive, so [[ReLU]] outputs 0: Y${cellName(st)} = 0. The pattern is not here.`,
+      why,
+      call: [mid("Y", st.i, st.j), `max(0, ${int(st.z)}) = ${st.y}`, `${st.y}`],
+    };
+  }
+
+  let prevStep = 0;
+  function render(s) {
+    layout(s.narrow);
+    const st = R.steps[s.step];
+    const ph = s.phase;
+    const live = s.detail;
+    const K = KERNELS[kernel];
+
+    phaseText.textContent = live ? `phase ${ph + 1}/${P}  ${TITLES[ph]}` : "one output cell per step";
+
+    G.X.name.textContent = s.narrow ? "input X" : `input X · ${n}×${n}`;
+    G.X.sub.textContent = s.narrow ? "a Γ of 7–9 on 0–1" : "a Γ of 7–9 on a background of 0–1";
+    G.K.name.textContent = "kernel K";
+    G.K.sub.textContent = `bias b = ${int(R.b)}`;
+    G.P.name.textContent = "P = patch ⊙ K";
+    G.P.sub.textContent = s.narrow ? "" : "the 9 products";
+    G.Z.name.textContent = "z = ΣP + b";
+    G.Z.sub.textContent = "before ReLU";
+    G.Y.name.textContent = "Y = max(0, z)";
+    G.Y.sub.textContent = "feature map";
+
+    R.X.forEach((row, a) => row.forEach((x, b) => paint(G.X.cells[a][b], int(x), diverging(x, 9, T))));
+    R.K.forEach((row, u) => row.forEach((w, v) => paint(G.K.cells[u][v], int(w), diverging(w, 1.6, T))));
+    const prods = !live || ph >= 1;
+    st.P.forEach((row, u) => row.forEach((p, v) => paint(G.P.cells[u][v], prods ? int(p) : null, diverging(p, 9, T))));
+    R.steps.forEach((t, q) => {
+      const zDone = q < s.step || (q === s.step && (!live || ph >= 2));
+      const yDone = q < s.step || (q === s.step && (!live || ph >= 3));
+      paint(G.Z.cells[t.i][t.j], zDone ? int(t.z) : null, diverging(t.z, 24, T));
+      paint(G.Y.cells[t.i][t.j], yDone ? int(t.y) : null, diverging(t.y, 24, T));
+    });
+
+    // The window eases from the previous position while sliding in.
+    const from = live && ph === 0 && s.frac < 1 && prevStep !== s.step ? R.steps[prevStep] : st;
+    const e = ease(s.frac);
+    const wr = lerp(from.r0, st.r0, live && ph === 0 ? e : 1);
+    const wc = lerp(from.c0, st.c0, live && ph === 0 ? e : 1);
+    if (s.frac >= 1 || ph !== 0 || !live) prevStep = s.step;
+    show(fWin, true, box("X", wr, wc, k, k, 2.5));
+    show(fK, live && ph === 1, box("K", 0, 0, k, k, 2.5));
+    show(fP, live && (ph === 1 || ph === 2), box("P", 0, 0, k, k, 2.5));
+    show(fOut, live && ph === 0, box("Z", st.i, st.j, 1, 1, 2));
+    show(fZ, live && ph === 2, box("Z", st.i, st.j, 1, 1, 2.5));
+    show(fY, live && ph === 3, box("Y", st.i, st.j, 1, 1, 2.5));
+    const [u, v] = worked(st);
+    const ringOn = live && ph === 1 && s.frac >= 0.5;
+    show(rings[0], ringOn, box("X", st.r0 + u, st.c0 + v, 1, 1, -1.5));
+    show(rings[1], ringOn, box("K", u, v, 1, 1, -1.5));
+    show(rings[2], ringOn, box("P", u, v, 1, 1, -1.5));
+
+    const done = R.steps.slice(0, s.step + (!live || ph >= 3 ? 1 : 0));
+    const active = done.filter((t) => t.y > 0).length;
+    nActive.textContent = `${active} of the ${done.length} cells done`;
+    kdesc.innerHTML = `K looks for <b>${K.pattern}</b>. The bias b = ${int(R.b)} means the 9 products must add up to more than ${-R.b} before Y is above 0.`;
+
+    const vals = [
+      `i = ${st.i + 1}, j = ${st.j + 1}`,
+      `rows ${span(st.r0)}, cols ${span(st.c0)}`,
+      `${st.patch[u][v]}×${par(R.K[u][v])} = ${int(st.P[u][v])}, …`,
+      sumText(st),
+      `max(0, ${int(st.z)}) = ${st.y}`,
+    ];
+    const line = ph + 1;
+    code.show(live ? line : -1, vals.map((t, q) => (!live || q <= line) && t));
+
+    if (live) {
+      const tale = story(st, ph, s.step);
+      narrate(say, tale, GLOSSARY);
+      if (tale.call && s.frac >= 0.5) note.show(tale.call[0], tale.call[1], { gap: 8, short: tale.call[2] });
+      else note.hide();
+    } else {
+      narrate(say, {
+        what: `Position ${s.step + 1} of ${R.steps.length}: the window has filled z and Y up to cell ${cellName(st)}.`,
+        why: `Watch where Y lights up: the ${K.label} filter fires at ${K.fires}, and stays at 0 everywhere else.`,
+      }, GLOSSARY);
+      note.hide();
+    }
+
+    readout(out, [
+      `position ${s.step + 1}/${R.steps.length}`,
+      `(i, j) = ${cellName(st)}`,
+      live && ph < 2 ? "z = –" : `z = ${int(st.z)}`,
+      `Y > 0: ${active} of ${done.length}`,
+    ]);
+  }
+
+  render.facts = (s) => {
+    const st = R.steps[s.step];
+    const recompute = () => {
+      let sum = 0;
+      for (let u = 0; u < k; u++) for (let v = 0; v < k; v++) sum += R.X[st.r0 + u][st.c0 + v] * R.K[u][v];
+      return sum + R.b;
+    };
+    const z = recompute();
+    const facts = [{ node: out, text: `position ${s.step + 1}/${R.steps.length}`, what: "readout position" }];
+    if (!s.detail || s.phase >= 2) {
+      facts.push({ node: code.vals[3], text: `= ${int(z)}`, what: "z in the code panel" });
+      facts.push({ node: G.Z.cells[st.i][st.j].t, text: int(z), what: "z cell" });
+    }
+    if (!s.detail || s.phase >= 3) facts.push({ node: G.Y.cells[st.i][st.j].t, text: String(Math.max(0, z)), what: "Y cell" });
+    const counted = R.steps.slice(0, s.step + (!s.detail || s.phase >= 3 ? 1 : 0));
+    const active = counted.filter((t) => {
+      let sum = R.b;
+      for (let u = 0; u < k; u++) for (let v = 0; v < k; v++) sum += R.X[t.r0 + u][t.c0 + v] * R.K[u][v];
+      return sum > 0;
+    }).length;
+    facts.push({ node: nActive, text: `${active} of the ${counted.length} cells`, what: "active cells so far" });
+    return facts;
+  };
+
+  render.retheme = () => {
+    T = readTokens(names);
+  };
+
+  document.querySelector(".kern").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-kernel]");
+    if (!b || b.dataset.kernel === kernel) return;
+    kernel = b.dataset.kernel;
+    R = run(kernel);
+    prevStep = 0;
+    kButtons.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    player.reload(R.steps.length);
+  });
+
+  const player = createPlayer({
+    root,
+    steps: R.steps.length,
+    phases: P,
+    speeds: [
+      { label: "explain", rate: 0.5, detail: true },
+      { label: "fast", rate: 3 * P, detail: false },
+    ],
+    render,
+    tour: { explainSteps: 2, fastSpeed: 1, hold: 3000 },
+  });
+}
+
+main();
+})();
+</script>
+</body>
+</html>
