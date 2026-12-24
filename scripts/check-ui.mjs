@@ -142,6 +142,17 @@ function measure({ minFont, phone }) {
       const tr = shrink(t.r, 1);
       const quad = t.quad || [[tr.x, tr.y], [tr.x + tr.w, tr.y], [tr.x + tr.w, tr.y + tr.h], [tr.x, tr.y + tr.h]];
       const mix = (p, q, k) => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
+      const mid = mix(mix(quad[0], quad[2], 0.5), mix(quad[1], quad[3], 0.5), 0.5);
+      const core = quad.map((p) => mix(p, mid, 0.14));
+      const inQuad = ([x, y]) => {
+        const side = core.map((p, k) => (core[(k + 1) % 4][0] - p[0]) * (y - p[1]) - (core[(k + 1) % 4][1] - p[1]) * (x - p[0]));
+        return side.every((v) => v > 0) || side.every((v) => v < 0);
+      };
+      const crosses = (p, q) => {
+        if (!t.quad) return segHitsRect(p, q, tr);
+        const n = Math.max(2, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 1.5));
+        return Array.from({ length: n + 1 }, (_, k) => mix(p, q, k / n)).some(inQuad);
+      };
       const inFill = (sh, [x, y]) => sh.isPointInFill(new DOMPoint(x, y).matrixTransform(sh.getScreenCTM().inverse()));
       const slanted = (sh) => sh.tagName === "polygon" || sh.tagName === "ellipse" || t.quad;
       const corners = [0.12, 0.88].flatMap((u) => [0.2, 0.8].map((v) => mix(mix(quad[0], quad[1], u), mix(quad[3], quad[2], u), v)));
@@ -180,7 +191,7 @@ function measure({ minFont, phone }) {
         if (ln.tagName === "line") {
           const p = toScreen(ln, ln.x1.baseVal.value, ln.y1.baseVal.value);
           const q = toScreen(ln, ln.x2.baseVal.value, ln.y2.baseVal.value);
-          cut = segHitsRect(p, q, tr);
+          cut = crosses(p, q);
         } else if (typeof ln.getTotalLength === "function") {
           if (!hit(tr, box(ln.getBoundingClientRect()))) continue;
           const len = ln.getTotalLength();
@@ -189,8 +200,8 @@ function measure({ minFont, phone }) {
           for (let k = 0; k <= n && !cut; k++) {
             const pt = ln.getPointAtLength((len * k) / n);
             const sp = toScreen(ln, pt.x, pt.y);
-            if (prev && Math.hypot(sp[0] - prev[0], sp[1] - prev[1]) < 6) cut = segHitsRect(prev, sp, tr);
-            else cut = sp[0] > tr.x && sp[0] < tr.x + tr.w && sp[1] > tr.y && sp[1] < tr.y + tr.h;
+            if (prev && Math.hypot(sp[0] - prev[0], sp[1] - prev[1]) < 6) cut = crosses(prev, sp);
+            else cut = crosses(sp, sp);
             prev = sp;
           }
         }
