@@ -153,6 +153,23 @@ export function narrate(node, { what, why }, glossary) {
   terms(y, why || "", glossary);
 }
 
+export function createCode(panel = document.getElementById("code")) {
+  const rows = [...panel.querySelectorAll(".row")];
+  const code = rows.map((r) => r.querySelector("code"));
+  const vals = rows.map((r) => r.querySelector(".v"));
+  return {
+    vals,
+    show(active, values, lines) {
+      const on = Array.isArray(active) ? active : [active];
+      rows.forEach((row, k) => {
+        row.classList.toggle("on", on.includes(k));
+        vals[k].textContent = values[k] || "";
+        if (lines) code[k].textContent = lines[k];
+      });
+    },
+  };
+}
+
 export function readout(node, parts) {
   const key = parts.map((p) => (typeof p === "string" ? p : p.text)).join("|");
   if (node.dataset.key === key) return;

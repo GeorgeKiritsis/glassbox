@@ -107,6 +107,21 @@ body {
 .sw-controls input[type=range] { height: 28px; }
 .sw-panel { border: 1px solid var(--line); border-radius: 10px; position: relative; min-width: 0; }
 .sw-plabel { position: absolute; top: 9px; left: 12px; font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); z-index: 1; }
+.sw-code { padding: 34px 10px 10px; font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; }
+.sw-code .row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 8px; border-radius: 6px; transition: background .25s; }
+.sw-code .row.on { background: var(--hl); }
+.sw-code .row.on .v { color: var(--ink); }
+.sw-code .row code { font: inherit; white-space: pre; }
+.sw-code .row .v { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sw-code.stacked .row { flex-direction: column; gap: 0; }
+.sw-code.stacked .row code { white-space: pre-wrap; }
+.sw-code.stacked .row .v { white-space: normal; padding-left: 2ch; }
+.sw-code.stacked .row .v:empty { display: none; }
+@media (max-width: 820px) {
+  .sw-code .row { flex-direction: column; gap: 0; }
+  .sw-code .row code { white-space: pre-wrap; }
+  .sw-code .row .v { white-space: normal; }
+}
 .sw-say { margin: 0; padding: 10px 14px 12px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; min-height: 5.2em; }
 .sw-what { color: var(--ink); }
 .sw-why { display: block; margin-top: 3px; color: var(--muted); }
@@ -172,6 +187,17 @@ export const ICONS = {
 };
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+export function codeRows(lines) {
+  return lines.map((l) => {
+    const [code, indent] = Array.isArray(l) ? l : [l, 0];
+    return `<div class="row"><code${indent ? ` style="padding-left:${indent * 2}ch"` : ""}>${code}</code><span class="v"></span></div>`;
+  }).join("");
+}
+
+export function codePanel(label, lines, { stacked = false } = {}) {
+  return `<div class="sw-panel code-panel"><span class="sw-plabel">${label}</span><div id="code" class="sw-code${stacked ? " stacked" : ""}">${typeof lines === "string" ? lines : codeRows(lines)}</div></div>`;
+}
 
 export function controls(speeds) {
   return `<div class="sw-controls">
