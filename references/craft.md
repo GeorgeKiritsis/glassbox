@@ -56,3 +56,15 @@ The narration under the main view is what turns a correct animation into an expl
 - Glossary terms (`[[chain rule]]`) for every word a beginner might not know, defined in one sentence. Don't link the same term twice in one phase.
 - At fast speeds, narrate the trend ("Watch the boundary bend around the orange clusters"), not the step.
 - The intro card says in two lines what the figure is and what to watch for, and disappears on the first interaction.
+
+## Understanding
+
+Every rule here comes from a figure that was correct, passed `check-ui`, and still lost a reader.
+
+- **Printed arithmetic must work on a calculator.** If the page says `e^0.58 / 4.29 = 0.41`, a reader who types it in must get 0.41. Choose inputs that are exact at the precision you print (one-decimal weights, small integers), and add a check line that redoes every worked calculation from the rounded numbers beside it. Where rounding cannot be avoided, drop the `=`.
+- **Show the inputs of every calculation you call out.** If a matrix, a table or a constant is not on the page, don't write an equation that uses it.
+- **Keep input and output side by side.** Never overwrite the values a phase reads with the values it writes. Give each quantity its own row, cell or panel, and its own label.
+- **Decode every abbreviation where it is drawn**, not only in a tooltip: `ID` with `read registers` under it, `lw x1, 0(x10)` with `x1 = mem[x10+0]`.
+- **Narrate what is on the screen now.** Something that happens on the next tick is "next cycle", and the picture hints at it.
+- **When two panels show one quantity at different moments, say so** (`0`, `5 arriving in WB`).
+- **Mark the worked example.** If the callout computes one cell of five, outline that cell and its inputs, not all five.

@@ -101,7 +101,7 @@ Work in this order. Most of the quality is decided in steps 2 and 3.
 
    If `check-ui` prints "UI checks did not run" (no Chrome or Chromium, as in some sandboxes), say so plainly in your answer: the model was checked, the layout was not.
 
-8. **Optional: a comprehension check.** If you can start a subagent, give a fresh one only the full-size screenshots of every phase of one step (no code, no narration source) and ask what happens in each phase and why. Compare its answer with the trace. Wherever it is wrong or vague, the figure is unclear there: fix the narration, the callout or the emphasis, not the subagent's prompt.
+8. **Check that a newcomer understands it.** If you can start a subagent, follow `references/comprehension.md`: a fresh one sees only the screenshots of one step, says what happened and where the page says so, and redoes every printed calculation by hand. Fix what it finds in the figure, then recapture. If you cannot start one, go through the "Understanding" rules in `references/craft.md` yourself against the captured frames.
 
 ## Deliverable
 
